@@ -81,7 +81,7 @@ export function isTokenExpired(): boolean {
 /**
  * Initiate OAuth flow
  */
-export function initiateOAuth(): void {
+export function initiateOAuth(prompt?: string): void {
   const config = getOAuthConfig();
   const state = generateState();
   storeOAuthState(state);
@@ -89,7 +89,8 @@ export function initiateOAuth(): void {
   const authUrl = GmailService.getAuthUrl(
     config.clientId,
     config.redirectUri,
-    state
+    state,
+    prompt
   );
 
   window.location.href = authUrl;

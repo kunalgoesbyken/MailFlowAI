@@ -26,6 +26,7 @@ import { FlowRoot } from '@/features/flow/components/FlowRoot';
 import { FlowViewPanel, isFlowView } from '@/features/flow/components/FlowViewPanel';
 import { useFlowStore } from '@/features/flow/flow-store';
 import { requestSnooze } from '@/features/flow/selection';
+import { SearchModeBar } from '@/features/search/components/SearchModeBar';
 
 function AppContent() {
   const {
@@ -303,6 +304,7 @@ function AppContent() {
         />
 
         <TriageBar />
+        <SearchModeBar />
 
         <div className="min-h-0 flex-1 bg-white dark:bg-neutral-950">
           <InlineErrorBoundary componentName={currentView === 'cleanup' ? 'Cleanup' : 'EmailDetail'}>
@@ -326,7 +328,7 @@ function AppContent() {
                 onArchive={archiveEmail}
                 onDelete={deleteEmail}
                 onToggleRead={handleToggleRead}
-                pagination={getCurrentPagination()}
+                pagination={search.isSearchMode ? undefined : getCurrentPagination()}
                 onLoadMore={handleLoadMore}
               />
             )}

@@ -62,5 +62,7 @@ export const useCleanupStore = create<CleanupStore>()((set) => ({
 }));
 
 useAppStore.subscribe((state, previous) => {
-  if (previous.isAuthenticated && !state.isAuthenticated) useCleanupStore.getState().reset();
+  const signedOut = previous.isAuthenticated && !state.isAuthenticated;
+  const switched = Boolean(previous.user) && state.user?.emailAddress !== previous.user?.emailAddress;
+  if (signedOut || switched) useCleanupStore.getState().reset();
 });

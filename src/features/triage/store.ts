@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { LabelIndex } from './label-service';
 import type { TriageCategory } from './categories';
+import { accountScopedStorage, rehydrateOnAccountChange } from '@/features/accounts/scoped-storage';
 
 export type TriageTab = 'all' | TriageCategory;
 export type TriageMode = 'unset' | 'on' | 'off';
@@ -61,9 +62,12 @@ export const useTriageStore = create<TriageState & TriageActions>()(
     }),
     {
       name: 'mailflow-triage',
+      storage: accountScopedStorage(),
       partialize: (state) => ({ mode: state.mode, lastDigestAt: state.lastDigestAt }),
       skipHydration: true,
       onRehydrateStorage: () => () => useTriageStore.setState({ hydrated: true }),
     }
   )
 );
+
+rehydrateOnAccountChange(() => useTriageStore.persist.rehydrate());

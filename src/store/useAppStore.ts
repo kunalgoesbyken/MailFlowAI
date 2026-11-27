@@ -86,32 +86,20 @@ export const useAppStore = create<AppStore>()(
 
         updateEmail: (id: string, updates: Partial<AppStore['emails']['inbox'][0]>) =>
           set((state) => {
-            const inboxEmail = state.emails.inbox.find((e) => e.id === id);
-            const sentEmail = state.emails.sent.find((e) => e.id === id);
+            const patch = (list: AppStore['emails']['inbox']) =>
+              list.some((e) => e.id === id) ? list.map((e) => (e.id === id ? { ...e, ...updates } : e)) : list;
+            const inbox = patch(state.emails.inbox);
+            const sent = patch(state.emails.sent);
+            const results = patch(state.search.results);
 
-            if (inboxEmail) {
-              return {
-                emails: {
-                  ...state.emails,
-                  inbox: state.emails.inbox.map((e) =>
-                    e.id === id ? { ...e, ...updates } : e
-                  ),
-                },
-              };
+            if (inbox === state.emails.inbox && sent === state.emails.sent && results === state.search.results) {
+              return state;
             }
 
-            if (sentEmail) {
-              return {
-                emails: {
-                  ...state.emails,
-                  sent: state.emails.sent.map((e) =>
-                    e.id === id ? { ...e, ...updates } : e
-                  ),
-                },
-              };
-            }
-
-            return state;
+            return {
+              emails: { inbox, sent },
+              search: results === state.search.results ? state.search : { ...state.search, results },
+            };
           }),
 
         getCurrentFilters: (): FilterState => {
