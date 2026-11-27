@@ -3,6 +3,7 @@ import { DefaultChatTransport, isToolUIPart, type UIDataTypes, type UIMessage } 
 import { useAppStore } from '@/store';
 import { useMemo } from 'react';
 import type { ChatUITools } from '@/lib/chat-tools';
+import { getValidAccessToken } from '@/services/auth';
 
 type ChatUIMessage = UIMessage<unknown, UIDataTypes, ChatUITools>;
 
@@ -61,12 +62,17 @@ export function useAIChat() {
       isAIComposed: true,
     });
 
+  const hasEmail = (emailId: string): boolean => {
+    const { inbox, sent } = useAppStore.getState().emails;
+    return [...inbox, ...sent].some((email) => email.id === emailId);
+  };
+
   const runToolCall = (part: ChatUIMessage['parts'][number]) => {
     if (!isToolUIPart(part) || part.state !== 'output-available') return;
 
     switch (part.type) {
       case 'tool-openEmail':
-        setSelectedEmailId(part.input.emailId);
+        if (hasEmail(part.input.emailId)) setSelectedEmailId(part.input.emailId);
         break;
       case 'tool-navigateView':
         setCurrentView(part.input.view);
@@ -75,6 +81,7 @@ export function useAIChat() {
         openDraft(part.input.to, part.input.subject, part.input.body);
         break;
       case 'tool-replyToEmail':
+        if (!hasEmail(part.input.emailId)) break;
         setSelectedEmailId(part.input.emailId);
         openDraft('', '', part.input.body);
         break;
@@ -82,7 +89,10 @@ export function useAIChat() {
   };
 
   const chat = useChat<ChatUIMessage>({
-    transport: new DefaultChatTransport({ api: '/api/chat' }),
+    transport: new DefaultChatTransport({
+      api: '/api/chat',
+      headers: async () => ({ Authorization: `Bearer ${await getValidAccessToken()}` }),
+    }),
     onFinish: ({ message }) => {
       message.parts.forEach(runToolCall);
     },

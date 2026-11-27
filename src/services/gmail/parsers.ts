@@ -106,6 +106,8 @@ export function parseMessage(message: GmailMessage): Email {
   return {
     id: message.id,
     threadId: message.threadId,
+    messageId: getHeader('Message-ID') || undefined,
+    references: getHeader('References') || undefined,
     snippet: message.snippet || '',
     subject,
     from,

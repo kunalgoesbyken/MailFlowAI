@@ -12,6 +12,8 @@ export interface EmailAddress {
 export interface Email {
   id: string;
   threadId: string;
+  messageId?: string;
+  references?: string;
   snippet: string;
   subject: string;
   from: EmailAddress;

@@ -317,6 +317,8 @@ export function useEmails() {
             : `Re: ${email.subject}`,
           body,
           threadId: email.threadId,
+          inReplyTo: email.messageId,
+          references: email.references,
         });
 
         // Refresh

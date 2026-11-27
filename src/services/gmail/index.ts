@@ -8,7 +8,7 @@
  */
 
 import { getAuthUrl, exchangeCodeForToken, refreshToken } from './oauth';
-import { createApiMethods, ApiMethods } from './api';
+import { createApiMethods, ApiMethods, SendEmailOptions } from './api';
 import { parseMessage } from './parsers';
 import { EmailError } from './types';
 
@@ -94,14 +94,7 @@ export class GmailService {
   /**
    * Send an email
    */
-  sendEmail(options: {
-    to: string[];
-    subject: string;
-    body: string;
-    cc?: string[];
-    bcc?: string[];
-    threadId?: string;
-  }) {
+  sendEmail(options: SendEmailOptions) {
     return this.api.sendEmail(options);
   }
 

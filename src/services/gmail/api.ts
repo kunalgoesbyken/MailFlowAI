@@ -3,6 +3,82 @@ import type { GmailMessage } from '@/types/email';
 import { parseMessage } from './parsers';
 import { EmailError, GMAIL_API_BASE } from './types';
 
+const BATCH_CONCURRENCY = 8;
+const ENCODE_CHUNK_SIZE = 0x8000;
+
+export interface SendEmailOptions {
+  to: string[];
+  subject: string;
+  body: string;
+  cc?: string[];
+  bcc?: string[];
+  threadId?: string;
+  inReplyTo?: string;
+  references?: string;
+}
+
+const mapWithConcurrency = async <T, R>(
+  items: T[],
+  limit: number,
+  task: (item: T) => Promise<R>
+): Promise<PromiseSettledResult<R>[]> => {
+  const results: PromiseSettledResult<R>[] = new Array(items.length);
+  let next = 0;
+
+  const worker = async () => {
+    while (next < items.length) {
+      const index = next++;
+      try {
+        results[index] = { status: 'fulfilled', value: await task(items[index]) };
+      } catch (reason) {
+        results[index] = { status: 'rejected', reason };
+      }
+    }
+  };
+
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
+  return results;
+};
+
+const toBase64 = (text: string): string => {
+  const bytes = new TextEncoder().encode(text);
+  let binary = '';
+  for (let i = 0; i < bytes.length; i += ENCODE_CHUNK_SIZE) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + ENCODE_CHUNK_SIZE));
+  }
+  return btoa(binary);
+};
+
+const toBase64Url = (text: string): string => {
+  const base64 = toBase64(text);
+  const padding = base64.indexOf('=');
+  const unpadded = padding === -1 ? base64 : base64.slice(0, padding);
+  return unpadded.split('+').join('-').split('/').join('_');
+};
+
+const stripControlChars = (value: string): string =>
+  Array.from(value)
+    .filter((char) => {
+      const code = char.charCodeAt(0);
+      return code >= 0x20 && code !== 0x7f;
+    })
+    .join('');
+
+const isMessageId = (token: string): boolean =>
+  token.length > 2 &&
+  token.startsWith('<') &&
+  token.endsWith('>') &&
+  !token.slice(1, -1).includes('<') &&
+  !token.slice(1, -1).includes('>');
+
+const parseMessageIds = (value?: string): string[] =>
+  (value ?? '')
+    .split(/\s+/)
+    .filter((token) => isMessageId(token) && stripControlChars(token) === token);
+
+const addressList = (addresses: string[]): string =>
+  addresses.map(stripControlChars).join(', ');
+
 export interface ApiMethods {
   getUserProfile(): Promise<{ emailAddress: string; messagesTotal: number }>;
   listMessages(
@@ -23,14 +99,7 @@ export interface ApiMethods {
     messages: { id: string; threadId: string }[];
     resultSizeEstimate: number;
   }>;
-  sendEmail(options: {
-    to: string[];
-    subject: string;
-    body: string;
-    cc?: string[];
-    bcc?: string[];
-    threadId?: string;
-  }): Promise<{ id: string; threadId: string }>;
+  sendEmail(options: SendEmailOptions): Promise<{ id: string; threadId: string }>;
   modifyMessage(
     id: string,
     addLabels?: string[],
@@ -92,7 +161,7 @@ export function createApiMethods(getToken: () => string | null): ApiMethods {
     },
 
     async getBatchMessages(ids: string[]) {
-      const results = await Promise.allSettled(ids.map((id) => this.getMessage(id)));
+      const results = await mapWithConcurrency(ids, BATCH_CONCURRENCY, (id) => this.getMessage(id));
       return results
         .filter((r): r is PromiseFulfilledResult<GmailMessage> => r.status === 'fulfilled')
         .map((r) => r.value);
@@ -100,7 +169,7 @@ export function createApiMethods(getToken: () => string | null): ApiMethods {
 
     async searchMessages(query: string, maxResults = 50) {
       const token = ensureAuthenticated();
-      const res = await api(token).get('users/me/messages/search', {
+      const res = await api(token).get('users/me/messages', {
         searchParams: { q: query, maxResults: String(maxResults) },
       });
       return json(res);
@@ -108,34 +177,27 @@ export function createApiMethods(getToken: () => string | null): ApiMethods {
 
     async sendEmail(options) {
       const token = ensureAuthenticated();
-      const utf8Bytes = new TextEncoder().encode(options.subject);
-      const base64Subject = btoa(String.fromCharCode(...utf8Bytes));
-
       const emailLines = [
-        `To: ${options.to.join(', ')}`,
-        `Subject: =?utf-8?B?${base64Subject}?=`,
+        `To: ${addressList(options.to)}`,
+        `Subject: =?utf-8?B?${toBase64(options.subject)}?=`,
         'Content-Type: text/plain; charset=utf-8',
         'MIME-Version: 1.0',
       ];
 
-      if (options.cc?.length) emailLines.push(`Cc: ${options.cc.join(', ')}`);
-      if (options.bcc?.length) emailLines.push(`Bcc: ${options.bcc.join(', ')}`);
-      if (options.threadId) {
-        emailLines.push(`References: ${options.threadId}`);
-        emailLines.push(`In-Reply-To: ${options.threadId}`);
+      if (options.cc?.length) emailLines.push(`Cc: ${addressList(options.cc)}`);
+      if (options.bcc?.length) emailLines.push(`Bcc: ${addressList(options.bcc)}`);
+
+      const [inReplyTo] = parseMessageIds(options.inReplyTo);
+      if (inReplyTo) {
+        emailLines.push(`References: ${[...parseMessageIds(options.references), inReplyTo].join(' ')}`);
+        emailLines.push(`In-Reply-To: ${inReplyTo}`);
       }
 
       emailLines.push('');
       emailLines.push(options.body);
 
-      const rawMessage = emailLines.join('\r\n');
-      const base64Raw = btoa(unescape(encodeURIComponent(rawMessage)))
-        .replace(/\+/g, '-')
-        .replace(/\//g, '_')
-        .replace(/=+$/, '');
-
       const res = await api(token).post('users/me/messages/send', {
-        json: { raw: base64Raw, threadId: options.threadId },
+        json: { raw: toBase64Url(emailLines.join('\r\n')), threadId: options.threadId },
       });
 
       if (!res.ok) {
