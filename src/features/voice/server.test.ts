@@ -1,21 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { z } from 'zod';
-import { HttpError } from '@/lib/chat-guard';
 import { VOICE_LIMITS } from './limits';
 import { draftRequestSchema, improveRequestSchema, sanitizeProfile, smartRepliesRequestSchema, styleRequestSchema } from './schemas';
 import { normalizeReplies } from './server/normalize';
-import { parseBody } from './server/parse';
 import { cleanLine, cleanMultiline, stripUnsafe } from './text';
-
-const status = (fn: () => unknown): number => {
-  try {
-    fn();
-  } catch (error) {
-    if (error instanceof HttpError) return error.status;
-    throw error;
-  }
-  return 200;
-};
 
 describe('normalizeReplies', () => {
   it('trims, drops empties and de-duplicates case insensitively', () => {
@@ -42,20 +29,6 @@ describe('normalizeReplies', () => {
 
   it('returns an empty list for no replies', () => {
     expect(normalizeReplies([])).toEqual([]);
-  });
-});
-
-describe('parseBody', () => {
-  const schema = z.object({ text: z.string().max(5), n: z.number() });
-
-  it('returns parsed data', () => {
-    expect(parseBody(schema, { text: 'hi', n: 1 })).toEqual({ text: 'hi', n: 1 });
-  });
-
-  it('answers 413 when a size limit was exceeded and 400 for any other problem', () => {
-    expect(status(() => parseBody(schema, { text: 'too long text', n: 1 }))).toBe(413);
-    expect(status(() => parseBody(schema, { text: 'ok', n: 'x' }))).toBe(400);
-    expect(status(() => parseBody(schema, null))).toBe(400);
   });
 });
 

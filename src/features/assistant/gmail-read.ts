@@ -10,6 +10,7 @@ export const READ_LIMITS = {
   callsPerRequest: 8,
   snippetChars: 160,
   headerChars: 200,
+  dateChars: 64,
   recipientChars: 300,
   bodyChars: 3000,
   threadMessages: 8,
@@ -83,7 +84,7 @@ const toSummary = (message: GmailMessage): EmailSummary => ({
   threadId: message.threadId,
   from: sanitizeLine(headerOf(message, 'From'), READ_LIMITS.headerChars),
   subject: sanitizeLine(headerOf(message, 'Subject'), READ_LIMITS.headerChars),
-  date: sanitizeLine(headerOf(message, 'Date'), 64),
+  date: sanitizeLine(headerOf(message, 'Date'), READ_LIMITS.dateChars),
   snippet: sanitizeLine(message.snippet, READ_LIMITS.snippetChars),
   isUnread: message.labelIds?.includes('UNREAD') ?? false,
 });

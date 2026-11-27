@@ -1,5 +1,5 @@
 import { createGroq } from '@ai-sdk/groq';
-import { wrapLanguageModel, type LanguageModelMiddleware } from 'ai';
+import { wrapLanguageModel, type LanguageModel, type LanguageModelMiddleware } from 'ai';
 import {
   CHAT_LIMITS,
   DEMO_LIMITS,
@@ -8,23 +8,25 @@ import {
   createIpLimiter,
   createRateLimiter,
   getClientIp,
+  isRecord,
   readJsonBody,
   toErrorResponse,
 } from '@/lib/chat-guard';
+import { toAiHttpError } from '@/lib/ai-model';
 import { GROQ_KEY_HEADER, isGroqKeyShape } from '@/lib/groq-key';
-import { CHAT_ERROR } from '@/features/assistant/chat-errors';
+import { AI_ERROR } from '@/lib/ai-errors';
 import { isDemoRequest } from '@/features/demo/is-demo';
 
 export const AI_MODEL = 'openai/gpt-oss-120b';
-const BEARER_PREFIX = 'Bearer ';
 const DEMO_AI_OFF = 'off';
-
-const checkIpLimit = createIpLimiter(CHAT_LIMITS.ipRequestsPerMinute, 60_000);
-const checkUserLimit = createRateLimiter({ limit: CHAT_LIMITS.userRequestsPerMinute, windowMs: 60_000 });
-const checkDemoLimit = createRateLimiter({ limit: DEMO_LIMITS.requestsPerWindow, windowMs: DEMO_LIMITS.windowMs });
-const checkGlobalDemoLimit = createRateLimiter({ limit: DEMO_LIMITS.globalRequestsPerWindow, windowMs: DEMO_LIMITS.windowMs });
+const RATE_WINDOW_MS = 60_000;
 const GLOBAL_DEMO_KEY = 'global';
 const UNIDENTIFIED_DEMO_CLIENT = 'unidentified';
+
+const checkIpLimit = createIpLimiter(CHAT_LIMITS.ipRequestsPerMinute, RATE_WINDOW_MS);
+const checkUserLimit = createRateLimiter({ limit: CHAT_LIMITS.userRequestsPerMinute, windowMs: RATE_WINDOW_MS });
+const checkDemoLimit = createRateLimiter({ limit: DEMO_LIMITS.requestsPerWindow, windowMs: DEMO_LIMITS.windowMs });
+const checkGlobalDemoLimit = createRateLimiter({ limit: DEMO_LIMITS.globalRequestsPerWindow, windowMs: DEMO_LIMITS.windowMs });
 
 const capOutputTokens: LanguageModelMiddleware = {
   specificationVersion: 'v3',
@@ -34,12 +36,14 @@ const capOutputTokens: LanguageModelMiddleware = {
   }),
 };
 
+export type AiCaller =
+  | { kind: 'demo'; client: string }
+  | { kind: 'user'; subject: string; accessToken: string };
+
 export type AiRequest = {
-  subject: string;
-  accessToken: string;
-  demo: boolean;
+  caller: AiCaller;
   body: Record<string, unknown>;
-  model: ReturnType<typeof wrapLanguageModel>;
+  model: LanguageModel;
 };
 
 const readOwnGroqKey = (req: Request): string | undefined => {
@@ -49,16 +53,53 @@ const readOwnGroqKey = (req: Request): string | undefined => {
   return key;
 };
 
-const authorizeDemo = (ip: string, ownKey: string | undefined): void => {
+const authorizeDemo = (client: string, ownKey: string | undefined): void => {
   if (ownKey) return;
-  if (process.env.MAILFLOW_DEMO_AI === DEMO_AI_OFF) throw new HttpError(403, CHAT_ERROR.demoKeyRequired);
+  if (process.env.MAILFLOW_DEMO_AI === DEMO_AI_OFF) throw new HttpError(403, AI_ERROR.demoKeyRequired);
   try {
-    checkDemoLimit(ip);
+    checkDemoLimit(client);
     checkGlobalDemoLimit(GLOBAL_DEMO_KEY);
   } catch (error) {
-    if (error instanceof HttpError) throw new HttpError(error.status, CHAT_ERROR.demoLimited, error.headers);
+    if (error instanceof HttpError) throw new HttpError(error.status, AI_ERROR.demoLimited, error.headers);
     throw error;
   }
+};
+
+const identifyCaller = async (req: Request, ownKey: string | undefined): Promise<AiCaller> => {
+  if (isDemoRequest(req)) {
+    const client = getClientIp(req) ?? UNIDENTIFIED_DEMO_CLIENT;
+    authorizeDemo(client, ownKey);
+    return { kind: 'demo', client };
+  }
+  const { subject, accessToken } = await authenticateGoogle(req);
+  checkUserLimit(subject);
+  return { kind: 'user', subject, accessToken };
+};
+
+const resolveApiKey = (caller: AiCaller, ownKey: string | undefined): string => {
+  const apiKey = ownKey ?? process.env.GROQ_API_KEY;
+  if (apiKey) return apiKey;
+  throw caller.kind === 'demo'
+    ? new HttpError(403, AI_ERROR.demoKeyRequired)
+    : new HttpError(500, 'AI is not configured');
+};
+
+const readBody = async (req: Request, caller: AiCaller): Promise<Record<string, unknown>> => {
+  const body = await readJsonBody(req, caller.kind === 'demo' ? DEMO_LIMITS.maxBodyBytes : CHAT_LIMITS.maxBodyBytes);
+  if (!isRecord(body)) throw new HttpError(400, 'Invalid request body');
+  return body;
+};
+
+const createModel = (caller: AiCaller, apiKey: string): LanguageModel => {
+  const base = createGroq({ apiKey })(AI_MODEL);
+  return caller.kind === 'demo' ? wrapLanguageModel({ model: base, middleware: capOutputTokens }) : base;
+};
+
+const toResponse = (error: unknown): Response => {
+  const httpError = toAiHttpError(error);
+  if (httpError) return toErrorResponse(httpError);
+  console.error('AI route error:', error instanceof Error ? error.name : 'unknown');
+  return Response.json({ error: 'AI request failed' }, { status: 500 });
 };
 
 export const aiRoute =
@@ -66,37 +107,12 @@ export const aiRoute =
   async (req: Request): Promise<Response> => {
     try {
       checkIpLimit(req);
-      const ip = getClientIp(req);
-      const demo = isDemoRequest(req);
       const ownKey = readOwnGroqKey(req);
-
-      let subject: string;
-      if (demo) {
-        const demoKey = ip ?? UNIDENTIFIED_DEMO_CLIENT;
-        authorizeDemo(demoKey, ownKey);
-        subject = `demo:${demoKey}`;
-      } else {
-        subject = await authenticateGoogle(req);
-        checkUserLimit(subject);
-      }
-
-      const accessToken = demo ? '' : (req.headers.get('authorization') ?? '').slice(BEARER_PREFIX.length);
-      const apiKey = ownKey ?? process.env.GROQ_API_KEY;
-      if (!apiKey) {
-        throw demo ? new HttpError(403, CHAT_ERROR.demoKeyRequired) : new HttpError(500, 'AI is not configured');
-      }
-
-      const body = await readJsonBody(req, demo ? DEMO_LIMITS.maxBodyBytes : CHAT_LIMITS.maxBodyBytes);
-      if (typeof body !== 'object' || body === null || Array.isArray(body)) {
-        throw new HttpError(400, 'Invalid request body');
-      }
-
-      const base = createGroq({ apiKey })(AI_MODEL);
-      const model = demo ? wrapLanguageModel({ model: base, middleware: capOutputTokens }) : base;
-      return await handler({ subject, accessToken, demo, body: body as Record<string, unknown>, model });
+      const caller = await identifyCaller(req, ownKey);
+      const apiKey = resolveApiKey(caller, ownKey);
+      const body = await readBody(req, caller);
+      return await handler({ caller, body, model: createModel(caller, apiKey) });
     } catch (error) {
-      if (error instanceof HttpError) return toErrorResponse(error);
-      console.error('AI route error:', error instanceof Error ? error.name : 'unknown');
-      return Response.json({ error: 'AI request failed' }, { status: 500 });
+      return toResponse(error);
     }
   };

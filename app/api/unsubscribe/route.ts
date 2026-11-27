@@ -22,7 +22,7 @@ const checkUserLimit = createRateLimiter({ limit: 30, windowMs: 60_000 });
 export async function POST(req: Request) {
   try {
     checkIpLimit(req);
-    const subject = await authenticateGoogle(req);
+    const { subject } = await authenticateGoogle(req);
     checkUserLimit(subject);
 
     const body = await readJsonBody(req, MAX_BODY_BYTES);

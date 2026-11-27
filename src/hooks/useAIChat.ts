@@ -2,7 +2,7 @@ import { useChat } from '@ai-sdk/react';
 import { DefaultChatTransport, isToolUIPart, type UIDataTypes, type UIMessage } from 'ai';
 import { useAppStore } from '@/store';
 import { useMemo } from 'react';
-import type { ChatUITools } from '@/lib/chat-tools';
+import type { ChatUITools } from '@/features/assistant/chat-tools';
 import { aiHeaders } from '@/lib/ai-client';
 import { chatFetch } from '@/features/assistant/chat-errors';
 

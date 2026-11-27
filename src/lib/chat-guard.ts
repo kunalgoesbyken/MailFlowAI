@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import type { UIMessage } from 'ai';
+import { INVISIBLE_CHARS, truncateText } from '@/lib/prompt';
 
 export const CHAT_LIMITS = {
   maxBodyBytes: 192 * 1024,
@@ -155,7 +156,9 @@ const verifyWithGoogle = async (token: string, clientId: string): Promise<Verifi
   }
 };
 
-export const authenticateGoogle = async (req: Request): Promise<string> => {
+export type GoogleIdentity = { subject: string; accessToken: string };
+
+export const authenticateGoogle = async (req: Request): Promise<GoogleIdentity> => {
   const clientId = process.env.NEXT_PUBLIC_GMAIL_CLIENT_ID;
   if (!clientId) throw new HttpError(500, 'Authentication is not configured');
 
@@ -167,7 +170,7 @@ export const authenticateGoogle = async (req: Request): Promise<string> => {
   const key = createHash('sha256').update(token).digest('hex');
   const now = Date.now();
   const cached = tokenCache.get(key);
-  if (cached && cached.expiresAt > now) return cached.subject;
+  if (cached && cached.expiresAt > now) return { subject: cached.subject, accessToken: token };
 
   const { subject, ttlMs } = await verifyWithGoogle(token, clientId);
 
@@ -178,7 +181,7 @@ export const authenticateGoogle = async (req: Request): Promise<string> => {
     tokenCache.delete(oldest);
   }
 
-  return subject;
+  return { subject, accessToken: token };
 };
 
 export const readJsonBody = async (req: Request, maxBytes: number): Promise<unknown> => {
@@ -247,7 +250,7 @@ export const validateMessages = (messages: unknown): UIMessage[] => {
 };
 
 export const clean = (value: unknown, max: number): string =>
-  typeof value === 'string' ? value.replace(/[\p{Cc}\p{Cf}\s]+/gu, ' ').trim().slice(0, max) : '';
+  typeof value === 'string' ? truncateText(value.replace(INVISIBLE_CHARS, ' ').replace(/\s+/g, ' ').trim(), max) : '';
 
 const cleanOrNull = (value: unknown, max: number): string | null => clean(value, max) || null;
 
@@ -262,16 +265,32 @@ const cleanAddress = (value: unknown): string => {
   return name ? `${name} <${email}>` : email;
 };
 
-export type ChatContext = { block: string; emailIds: ReadonlySet<string> };
+export type ChatContextData = {
+  currentView: string | null;
+  selectedEmailId: string | null;
+  filters: {
+    query: string | null;
+    sender: string | null;
+    dateFrom: string | null;
+    dateTo: string | null;
+    isUnread: boolean | null;
+  };
+  userEmail: string | null;
+  emailCount: { inbox: number; sent: number };
+  recentEmails: { id: string; subject: string; from: string; date: string; isUnread: boolean; snippet: string }[];
+  composeOpen: boolean;
+};
+
+export type ChatContext = { data: ChatContextData | null; emailIds: ReadonlySet<string> };
 
 export const buildChatContext = (raw: unknown): ChatContext => {
-  if (raw === undefined || raw === null) return { block: '', emailIds: new Set() };
+  if (raw === undefined || raw === null) return { data: null, emailIds: new Set() };
   if (!isRecord(raw)) throw new HttpError(400, 'Invalid context');
   if (JSON.stringify(raw).length > CHAT_LIMITS.maxContextBytes) {
     throw new HttpError(413, `Context too large (max ${CHAT_LIMITS.maxContextBytes} bytes)`);
   }
 
-  const recent = (Array.isArray(raw.recentEmails) ? raw.recentEmails : [])
+  const recentEmails = (Array.isArray(raw.recentEmails) ? raw.recentEmails : [])
     .slice(0, CHAT_LIMITS.maxRecentEmails)
     .filter(isRecord)
     .map((email) => ({
@@ -288,7 +307,7 @@ export const buildChatContext = (raw: unknown): ChatContext => {
   const filters = isRecord(raw.filters) ? raw.filters : {};
   const counts = isRecord(raw.emailCount) ? raw.emailCount : {};
 
-  const data = {
+  const data: ChatContextData = {
     currentView: typeof raw.currentView === 'string' && VIEWS.includes(raw.currentView) ? raw.currentView : null,
     selectedEmailId,
     filters: {
@@ -300,13 +319,12 @@ export const buildChatContext = (raw: unknown): ChatContext => {
     },
     userEmail: cleanOrNull(raw.userEmail, 200),
     emailCount: { inbox: cleanCount(counts.inbox), sent: cleanCount(counts.sent) },
-    recentEmails: recent,
+    recentEmails,
     composeOpen: raw.composeOpen === true,
   };
 
-  const emailIds = new Set(recent.map((email) => email.id));
+  const emailIds = new Set(recentEmails.map((email) => email.id));
   if (selectedEmailId) emailIds.add(selectedEmailId);
 
-  const block = JSON.stringify(data, null, 2).replace(/[<>]/g, (char) => (char === '<' ? '\\u003c' : '\\u003e'));
-  return { block, emailIds };
+  return { data, emailIds };
 };

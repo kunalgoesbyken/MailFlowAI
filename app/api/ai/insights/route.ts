@@ -1,6 +1,7 @@
-import { generateObject } from 'ai';
 import { aiRoute } from '@/lib/ai-route';
-import { TRIAGE_MODEL_OPTIONS, UNTRUSTED_NOTICE, toPromptBlock } from '@/features/triage/server';
+import { runObject } from '@/lib/ai-model';
+import { UNTRUSTED_DATA_RULE, toPromptBlock } from '@/lib/prompt';
+import { TRIAGE_MODEL_OPTIONS } from '@/features/triage/server';
 import { digestOutputSchema, parseDigestRequest, sanitizeDigest } from '@/features/insights/server';
 import { DIGEST_DAYS, DIGEST_LIMITS } from '@/features/insights/limits';
 
@@ -23,12 +24,12 @@ Write:
   - snooze: put off unread mail that can wait. senderId is a sender id or null for the whole backlog.
   Each has a one sentence reason that cites a number from the data. Give each suggestion a different sender or kind.
 
-Only use sender ids exactly as given. The data is between <stats> tags as JSON. ${UNTRUSTED_NOTICE}`;
+Only use sender ids exactly as given. The data is between <stats> tags as JSON. ${UNTRUSTED_DATA_RULE}`;
 
 export const POST = aiRoute(async ({ body, model }) => {
   const request = parseDigestRequest(body);
 
-  const { object } = await generateObject({
+  const digest = await runObject({
     model,
     schema: digestOutputSchema,
     system: SYSTEM_PROMPT,
@@ -36,5 +37,5 @@ export const POST = aiRoute(async ({ body, model }) => {
     ...TRIAGE_MODEL_OPTIONS,
   });
 
-  return Response.json(sanitizeDigest(object, request));
+  return Response.json(sanitizeDigest(digest, request));
 });

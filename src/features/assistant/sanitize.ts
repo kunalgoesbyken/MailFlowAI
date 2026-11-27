@@ -1,3 +1,5 @@
+import { INVISIBLE_CHARS, truncateText } from '@/lib/prompt';
+
 const TRUNCATION_MARK = '...[truncated]';
 const HTML_INPUT_LIMIT = 200_000;
 
@@ -14,12 +16,12 @@ export const sanitizeText = (value: unknown, max: number): string => {
   if (typeof value !== 'string') return '';
   const cleaned = value
     .replace(/\r\n?/g, '\n')
-    .replace(/[^\P{C}\n\t]/gu, '')
+    .replace(INVISIBLE_CHARS, (char) => (char === '\n' || char === '\t' ? char : ''))
     .replace(/[ \t]+/g, ' ')
     .replace(/ ?\n ?/g, '\n')
     .replace(/\n{3,}/g, '\n\n')
     .trim();
-  return cleaned.length > max ? `${cleaned.slice(0, max)}${TRUNCATION_MARK}` : cleaned;
+  return cleaned.length > max ? `${truncateText(cleaned, max)}${TRUNCATION_MARK}` : cleaned;
 };
 
 export const sanitizeLine = (value: unknown, max: number): string =>
