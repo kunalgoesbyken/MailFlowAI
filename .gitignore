@@ -35,6 +35,8 @@ dist-ssr
 !package.json
 !tsconfig*.json
 !vercel.json
+!package-lock.json
+!evals/cases.json
 Claude.md
 .planning
 .agents

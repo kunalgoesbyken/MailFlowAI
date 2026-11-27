@@ -1,0 +1,67 @@
+# Privacy
+
+MailFlowAI has no database and no analytics. This page lists what is kept where and what leaves your machine, based on what the code does. If you self-host, you are the operator and these facts apply to your deployment.
+
+## Short version
+
+- Your mail stays in Gmail. MailFlowAI does not copy it into any store of its own.
+- Small bits of state live in Gmail labels and in your browser.
+- When you use an AI feature, the text it needs is sent through the MailFlowAI server to Groq. Nothing else is.
+- The server keeps nothing between requests except short-lived rate-limit counters in memory.
+
+## Where things are stored
+
+| What | Where | Details |
+| :-- | :-- | :-- |
+| Google access and refresh tokens | Browser `sessionStorage` | Cleared when the tab or browser session ends. |
+| Signed-in profile, view state | Browser `localStorage` (`ai-mail-app-storage`) | Your email address and signed-in flag. Demo mode uses separate keys. |
+| Groq API key you pasted | Browser `localStorage` (`mailflow_groq_key`) | Sent to the MailFlowAI server in the `x-groq-key` header on AI requests, used for that request only, never stored server side. |
+| Writing style profile | Browser `localStorage` (`mailflow-voice-profile`) | Summary of habits such as greeting and sign-off, tied to your account address. Not the raw samples. |
+| Snippets | Browser `localStorage` (`mailflow-snippets`) | Your trigger and text pairs. |
+| Triage settings | Browser `localStorage` (`mailflow-triage`) | On or off, and when you last opened the digest. |
+| Snoozed mail and follow-up reminders | Browser IndexedDB (`mailflow-flow`) | Message id, thread id, subject, sender name, wake or reminder time. |
+| Triage categories | Gmail labels `MailFlow/<category>` | Visible in Gmail. Delete the labels to remove them. |
+| Snoozed state | Gmail label `MailFlow/Snoozed` | Message is moved out of the inbox under this label. |
+| Cold outreach flag | Gmail label `MailFlow/Cold` | Visible in Gmail. |
+| Cached inbox list | Not persisted | Held in memory only. |
+
+Because the browser holds snoozes and reminders, clearing site data or switching browsers loses them. Snoozed mail is still in Gmail under `MailFlow/Snoozed`, but it will not come back on its own without the stored record.
+
+## What the MailFlowAI server sees
+
+- **Sign-in:** the authorization code and, later, the refresh token pass through `/api/auth/token` so the client secret stays on the server. They are forwarded to Google and not stored or logged.
+- **AI requests:** your Google access token is sent to prove who you are. The server asks Google's `tokeninfo` and Gmail profile endpoints to check it and to read your address, caches the result in memory for up to 5 minutes, and uses the address only as a rate-limit key.
+- **Assistant mailbox tools:** when the assistant searches or reads mail, the server calls the Gmail API with your access token on your behalf, so those messages pass through the server on their way to the model.
+- **Unsubscribe:** the server posts to the unsubscribe URL taken from a message header. It does not send mail content.
+- **Logs:** the AI and unsubscribe route handlers log only an error name, not request bodies, mail content or keys. Your hosting platform may keep its own request logs.
+
+Everything else, including inbox listing, labeling, sending, snooze and cleanup scanning, goes from your browser straight to the Gmail API.
+
+## What goes to Groq
+
+Only when you use the matching feature, and only these fields:
+
+| Feature | Sent to Groq |
+| :-- | :-- |
+| Assistant chat | Your messages, a small context block (current view, up to 10 recent emails with id, subject, sender, date, a 200 character snippet), and anything the assistant reads with its tools: search results, email bodies truncated to 3000 characters, thread messages truncated to 1200 characters each. |
+| Triage and digest | For each email: id, sender, subject, a snippet of up to 240 characters. Batches of up to 25 (triage) or 40 (digest). |
+| Cold outreach check | Sender, subject and a snippet of up to 300 characters for the emails you ask it to check, at most 20 per request. |
+| Draft reply, smart replies | Up to 8 (draft) or 3 (smart replies) recent thread messages, each up to 1500 characters, plus your style profile. |
+| Improve text | The text you selected, up to 8000 characters, and the target language for translation. |
+| Learn my style | Up to 20 of your recent sent messages, each cut to 500 characters. |
+
+What Groq does with that data is governed by Groq's terms and your account settings there. Read [Groq's privacy policy](https://groq.com/privacy-policy) and check your data controls in the Groq console. With the server's key, requests are made under the operator's Groq account. With your own key, they are made under yours.
+
+The cleanup scan itself (sender grouping, unsubscribe parsing) runs in your browser and sends nothing to Groq.
+
+## Demo mode
+
+`/app?demo=1` uses a built-in sample mailbox held in memory. No Google account is involved. If you use the demo assistant, your messages and the sample mail it reads go to Groq like any other AI request, under the operator's key or yours.
+
+## Revoking and deleting
+
+- Sign out in the app to clear tokens from `sessionStorage`.
+- Revoke access at https://myaccount.google.com/permissions.
+- Remove local data by clearing site data for the app's origin.
+- Remove labels by deleting `MailFlow/*` in Gmail settings.
+- There is nothing to delete on the server side.
