@@ -7,9 +7,15 @@ export type GmailLabel = {
   type: 'system' | 'user';
 };
 
+export type GmailLabelCounts = {
+  messagesTotal: number;
+  messagesUnread: number;
+};
+
 export interface FlowMethods {
   listLabels(): Promise<GmailLabel[]>;
   ensureLabel(name: string): Promise<string>;
+  getLabelCounts(labelId: string, signal?: AbortSignal): Promise<GmailLabelCounts>;
 }
 
 const CONFLICT_STATUS = 409;
@@ -41,6 +47,15 @@ export function createFlowMethods(getToken: () => string | null): FlowMethods {
 
   return {
     listLabels,
+
+    async getLabelCounts(labelId, signal) {
+      const res = await client().get(`users/me/labels/${encodeURIComponent(labelId)}`, { signal });
+      if (!res.ok) {
+        throw new EmailError(`Failed to read label counts: ${res.statusText}`);
+      }
+      const data = (await res.json()) as Partial<GmailLabelCounts>;
+      return { messagesTotal: data.messagesTotal ?? 0, messagesUnread: data.messagesUnread ?? 0 };
+    },
 
     async ensureLabel(name) {
       const existing = findLabel(await listLabels(), name);
