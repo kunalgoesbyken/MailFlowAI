@@ -6,6 +6,7 @@ import { useFlowStore } from '@/features/flow/flow-store';
 import { getModifierKey } from '@/features/flow/shortcuts';
 import type { ViewType } from '@/types/email';
 import { Button } from '@/components/ui/button';
+import { isDemoMode } from '@/features/demo/is-demo';
 
 interface SidebarProps {
   currentView: ViewType;
@@ -28,6 +29,7 @@ export function Sidebar({ currentView, onViewChange, onCompose, unreadCount, isA
   const userEmail = useAppStore((s) => s.user?.emailAddress);
   const dueReminderCount = useFlowStore((s) => s.dueReminderCount);
   const openOverlay = useFlowStore((s) => s.openOverlay);
+  const demo = isDemoMode();
 
   return (
     <aside className="hidden w-56 shrink-0 flex-col border-r border-neutral-200 bg-white p-3 dark:border-neutral-800 dark:bg-neutral-950 lg:flex">
@@ -76,13 +78,15 @@ export function Sidebar({ currentView, onViewChange, onCompose, unreadCount, isA
       <div className="border-t border-neutral-200 pt-3 dark:border-neutral-800">
         {isAuthenticated ? (
           <>
-            {userEmail && <p className="truncate px-2 pb-2 text-xs text-neutral-500">{userEmail}</p>}
+            {userEmail && (
+              <p className="truncate px-2 pb-2 text-xs text-neutral-500">{demo ? `Demo (${userEmail})` : userEmail}</p>
+            )}
             <button
               onClick={() => logout()}
               className="flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-sm text-neutral-600 hover:bg-neutral-100 dark:text-neutral-400 dark:hover:bg-neutral-900"
             >
               <LogOut className="h-4 w-4" />
-              Sign out
+              {demo ? 'Exit demo' : 'Sign out'}
             </button>
           </>
         ) : (

@@ -3,6 +3,7 @@
 import { Component, ReactNode } from 'react';
 import { AlertTriangle, RefreshCw, Home, Bug } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { APP_PATH } from '@/features/demo/is-demo';
 
 /**
  * Props for the ErrorBoundary component
@@ -237,7 +238,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
     // Reset state and navigate to home/inbox
     this.handleReset();
     // Use window.location for full refresh to clean state
-    window.location.href = '/';
+    window.location.href = APP_PATH;
   };
 
   render(): ReactNode {

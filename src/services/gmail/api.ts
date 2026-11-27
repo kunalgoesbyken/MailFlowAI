@@ -1,10 +1,10 @@
-import ky from 'ky';
 import type { GmailMessage } from '@/types/email';
+import { toBase64, toBase64Url } from './base64';
+import { gmailClient } from './client';
 import { parseMessage } from './parsers';
-import { EmailError, GMAIL_API_BASE } from './types';
+import { EmailError } from './types';
 
 const BATCH_CONCURRENCY = 8;
-const ENCODE_CHUNK_SIZE = 0x8000;
 
 export interface SendEmailOptions {
   to: string[];
@@ -38,22 +38,6 @@ const mapWithConcurrency = async <T, R>(
 
   await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
   return results;
-};
-
-const toBase64 = (text: string): string => {
-  const bytes = new TextEncoder().encode(text);
-  let binary = '';
-  for (let i = 0; i < bytes.length; i += ENCODE_CHUNK_SIZE) {
-    binary += String.fromCharCode(...bytes.subarray(i, i + ENCODE_CHUNK_SIZE));
-  }
-  return btoa(binary);
-};
-
-const toBase64Url = (text: string): string => {
-  const base64 = toBase64(text);
-  const padding = base64.indexOf('=');
-  const unpadded = padding === -1 ? base64 : base64.slice(0, padding);
-  return unpadded.split('+').join('-').split('/').join('_');
 };
 
 const stripControlChars = (value: string): string =>
@@ -122,11 +106,7 @@ export function createApiMethods(getToken: () => string | null): ApiMethods {
   };
 
   function api(token: string) {
-    return ky.create({
-      prefix: GMAIL_API_BASE,
-      headers: { Authorization: `Bearer ${token}` },
-      throwHttpErrors: false,
-    });
+    return gmailClient(token, { throwHttpErrors: false });
   }
 
   const json = async <T>(res: Response): Promise<T> => {

@@ -1,5 +1,6 @@
 import { getValidAccessToken } from '@/services/auth';
 import { GROQ_KEY_HEADER } from '@/lib/groq-key';
+import { demoHeaders, isDemoMode } from '@/features/demo/is-demo';
 
 const GROQ_KEY_STORAGE = 'mailflow_groq_key';
 
@@ -12,9 +13,9 @@ export const setGroqKey = (key: string | null): void => {
 };
 
 export const aiHeaders = async (): Promise<Record<string, string>> => {
-  const headers: Record<string, string> = {
-    Authorization: `Bearer ${await getValidAccessToken()}`,
-  };
+  const headers: Record<string, string> = isDemoMode()
+    ? demoHeaders()
+    : { Authorization: `Bearer ${await getValidAccessToken()}` };
   const key = getGroqKey();
   if (key) headers[GROQ_KEY_HEADER] = key;
   return headers;

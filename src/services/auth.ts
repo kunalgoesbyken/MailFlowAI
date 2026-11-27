@@ -1,4 +1,5 @@
 import { GmailService } from './gmail';
+import { DEMO_TOKEN, isDemoMode, leaveDemo } from '@/features/demo/is-demo';
 import {
   storeToken,
   getToken,
@@ -49,6 +50,7 @@ export function storeOAuthState(state: string): void {
  * Refresh token is preferred if more recent than access token
  */
 export function getStoredAccessToken(): string | null {
+  if (isDemoMode()) return DEMO_TOKEN;
   // Logic simplified as token-storage only tracks one timestamp
   const token = getToken('access');
   return token || null;
@@ -58,6 +60,7 @@ export function getStoredAccessToken(): string | null {
  * Set a fresh timestamp for the access token (marks it as valid)
  */
 export function setTokenTimestamp(): void {
+  if (isDemoMode()) return;
   const timestamp = Date.now();
   setTimestamp(timestamp);
 }
@@ -66,6 +69,7 @@ export function setTokenTimestamp(): void {
  * Check if token is expired (tokens expire in 1 hour)
  */
 export function isTokenExpired(): boolean {
+  if (isDemoMode()) return false;
   const timestamp = getTimestamp();
 
   // If no timestamp stored, token is expired
@@ -85,6 +89,7 @@ export function initiateOAuth(): void {
   const config = getOAuthConfig();
   const state = generateState();
   storeOAuthState(state);
+  leaveDemo();
 
   const authUrl = GmailService.getAuthUrl(
     config.clientId,
@@ -99,6 +104,7 @@ export function initiateOAuth(): void {
  * Refresh access token
  */
 export async function refreshAccessToken(): Promise<string> {
+  if (isDemoMode()) return DEMO_TOKEN;
   const refreshToken = getToken('refresh');
 
   if (!refreshToken) {

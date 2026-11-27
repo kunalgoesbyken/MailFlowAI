@@ -81,9 +81,12 @@ GMAIL_CLIENT_SECRET=your-client-secret
 
 # Groq AI API Key (server-side only)
 GROQ_API_KEY=your-groq-api-key
+
+# Set to "off" to stop demo visitors from using GROQ_API_KEY (optional)
+MAILFLOW_DEMO_AI=on
 ```
 
-`NEXT_PUBLIC_*` variables are inlined into the browser bundle, so only the client ID and redirect URI use that prefix. `GMAIL_CLIENT_SECRET` is only read by the `/api/auth/token` route handler, which performs the code exchange and token refresh on the server. `NEXT_PUBLIC_GMAIL_REDIRECT_URI` falls back to `<origin>/auth/callback` when unset. `GROQ_API_KEY` is only read by the `/api/chat` route handler.
+`NEXT_PUBLIC_*` variables are inlined into the browser bundle, so only the client ID and redirect URI use that prefix. `GMAIL_CLIENT_SECRET` is only read by the `/api/auth/token` route handler, which performs the code exchange and token refresh on the server. `NEXT_PUBLIC_GMAIL_REDIRECT_URI` falls back to `<origin>/auth/callback` when unset. `GROQ_API_KEY` is only read by the AI route handlers (`/api/chat` and `/api/ai/*`).
 
 ### 2. Run Locally
 
@@ -91,7 +94,13 @@ GROQ_API_KEY=your-groq-api-key
 npm run dev
 ```
 
-This starts the Next.js dev server. Visit `http://localhost:3000` to start your session.
+This starts the Next.js dev server. The app lives at `http://localhost:3000/app`; `/` is a small start page.
+
+### 3. Demo mode
+
+`http://localhost:3000/app?demo=1` opens the app with a sample mailbox and no Google sign-in. The mailbox lives in memory and resets on reload, and sending only adds the message to the demo Sent folder. Demo data is stored under separate browser storage keys, so a real account's data is never touched.
+
+The demo assistant uses the server's `GROQ_API_KEY` without a Google token, so the AI routes cap demo requests hard: 20 requests per IP every 10 minutes, a 64 KB body, the last 16 chat messages, 3 tool steps and 1,024 output tokens. Anyone can still spend the server key up to that limit, and IPs can be rotated. Set `MAILFLOW_DEMO_AI=off` to turn this off; demo visitors can then still add their own free Groq key.
 
 ---
 

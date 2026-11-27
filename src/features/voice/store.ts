@@ -3,6 +3,7 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { z } from 'zod';
 import { useAppStore } from '@/store';
+import { demoScopedKey } from '@/features/demo/is-demo';
 import { styleProfileShape, type StyleProfile } from './schemas';
 
 const STORAGE_KEY = 'mailflow-voice-profile';
@@ -30,7 +31,7 @@ const useVoiceStore = create<VoiceState>()(
       clearVoice: () => set({ voice: null }),
     }),
     {
-      name: STORAGE_KEY,
+      name: demoScopedKey(STORAGE_KEY),
       skipHydration: true,
       partialize: (state) => ({ voice: state.voice }),
       merge: (persisted, current) => {

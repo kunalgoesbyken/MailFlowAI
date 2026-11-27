@@ -1,8 +1,9 @@
 import { convertToModelMessages, stepCountIs, streamText } from 'ai';
 import { chatTools } from '@/lib/chat-tools';
 import { aiRoute } from '@/lib/ai-route';
-import { CHAT_LIMITS, HttpError, buildChatContext, validateMessages } from '@/lib/chat-guard';
+import { CHAT_LIMITS, DEMO_LIMITS, HttpError, buildChatContext, validateMessages } from '@/lib/chat-guard';
 import { createReadTools } from '@/features/assistant/read-tools';
+import { createDemoFetch, createDemoMailbox } from '@/features/demo/mailbox';
 import { toStreamError } from '@/features/assistant/chat-errors';
 
 const SYSTEM_PROMPT = `You are an assistant inside an email client. Help the user manage their mailbox.
@@ -21,8 +22,9 @@ Reply in the language the user writes in. Keep replies short and plain.`;
 
 const unknownEmail = { ok: false, error: 'Unknown email id' };
 
-export const POST = aiRoute(async ({ accessToken, body, model }) => {
-  const messages = validateMessages(body.messages);
+export const POST = aiRoute(async ({ accessToken, demo, body, model }) => {
+  const validated = validateMessages(body.messages);
+  const messages = demo ? validated.slice(-DEMO_LIMITS.maxMessages) : validated;
   const { block, emailIds } = buildChatContext(body.context);
 
   let modelMessages;
@@ -34,7 +36,7 @@ export const POST = aiRoute(async ({ accessToken, body, model }) => {
 
   const tools = {
     ...chatTools,
-    ...createReadTools(accessToken),
+    ...createReadTools(accessToken, demo ? createDemoFetch(createDemoMailbox()) : undefined),
     openEmail: {
       ...chatTools.openEmail,
       execute: async ({ emailId }: { emailId: string }) =>
@@ -52,7 +54,7 @@ export const POST = aiRoute(async ({ accessToken, body, model }) => {
     system: block ? `${SYSTEM_PROMPT}\n\n<app_context>\n${block}\n</app_context>` : SYSTEM_PROMPT,
     messages: modelMessages,
     tools,
-    stopWhen: stepCountIs(CHAT_LIMITS.maxSteps),
+    stopWhen: stepCountIs(demo ? DEMO_LIMITS.maxSteps : CHAT_LIMITS.maxSteps),
     maxOutputTokens: CHAT_LIMITS.maxOutputTokens,
     temperature: 0.7,
   });

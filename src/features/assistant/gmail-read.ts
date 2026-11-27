@@ -52,11 +52,13 @@ export type ThreadContent = {
 type MessageList = { messages?: { id: string }[] };
 type ThreadResponse = { messages?: GmailMessage[] };
 
-const gmailGet = async <T>(token: string, path: string, params?: URLSearchParams): Promise<T> => {
+export type Fetcher = (input: string, init?: RequestInit) => Promise<Response>;
+
+const gmailGet = async <T>(fetcher: Fetcher, token: string, path: string, params?: URLSearchParams): Promise<T> => {
   let response: Response;
   try {
     const query = params ? `?${params}` : '';
-    response = await fetch(`${GMAIL_API_BASE}/users/me/${path}${query}`, {
+    response = await fetcher(`${GMAIL_API_BASE}/users/me/${path}${query}`, {
       headers: { Authorization: `Bearer ${token}` },
       signal: AbortSignal.timeout(READ_LIMITS.timeoutMs),
     });
@@ -95,9 +97,10 @@ const toContent = (message: GmailMessage, bodyChars: number): EmailContent => {
   };
 };
 
-export const createMailboxReader = (token: string) => ({
+export const createMailboxReader = (token: string, fetcher: Fetcher = fetch) => ({
   search: async (query: string, max: number): Promise<EmailSummary[]> => {
     const list = await gmailGet<MessageList>(
+      fetcher,
       token,
       'messages',
       new URLSearchParams({ q: query, maxResults: String(max) })
@@ -107,7 +110,7 @@ export const createMailboxReader = (token: string) => ({
 
     const settled = await Promise.allSettled(
       (list.messages ?? []).slice(0, max).map((item) =>
-        gmailGet<GmailMessage>(token, `messages/${encodeURIComponent(item.id)}`, params)
+        gmailGet<GmailMessage>(fetcher, token, `messages/${encodeURIComponent(item.id)}`, params)
       )
     );
     const found = settled.filter((result) => result.status === 'fulfilled');
@@ -118,6 +121,7 @@ export const createMailboxReader = (token: string) => ({
 
   read: async (emailId: string): Promise<EmailContent> => {
     const message = await gmailGet<GmailMessage>(
+      fetcher,
       token,
       `messages/${encodeURIComponent(emailId)}`,
       new URLSearchParams({ format: 'full' })
@@ -127,6 +131,7 @@ export const createMailboxReader = (token: string) => ({
 
   thread: async (threadId: string): Promise<ThreadContent> => {
     const { messages = [] } = await gmailGet<ThreadResponse>(
+      fetcher,
       token,
       `threads/${encodeURIComponent(threadId)}`,
       new URLSearchParams({ format: 'full' })

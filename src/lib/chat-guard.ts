@@ -14,6 +14,15 @@ export const CHAT_LIMITS = {
   ipRequestsPerMinute: 60,
 } as const;
 
+export const DEMO_LIMITS = {
+  requestsPerWindow: 20,
+  windowMs: 10 * 60 * 1000,
+  maxBodyBytes: 64 * 1024,
+  maxMessages: 16,
+  maxSteps: 3,
+  maxOutputTokens: 1024,
+} as const;
+
 const TOKEN_INFO_URL = 'https://oauth2.googleapis.com/tokeninfo';
 const GMAIL_PROFILE_URL = 'https://gmail.googleapis.com/gmail/v1/users/me/profile';
 const GOOGLE_TIMEOUT_MS = 5000;

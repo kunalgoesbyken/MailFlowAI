@@ -19,6 +19,7 @@ import { useAppStore } from '@/store';
 import { clearAllTokens } from '@/lib/token-storage';
 import { initiateOAuth, getOAuthConfig } from '@/services/auth';
 import { createAuthError, logError } from '@/lib/errors';
+import { exitDemo, isDemoMode } from '@/features/demo/is-demo';
 
 /**
  * Hook for Google OAuth authentication
@@ -70,6 +71,10 @@ export function useGoogleAuth() {
    * Logout - Clear tokens and reload the app
    */
   const logout = useCallback(() => {
+    if (isDemoMode()) {
+      exitDemo();
+      return;
+    }
     clearAllTokens();
     storeLogout();
     // Reload to clear all in-memory state

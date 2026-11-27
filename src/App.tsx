@@ -26,6 +26,8 @@ import { FlowRoot } from '@/features/flow/components/FlowRoot';
 import { FlowViewPanel, isFlowView } from '@/features/flow/components/FlowViewPanel';
 import { useFlowStore } from '@/features/flow/flow-store';
 import { requestSnooze } from '@/features/flow/selection';
+import { isDemoMode } from '@/features/demo/is-demo';
+import { DemoBanner } from '@/features/demo/components/DemoBanner';
 
 function AppContent() {
   const {
@@ -289,6 +291,7 @@ function AppContent() {
         className={cn('flex min-w-0 flex-1 flex-col overflow-hidden', isCopilotOpen && 'lg:mr-[var(--copilot-width)]')}
         style={{ '--copilot-width': `${copilotWidth}px` } as React.CSSProperties}
       >
+        {isDemoMode() && <DemoBanner />}
         <AppHeader
           currentView={currentView}
           onViewChange={setCurrentView}

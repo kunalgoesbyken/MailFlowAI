@@ -1,5 +1,5 @@
-import ky from 'ky';
-import { EmailError, GMAIL_API_BASE } from './types';
+import { gmailClient } from './client';
+import { EmailError } from './types';
 
 export type GmailLabel = {
   id: string;
@@ -20,11 +20,7 @@ export function createFlowMethods(getToken: () => string | null): FlowMethods {
     if (!token) {
       throw new EmailError('No access token');
     }
-    return ky.create({
-      prefix: GMAIL_API_BASE,
-      headers: { Authorization: `Bearer ${token}` },
-      throwHttpErrors: false,
-    });
+    return gmailClient(token, { throwHttpErrors: false });
   };
 
   const listLabels = async (): Promise<GmailLabel[]> => {

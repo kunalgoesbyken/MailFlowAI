@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import { demoScopedKey } from '@/features/demo/is-demo';
 import type { LabelIndex } from './label-service';
 import type { TriageCategory } from './categories';
 
@@ -60,7 +61,7 @@ export const useTriageStore = create<TriageState & TriageActions>()(
       resetSession: () => set(initialSession),
     }),
     {
-      name: 'mailflow-triage',
+      name: demoScopedKey('mailflow-triage'),
       partialize: (state) => ({ mode: state.mode, lastDigestAt: state.lastDigestAt }),
       skipHydration: true,
       onRehydrateStorage: () => () => useTriageStore.setState({ hydrated: true }),
