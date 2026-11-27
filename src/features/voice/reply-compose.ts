@@ -1,0 +1,31 @@
+import type { AppStore } from '@/types/store';
+import type { Email } from '@/types/email';
+import { formatFullDate } from '@/lib/utils';
+
+export const QUOTE_DIVIDER = '\n\n----------\n';
+
+const QUOTE_PREVIEW_CHARS = 200;
+
+type ReplyOptions = {
+  to?: string;
+  draft?: string;
+  isAIComposed?: boolean;
+};
+
+export const buildReplyCompose = (
+  email: Email,
+  { to = email.from.email, draft = '', isAIComposed = false }: ReplyOptions = {}
+): AppStore['compose'] => ({
+  isOpen: true,
+  to,
+  subject: email.subject.startsWith('Re:') ? email.subject : `Re: ${email.subject}`,
+  body: `${draft}${QUOTE_DIVIDER}On ${formatFullDate(email.date)}, ${email.from.name || email.from.email} wrote:\n${email.body.slice(0, QUOTE_PREVIEW_CHARS)}...`,
+  cc: '',
+  isSending: false,
+  isAIComposed,
+});
+
+export const splitQuote = (body: string): { own: string; quoted: string } => {
+  const at = body.indexOf(QUOTE_DIVIDER);
+  return at === -1 ? { own: body, quoted: '' } : { own: body.slice(0, at), quoted: body.slice(at) };
+};

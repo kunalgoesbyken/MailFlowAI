@@ -2,7 +2,7 @@ import { useCallback } from 'react';
 import { useAppStore } from '@/store';
 import { useEmails } from '@/hooks/useEmails';
 import type { Email } from '@/types/email';
-import { formatFullDate } from '@/lib/utils';
+import { QUOTE_DIVIDER, buildReplyCompose } from '@/features/voice/reply-compose';
 
 export function useEmailHandlers() {
   const emails = useAppStore((s) => s.emails);
@@ -35,17 +35,7 @@ export function useEmailHandlers() {
   const handleReply = useCallback((emailId: string) => {
     const email = [...emails.inbox, ...emails.sent].find((e: Email) => e.id === emailId);
     if (email) {
-      setCompose({
-        isOpen: true,
-        to: email.from.email,
-        subject: email.subject.startsWith('Re:')
-          ? email.subject
-          : `Re: ${email.subject}`,
-        body: `\n\n----------\nOn ${formatFullDate(email.date)}, ${email.from.name || email.from.email} wrote:\n${email.body.slice(0, 200)}...`,
-        cc: '',
-        isSending: false,
-        isAIComposed: false,
-      });
+      setCompose(buildReplyCompose(email));
     }
   }, [emails, setCompose]);
 
@@ -55,7 +45,7 @@ export function useEmailHandlers() {
       setCompose({
         isOpen: true,
         subject: `Fwd: ${email.subject}`,
-        body: `\n\n----------\nForwarded message:\nFrom: ${email.from.name || email.from.email}\nSubject: ${email.subject}\n\n${email.body}`,
+        body: `${QUOTE_DIVIDER}Forwarded message:\nFrom: ${email.from.name || email.from.email}\nSubject: ${email.subject}\n\n${email.body}`,
         to: '',
         cc: '',
         isSending: false,

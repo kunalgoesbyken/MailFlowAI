@@ -8,6 +8,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { showSendSuccess, showSendError } from '@/lib/toast';
+import { ImproveMenu } from '@/features/voice/components/ImproveMenu';
 
 const MAX_BODY_LENGTH = 50000;
 const COUNTER_THRESHOLD = 0.9;
@@ -50,6 +51,7 @@ export const Compose = memo(function Compose({ isOpen, onClose, onSend, initialD
     handleSubmit,
     reset,
     watch,
+    setValue,
     formState: { errors, isSubmitting, isDirty },
   } = useForm<EmailForm>({
     resolver: zodResolver(emailSchema),
@@ -149,6 +151,11 @@ export const Compose = memo(function Compose({ isOpen, onClose, onSend, initialD
           <Button type="button" variant="ghost" size="sm" onClick={() => setShowBcc((v) => !v)}>
             Bcc
           </Button>
+          <ImproveMenu
+            bodyRef={bodyRef}
+            body={watch('body') ?? ''}
+            setBody={(next) => setValue('body', next, { shouldDirty: true })}
+          />
           {showCounter && (
             <span className={cn('ml-2 text-xs tabular-nums', bodyLength > MAX_BODY_LENGTH ? 'text-error' : 'text-neutral-500')}>
               {bodyLength.toLocaleString()} / {MAX_BODY_LENGTH.toLocaleString()}
