@@ -157,6 +157,10 @@ export class GmailService {
     return this.flow.ensureLabel(name);
   }
 
+  getLabelCounts(labelId: string, signal?: AbortSignal) {
+    return this.flow.getLabelCounts(labelId, signal);
+  }
+
   // Parsing methods (delegated to parsers module)
 
   /**

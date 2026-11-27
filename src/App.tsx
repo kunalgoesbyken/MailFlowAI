@@ -28,6 +28,8 @@ import { useFlowStore } from '@/features/flow/flow-store';
 import { requestSnooze } from '@/features/flow/selection';
 import { isDemoMode } from '@/features/demo/is-demo';
 import { DemoBanner } from '@/features/demo/components/DemoBanner';
+import { InsightsView } from '@/features/insights/components/InsightsView';
+import { useInsightsCommands } from '@/features/insights/useInsightsCommands';
 
 function AppContent() {
   const {
@@ -120,6 +122,8 @@ function AppContent() {
   useViewSync();
 
   useFilterPaginationReset();
+
+  useInsightsCommands();
 
   useEffect(() => {
     if (compose.isSending && compose.to && !showSendConfirm) {
@@ -313,6 +317,8 @@ function AppContent() {
               <FlowViewPanel view={currentView} />
             ) : currentView === 'cleanup' ? (
               <CleanupScreen />
+            ) : currentView === 'insights' ? (
+              <InsightsView />
             ) : selectedEmail ? (
               <EmailDetail
                 email={selectedEmail}

@@ -1,0 +1,151 @@
+import { aiPost } from '@/lib/ai-client';
+import { percent, type Insights, type SenderRow } from './compute';
+import { formatCount } from './format';
+import { DIGEST_LIMITS, SENDER_ID_PREFIX } from './limits';
+import type {
+  DigestRequest,
+  DigestResponse,
+  DigestSender,
+  DigestSuggestionOutput,
+  Suggestion,
+  SuggestionKind,
+  WeeklyDigest,
+} from './types';
+
+const MINUTE_MS = 60 * 1000;
+const MIN_SENDER_VOLUME = 2;
+
+const truncateChars = (text: string, max: number): string => Array.from(text).slice(0, max).join('');
+
+const displayName = (sender: SenderRow): string => {
+  if (sender.name && !sender.name.includes('@')) return sender.name;
+  return sender.email.slice(sender.email.lastIndexOf('@') + 1);
+};
+
+const digestSenders = (insights: Insights): SenderRow[] => {
+  const seen = new Set<string>();
+  const merged: SenderRow[] = [];
+  for (const sender of [...insights.topSenders, ...insights.topNewsletters]) {
+    if (seen.has(sender.email) || merged.length >= DIGEST_LIMITS.maxSenders) continue;
+    seen.add(sender.email);
+    merged.push(sender);
+  }
+  return merged;
+};
+
+export const buildDigestRequest = (insights: Insights): { request: DigestRequest; senders: Map<string, SenderRow> } => {
+  const rows = digestSenders(insights);
+  const senders = new Map<string, SenderRow>();
+  const payload: DigestSender[] = rows.map((row, index) => {
+    const id = `${SENDER_ID_PREFIX}${index + 1}`;
+    senders.set(id, row);
+    return {
+      id,
+      name: truncateChars(displayName(row), DIGEST_LIMITS.maxSenderNameChars),
+      count: row.count,
+      readPercent: row.readPercent,
+      newsletter: row.newsletter,
+    };
+  });
+
+  const { week } = insights;
+  return {
+    senders,
+    request: {
+      days: week.coveredDays,
+      received: week.received,
+      sent: week.sent,
+      previousReceived: week.previousReceived,
+      previousSent: week.previousSent,
+      inboxUnread: Math.min(insights.inboxUnread, DIGEST_LIMITS.maxCount),
+      unreadOlderThanMonth: insights.unreadOlderThanMonth,
+      medianReplyMinutes:
+        insights.medianReplyMs === null
+          ? null
+          : Math.min(Math.round(insights.medianReplyMs / MINUTE_MS), DIGEST_LIMITS.maxMinutes),
+      replies: insights.replies,
+      busiestHour: insights.peakHour,
+      newsletterReadPercent: insights.newsletterReadPercent,
+      senders: payload,
+    },
+  };
+};
+
+const suggestionKey = (suggestion: Suggestion): string => `${suggestion.kind}:${suggestion.senderEmail ?? ''}`;
+
+const titleFor = (kind: SuggestionKind, name: string | null): string => {
+  if (kind === 'unsubscribe') return `Unsubscribe from ${name}`;
+  if (kind === 'rule') return `Create a filter for ${name}`;
+  return name ? `Snooze unread mail from ${name}` : 'Snooze what can wait in your unread mail';
+};
+
+const suggestionFor = (kind: SuggestionKind, sender: SenderRow | null, reason: string): Suggestion => {
+  const name = sender ? displayName(sender) : null;
+  return { kind, title: titleFor(kind, name), reason, senderEmail: sender?.email ?? null, senderName: name };
+};
+
+export const fallbackSuggestions = (insights: Insights): Suggestion[] => {
+  const suggestions: Suggestion[] = [];
+  const leastRead = [...insights.topNewsletters]
+    .filter((sender) => sender.count >= MIN_SENDER_VOLUME)
+    .sort((a, b) => a.readPercent - b.readPercent || b.count - a.count)[0];
+  if (leastRead) {
+    suggestions.push(
+      suggestionFor('unsubscribe', leastRead, `You opened ${leastRead.readPercent}% of their ${formatCount(leastRead.count)} emails.`)
+    );
+  }
+
+  const busiest = insights.topSenders.find((sender) => sender.email !== leastRead?.email && sender.count >= MIN_SENDER_VOLUME);
+  if (busiest) {
+    suggestions.push(
+      suggestionFor(
+        'rule',
+        busiest,
+        `They sent ${formatCount(busiest.count)} emails in the sample. A Gmail filter can label or archive them as they arrive.`
+      )
+    );
+  }
+
+  if (insights.inboxUnread > 0) {
+    const oldShare = percent(insights.unreadOlderThanMonth, insights.sampledUnread) ?? 0;
+    suggestions.push(
+      suggestionFor(
+        'snooze',
+        null,
+        `${formatCount(insights.inboxUnread)} unread in your inbox, ${oldShare}% of the sampled ones over a month old.`
+      )
+    );
+  }
+  return suggestions;
+};
+
+const toSuggestion = (output: DigestSuggestionOutput, senders: Map<string, SenderRow>): Suggestion | null => {
+  const sender = (output.senderId && senders.get(output.senderId)) || null;
+  if (output.kind !== 'snooze' && !sender) return null;
+  if (output.kind === 'unsubscribe' && !sender?.newsletter) return null;
+  return suggestionFor(output.kind, sender, output.reason);
+};
+
+export const mergeSuggestions = (ai: Suggestion[], fallback: Suggestion[]): Suggestion[] => {
+  const seen = new Set<string>();
+  const merged: Suggestion[] = [];
+  for (const suggestion of [...ai, ...fallback]) {
+    const key = suggestionKey(suggestion);
+    if (seen.has(key) || merged.length >= DIGEST_LIMITS.suggestions) continue;
+    seen.add(key);
+    merged.push(suggestion);
+  }
+  return merged;
+};
+
+export const requestDigest = async (insights: Insights, signal: AbortSignal): Promise<WeeklyDigest> => {
+  const { request, senders } = buildDigestRequest(insights);
+  const response = await aiPost<DigestResponse>('/api/ai/insights', request, signal);
+  const ai = response.suggestions.flatMap((output) => toSuggestion(output, senders) ?? []);
+  return {
+    summary: response.summary,
+    suggestions: mergeSuggestions(ai, fallbackSuggestions(insights)),
+    generatedAt: Date.now(),
+    basedOnFetchedAt: insights.asOf,
+  };
+};

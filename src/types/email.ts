@@ -49,7 +49,8 @@ export type ViewType =
   | 'drafts'
   | 'cleanup'
   | 'waiting'
-  | 'snoozed';
+  | 'snoozed'
+  | 'insights';
 
 export interface UserProfile {
   emailAddress: string;
