@@ -1,0 +1,35 @@
+import { create } from 'zustand';
+import { persist } from 'zustand/middleware';
+import { normalizeTrigger, type Snippet, type SnippetDraft } from './snippets';
+
+type SnippetsState = {
+  snippets: Snippet[];
+  saveSnippet: (draft: SnippetDraft, editingId: string | null) => void;
+  removeSnippet: (id: string) => void;
+};
+
+export const useSnippetsStore = create<SnippetsState>()(
+  persist(
+    (set) => ({
+      snippets: [],
+
+      saveSnippet: (draft, editingId) =>
+        set((state) => {
+          const next: Snippet = {
+            id: editingId ?? crypto.randomUUID(),
+            trigger: normalizeTrigger(draft.trigger),
+            body: draft.body,
+          };
+          const exists = state.snippets.some((snippet) => snippet.id === next.id);
+          return {
+            snippets: exists
+              ? state.snippets.map((snippet) => (snippet.id === next.id ? next : snippet))
+              : [...state.snippets, next],
+          };
+        }),
+
+      removeSnippet: (id) => set((state) => ({ snippets: state.snippets.filter((snippet) => snippet.id !== id) })),
+    }),
+    { name: 'mailflow-snippets', partialize: (state) => ({ snippets: state.snippets }) }
+  )
+);

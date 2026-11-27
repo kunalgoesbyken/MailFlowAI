@@ -1,8 +1,9 @@
-import { ArrowLeft, Archive, Forward, Mail, Reply, Star, Trash2 } from 'lucide-react';
+import { ArrowLeft, Archive, Clock, Forward, Mail, Reply, Star, Trash2 } from 'lucide-react';
 import type { Email } from '@/types/email';
 import { Button } from '@/components/ui/button';
 import { ThreadParticipantsRow } from '@/components/ThreadParticipantsRow';
 import { cn } from '@/lib/utils';
+import { requestSnooze } from '@/features/flow/selection';
 
 interface EmailDetailHeaderProps {
   email: Email;
@@ -48,6 +49,9 @@ export function EmailDetailHeader({
           </Button>
           <Button variant="ghost" size="icon" title="Archive (e)" aria-label="Archive" onClick={() => onArchive(email.id)}>
             <Archive />
+          </Button>
+          <Button variant="ghost" size="icon" title="Snooze (h)" aria-label="Snooze" onClick={() => requestSnooze(email.id)}>
+            <Clock />
           </Button>
           <Button variant="ghost" size="icon" title="Mark unread (u)" aria-label="Mark unread" onClick={() => onMarkUnread(email.id)}>
             <Mail />

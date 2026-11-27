@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import type { Email } from '@/types/email';
+import { useFlowStore } from '@/features/flow/flow-store';
 
 interface KeyboardShortcutHandlers {
   emails: Email[];
@@ -13,6 +14,9 @@ interface KeyboardShortcutHandlers {
   onArchive: (emailId: string) => void;
   onDelete: (emailId: string) => void;
   onMarkUnread: (emailId: string) => void;
+  onSnooze: (emailId: string) => void;
+  onTogglePalette: () => void;
+  onShowHelp: () => void;
 }
 
 const isTypingTarget = (target: EventTarget | null) => {
@@ -26,10 +30,30 @@ export function useKeyboardShortcuts(handlers: KeyboardShortcutHandlers) {
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (isTypingTarget(e.target) || e.metaKey || e.ctrlKey || e.altKey) return;
+      if ((e.metaKey || e.ctrlKey) && !e.altKey && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        handlersRef.current.onTogglePalette();
+        return;
+      }
 
-      const { emails, selectedEmailId, onSelectEmail, onBack, onCompose, onReply, onForward, onStar, onArchive, onDelete, onMarkUnread } =
-        handlersRef.current;
+      if (e.defaultPrevented || isTypingTarget(e.target) || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (useFlowStore.getState().overlay) return;
+
+      const {
+        emails,
+        selectedEmailId,
+        onSelectEmail,
+        onBack,
+        onCompose,
+        onReply,
+        onForward,
+        onStar,
+        onArchive,
+        onDelete,
+        onMarkUnread,
+        onSnooze,
+        onShowHelp,
+      } = handlersRef.current;
 
       const moveSelection = (step: 1 | -1) => {
         const current = emails.findIndex((email) => email.id === selectedEmailId);
@@ -55,6 +79,8 @@ export function useKeyboardShortcuts(handlers: KeyboardShortcutHandlers) {
         e: () => withSelected(onArchive, true),
         '#': () => withSelected(onDelete, true),
         u: () => withSelected(onMarkUnread, true),
+        h: () => withSelected(onSnooze),
+        '?': onShowHelp,
       };
 
       const action = actions[e.key];

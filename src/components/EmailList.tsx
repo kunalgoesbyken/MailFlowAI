@@ -1,9 +1,10 @@
 import { memo } from 'react';
-import { Archive, Mail, MailOpen, Star, Trash2 } from 'lucide-react';
+import { Archive, Clock, Mail, MailOpen, Star, Trash2 } from 'lucide-react';
 import { cn, formatDate, truncate } from '@/lib/utils';
 import type { Email, FolderPaginationState } from '@/types/email';
 import { Button } from '@/components/ui/button';
 import { CategoryMenu } from '@/features/triage/components/CategoryMenu';
+import { requestSnooze } from '@/features/flow/selection';
 
 interface EmailActions {
   onStar: (emailId: string) => void;
@@ -85,6 +86,9 @@ const EmailRow = memo(function EmailRow({
       <div className="hidden shrink-0 gap-0.5 group-hover:flex group-focus-within:flex">
         <Button variant="ghost" size="icon" aria-label="Archive" onClick={stopAnd(() => onArchive(email.id))}>
           <Archive />
+        </Button>
+        <Button variant="ghost" size="icon" aria-label="Snooze" onClick={stopAnd(() => requestSnooze(email.id))}>
+          <Clock />
         </Button>
         <Button variant="ghost" size="icon" aria-label="Delete" onClick={stopAnd(() => onDelete(email.id))}>
           <Trash2 />

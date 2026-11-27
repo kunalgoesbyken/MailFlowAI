@@ -22,6 +22,10 @@ import { CleanupScreen } from '@/features/cleanup/components/CleanupScreen';
 import { isWithinRange, cn } from '@/lib/utils';
 import { TriageBar } from '@/features/triage/components/TriageBar';
 import { useTriageFilter } from '@/features/triage/useTriageFilter';
+import { FlowRoot } from '@/features/flow/components/FlowRoot';
+import { FlowViewPanel, isFlowView } from '@/features/flow/components/FlowViewPanel';
+import { useFlowStore } from '@/features/flow/flow-store';
+import { requestSnooze } from '@/features/flow/selection';
 
 function AppContent() {
   const {
@@ -43,7 +47,6 @@ function AppContent() {
   const {
     fetchInbox,
     fetchSent,
-    sendEmail,
     starEmail,
     archiveEmail,
     deleteEmail,
@@ -216,27 +219,11 @@ function AppContent() {
   const handleConfirmSend = useCallback(async () => {
     if (!pendingEmail) return;
 
-    try {
-      setCompose({ ...compose, isSending: true });
-
-      await sendEmail({
-        to: [pendingEmail.to],
-        subject: pendingEmail.subject,
-        body: pendingEmail.body,
-        cc: pendingEmail.cc ? [pendingEmail.cc] : undefined,
-        bcc: pendingEmail.bcc ? [pendingEmail.bcc] : undefined,
-      });
-
-      const { showSendSuccess } = await import('@/lib/toast');
-      showSendSuccess(pendingEmail.to);
-
-      setShowSendConfirm(false);
-      useAppStore.getState().resetCompose();
-      setPendingEmail(null);
-    } catch (error) {
-      setCompose({ ...compose, isSending: false });
-    }
-  }, [pendingEmail, compose, sendEmail, setCompose]);
+    await handleSendEmail(pendingEmail);
+    setShowSendConfirm(false);
+    useAppStore.getState().resetCompose();
+    setPendingEmail(null);
+  }, [pendingEmail, handleSendEmail]);
 
   const handleCancelSend = useCallback(() => {
     setShowSendConfirm(false);
@@ -253,6 +240,8 @@ function AppContent() {
     [markAsRead]
   );
 
+  const toggleOverlay = useFlowStore((state) => state.toggleOverlay);
+
   useKeyboardShortcuts({
     emails: sortedEmailList,
     selectedEmailId,
@@ -265,6 +254,9 @@ function AppContent() {
     onArchive: archiveEmail,
     onDelete: deleteEmail,
     onMarkUnread: handleMarkUnread,
+    onSnooze: requestSnooze,
+    onTogglePalette: () => toggleOverlay('palette'),
+    onShowHelp: () => toggleOverlay('help'),
   });
 
   const unreadCount = emails.inbox.filter((e: Email) => e.isUnread).length;
@@ -314,7 +306,9 @@ function AppContent() {
 
         <div className="min-h-0 flex-1 bg-white dark:bg-neutral-950">
           <InlineErrorBoundary componentName={currentView === 'cleanup' ? 'Cleanup' : 'EmailDetail'}>
-            {currentView === 'cleanup' ? (
+            {isFlowView(currentView) ? (
+              <FlowViewPanel view={currentView} />
+            ) : currentView === 'cleanup' ? (
               <CleanupScreen />
             ) : selectedEmail ? (
               <EmailDetail
@@ -354,6 +348,17 @@ function AppContent() {
         onClose={handleCloseCompose}
         onSend={handleSendEmail}
         initialData={composeInitialData}
+      />
+
+      <FlowRoot
+        onSelectEmail={handleSelectEmail}
+        onCompose={handleCompose}
+        onReply={handleReply}
+        onForward={handleForward}
+        onStar={starEmail}
+        onArchive={archiveEmail}
+        onMarkRead={markAsRead}
+        onOpenAssistant={() => setIsCopilotOpen(true)}
       />
 
       <SendConfirmDialog

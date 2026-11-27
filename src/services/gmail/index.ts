@@ -9,6 +9,7 @@
 
 import { getAuthUrl, exchangeCodeForToken, refreshToken } from './oauth';
 import { createApiMethods, ApiMethods, SendEmailOptions } from './api';
+import { createFlowMethods, FlowMethods } from './flow';
 import { parseMessage } from './parsers';
 import { EmailError } from './types';
 
@@ -21,6 +22,7 @@ import { EmailError } from './types';
 export class GmailService {
   private accessToken: string | null = null;
   private api: ApiMethods;
+  private flow: FlowMethods;
 
   constructor(accessToken?: string) {
     if (accessToken) {
@@ -28,6 +30,7 @@ export class GmailService {
     }
     // Create API methods with a callback to get the current access token
     this.api = createApiMethods(() => this.accessToken);
+    this.flow = createFlowMethods(() => this.accessToken);
   }
 
   /**
@@ -138,6 +141,20 @@ export class GmailService {
    */
   getThread(threadId: string) {
     return this.api.getThread(threadId);
+  }
+
+  /**
+   * List the mailbox labels
+   */
+  listLabels() {
+    return this.flow.listLabels();
+  }
+
+  /**
+   * Get the id of a label by name, creating it when missing
+   */
+  ensureLabel(name: string) {
+    return this.flow.ensureLabel(name);
   }
 
   // Parsing methods (delegated to parsers module)
