@@ -12,13 +12,15 @@ type ReplyOptions = {
   isAIComposed?: boolean;
 };
 
+export const replySubject = (subject: string): string => (subject.startsWith('Re:') ? subject : `Re: ${subject}`);
+
 export const buildReplyCompose = (
   email: Email,
   { to = email.from.email, draft = '', isAIComposed = false }: ReplyOptions = {}
 ): AppStore['compose'] => ({
   isOpen: true,
   to,
-  subject: email.subject.startsWith('Re:') ? email.subject : `Re: ${email.subject}`,
+  subject: replySubject(email.subject),
   body: `${draft}${QUOTE_DIVIDER}On ${formatFullDate(email.date)}, ${email.from.name || email.from.email} wrote:\n${email.body.slice(0, QUOTE_PREVIEW_CHARS)}...`,
   cc: '',
   isSending: false,

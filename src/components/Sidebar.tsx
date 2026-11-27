@@ -1,4 +1,4 @@
-import { Inbox, Send, LogOut, PenSquare, Eraser, Hourglass, Clock, Search, BarChart3 } from 'lucide-react';
+import { Inbox, Send, LogOut, PenSquare, Eraser, Hourglass, Clock, Search, BarChart3, Workflow } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useGoogleAuth } from '@/hooks/useGoogleAuth';
 import { useAppStore } from '@/store';
@@ -23,6 +23,7 @@ const navItems = [
   { id: 'waiting', label: 'Waiting on reply', icon: Hourglass },
   { id: 'snoozed', label: 'Snoozed', icon: Clock },
   { id: 'insights', label: 'Insights', icon: BarChart3 },
+  { id: 'automations', label: 'Automations', icon: Workflow },
 ] as const;
 
 export function Sidebar({ currentView, onViewChange, onCompose, unreadCount, isAuthenticated }: SidebarProps) {

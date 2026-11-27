@@ -1,0 +1,170 @@
+import { z } from 'zod';
+import { LABEL_PREFIX, TRIAGE_CATEGORIES, TRIAGE_META, type TriageCategory } from '@/features/triage/categories';
+import { cleanLine, cleanMultiline } from '@/features/voice/text';
+
+export const RULE_LIMITS = {
+  textChars: 500,
+  nameChars: 80,
+  valueChars: 200,
+  labelChars: 60,
+  instructionChars: 300,
+  maxConditions: 8,
+  maxActions: 6,
+  maxOlderThanDays: 90,
+  maxRules: 50,
+} as const;
+
+export const MATCH_MODES = ['all', 'any'] as const;
+export const TEXT_FIELDS = ['from', 'to', 'subject', 'body'] as const;
+export const CONDITION_FIELDS = [...TEXT_FIELDS, 'listUnsubscribe', 'category', 'olderThanDays'] as const;
+export const FLAG_ACTIONS = ['archive', 'markRead', 'star'] as const;
+export const ACTION_TYPES = ['label', ...FLAG_ACTIONS, 'snooze', 'draftReply'] as const;
+export const SNOOZE_UNTIL = ['tomorrow', 'weekend', 'next-week'] as const;
+
+export type TextField = (typeof TEXT_FIELDS)[number];
+export type FlagAction = (typeof FLAG_ACTIONS)[number];
+export type SnoozeUntil = (typeof SNOOZE_UNTIL)[number];
+
+const LABEL_SEPARATOR = '/';
+
+export const normalizeLabelName = (raw: string): string => {
+  let name = cleanLine(raw, RULE_LIMITS.valueChars);
+  while (name.toLowerCase().startsWith(LABEL_PREFIX.toLowerCase())) name = name.slice(LABEL_PREFIX.length);
+  return name
+    .split(LABEL_SEPARATOR)
+    .map((segment) => segment.trim())
+    .filter(Boolean)
+    .join(LABEL_SEPARATOR)
+    .slice(0, RULE_LIMITS.labelChars);
+};
+
+export const fullLabelName = (name: string): string => `${LABEL_PREFIX}${name}`;
+
+const line = (max: number) =>
+  z
+    .string()
+    .transform((value) => cleanLine(value, max))
+    .pipe(z.string().min(1));
+
+const conditionSchema = z.discriminatedUnion('field', [
+  z.object({ field: z.enum(TEXT_FIELDS), value: line(RULE_LIMITS.valueChars) }),
+  z.object({ field: z.literal('listUnsubscribe') }),
+  z.object({ field: z.literal('category'), value: z.enum(TRIAGE_CATEGORIES) }),
+  z.object({ field: z.literal('olderThanDays'), days: z.number().int().min(1).max(RULE_LIMITS.maxOlderThanDays) }),
+]);
+
+const actionSchema = z.discriminatedUnion('type', [
+  z.object({ type: z.literal('label'), name: z.string().transform(normalizeLabelName).pipe(z.string().min(1)) }),
+  z.object({ type: z.enum(FLAG_ACTIONS) }),
+  z.object({ type: z.literal('snooze'), until: z.enum(SNOOZE_UNTIL) }),
+  z.object({
+    type: z.literal('draftReply'),
+    instruction: z.string().transform((value) => cleanMultiline(value, RULE_LIMITS.instructionChars)),
+  }),
+]);
+
+export type RuleCondition = z.infer<typeof conditionSchema>;
+export type RuleAction = z.infer<typeof actionSchema>;
+
+export const ruleSchema = z
+  .object({
+    name: line(RULE_LIMITS.nameChars),
+    match: z.enum(MATCH_MODES),
+    conditions: z.array(conditionSchema).min(1).max(RULE_LIMITS.maxConditions),
+    actions: z.array(actionSchema).min(1).max(RULE_LIMITS.maxActions),
+  })
+  .superRefine((rule, context) => {
+    const seen = new Set<string>();
+    for (const action of rule.actions) {
+      const key = action.type === 'label' ? `label:${action.name.toLowerCase()}` : action.type;
+      if (seen.has(key)) {
+        context.addIssue({ code: z.ZodIssueCode.custom, message: 'An action appears twice' });
+      }
+      seen.add(key);
+    }
+    if (seen.has('snooze') && seen.has('archive')) {
+      context.addIssue({ code: z.ZodIssueCode.custom, message: 'Snooze already takes the email out of the inbox, so drop archive' });
+    }
+  });
+
+export type Rule = z.infer<typeof ruleSchema>;
+
+export const ruleOutputSchema = z.object({
+  problem: z
+    .string()
+    .describe('Empty when the request can be turned into a rule. Otherwise one short sentence telling the user what to change.'),
+  name: z.string().describe('A short name for the rule, under 60 characters.'),
+  match: z.enum(MATCH_MODES).describe('all: every condition must hold. any: at least one condition must hold.'),
+  conditions: z.array(z.object({ field: z.enum(CONDITION_FIELDS), value: z.string() })),
+  actions: z.array(z.object({ type: z.enum(ACTION_TYPES), value: z.string() })),
+});
+
+type RuleOutput = z.infer<typeof ruleOutputSchema>;
+
+const toCondition = ({ field, value }: RuleOutput['conditions'][number]): unknown => {
+  if (field === 'listUnsubscribe') return { field };
+  if (field === 'olderThanDays') return { field, days: Number(value.trim()) };
+  return { field, value };
+};
+
+const toAction = ({ type, value }: RuleOutput['actions'][number]): unknown => {
+  if (type === 'label') return { type, name: value };
+  if (type === 'snooze') return { type, until: value.trim() };
+  if (type === 'draftReply') return { type, instruction: value };
+  return { type };
+};
+
+export const ruleFromOutput = (output: RuleOutput): ReturnType<typeof ruleSchema.safeParse> =>
+  ruleSchema.safeParse({
+    name: output.name,
+    match: output.match,
+    conditions: output.conditions.map(toCondition),
+    actions: output.actions.map(toAction),
+  });
+
+const quote = (value: string): string => `"${value}"`;
+
+const SNOOZE_LABELS: Record<SnoozeUntil, string> = {
+  tomorrow: 'tomorrow morning',
+  weekend: 'the weekend',
+  'next-week': 'next week',
+};
+
+const TEXT_FIELD_LABELS: Record<TextField, string> = {
+  from: 'Sender contains',
+  to: 'Recipients contain',
+  subject: 'Subject contains',
+  body: 'Body contains',
+};
+
+export const categoryName = (category: TriageCategory): string => TRIAGE_META[category].labelName;
+
+export const describeCondition = (condition: RuleCondition): string => {
+  switch (condition.field) {
+    case 'listUnsubscribe':
+      return 'Is a mailing list (has an unsubscribe header)';
+    case 'category':
+      return `AI sorted it as ${categoryName(condition.value)}`;
+    case 'olderThanDays':
+      return `Older than ${condition.days} ${condition.days === 1 ? 'day' : 'days'}`;
+    default:
+      return `${TEXT_FIELD_LABELS[condition.field]} ${quote(condition.value)}`;
+  }
+};
+
+export const describeAction = (action: RuleAction): string => {
+  switch (action.type) {
+    case 'label':
+      return `Add label ${fullLabelName(action.name)}`;
+    case 'archive':
+      return 'Archive';
+    case 'markRead':
+      return 'Mark as read';
+    case 'star':
+      return 'Star';
+    case 'snooze':
+      return `Snooze until ${SNOOZE_LABELS[action.until]}`;
+    case 'draftReply':
+      return action.instruction ? `Draft a reply (${action.instruction})` : 'Draft a reply';
+  }
+};

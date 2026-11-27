@@ -118,6 +118,7 @@ export function parseMessage(message: GmailMessage): Email {
     bodyIsHtml,
     isUnread: message.labelIds?.includes('UNREAD') || false,
     labels: message.labelIds || [],
+    hasListUnsubscribe: getHeader('List-Unsubscribe') !== '',
   };
 }
 

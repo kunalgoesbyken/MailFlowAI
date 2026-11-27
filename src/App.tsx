@@ -30,6 +30,8 @@ import { isDemoMode } from '@/features/demo/is-demo';
 import { DemoBanner } from '@/features/demo/components/DemoBanner';
 import { InsightsView } from '@/features/insights/components/InsightsView';
 import { useInsightsCommands } from '@/features/insights/useInsightsCommands';
+import { AutomationsView } from '@/features/rules/components/AutomationsView';
+import { RulesRoot } from '@/features/rules/components/RulesRoot';
 
 function AppContent() {
   const {
@@ -315,6 +317,8 @@ function AppContent() {
           <InlineErrorBoundary componentName={currentView === 'cleanup' ? 'Cleanup' : 'EmailDetail'}>
             {isFlowView(currentView) ? (
               <FlowViewPanel view={currentView} />
+            ) : currentView === 'automations' ? (
+              <AutomationsView />
             ) : currentView === 'cleanup' ? (
               <CleanupScreen />
             ) : currentView === 'insights' ? (
@@ -369,6 +373,8 @@ function AppContent() {
         onMarkRead={markAsRead}
         onOpenAssistant={() => setIsCopilotOpen(true)}
       />
+
+      <RulesRoot />
 
       <SendConfirmDialog
         isOpen={showSendConfirm}
