@@ -101,6 +101,10 @@ export class GmailService {
     return this.api.sendEmail(options);
   }
 
+  getAttachment(messageId: string, attachmentId: string) {
+    return this.api.getAttachment(messageId, attachmentId);
+  }
+
   /**
    * Modify labels (mark as read/unread, etc.)
    */

@@ -26,6 +26,10 @@ import { FlowRoot } from '@/features/flow/components/FlowRoot';
 import { FlowViewPanel, isFlowView } from '@/features/flow/components/FlowViewPanel';
 import { useFlowStore } from '@/features/flow/flow-store';
 import { requestSnooze } from '@/features/flow/selection';
+import { MobileTabBar } from '@/features/pwa/components/MobileTabBar';
+import { isDesktopViewport } from '@/features/pwa/viewport';
+import { useInboxCache } from '@/features/offline/useInboxCache';
+import { OfflineNotice } from '@/features/offline/OfflineNotice';
 
 function AppContent() {
   const {
@@ -65,6 +69,10 @@ function AppContent() {
   } = useEmailHandlers();
 
   const [isCopilotOpen, setIsCopilotOpen] = useState(true);
+  useEffect(() => {
+    if (!isDesktopViewport()) setIsCopilotOpen(false);
+  }, []);
+  useInboxCache();
   const [copilotWidth, setCopilotWidth] = useState(340);
   const [isSyncing, setIsSyncing] = useState(false);
 
@@ -291,7 +299,6 @@ function AppContent() {
       >
         <AppHeader
           currentView={currentView}
-          onViewChange={setCurrentView}
           isCopilotOpen={isCopilotOpen}
           isSyncing={isSyncing}
           onToggleCopilot={() => setIsCopilotOpen((open) => !open)}
@@ -302,6 +309,7 @@ function AppContent() {
           onSortChange={setSortOrder}
         />
 
+        <OfflineNotice />
         <TriageBar />
 
         <div className="min-h-0 flex-1 bg-white dark:bg-neutral-950">
@@ -332,6 +340,13 @@ function AppContent() {
             )}
           </InlineErrorBoundary>
         </div>
+
+        <MobileTabBar
+          currentView={currentView}
+          onViewChange={setCurrentView}
+          onCompose={handleCompose}
+          unreadCount={unreadCount}
+        />
       </main>
 
       <InlineErrorBoundary componentName="CopilotSidebar">

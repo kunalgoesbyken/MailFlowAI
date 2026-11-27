@@ -21,10 +21,23 @@ export interface Email {
   date: Date;
   body: string;
   bodyIsHtml?: boolean; // True if body contains HTML that should be rendered
+  htmlBody?: string;
+  attachments?: EmailAttachment[];
   isUnread: boolean;
   labels: string[];
   cc?: EmailAddress[];
   bcc?: EmailAddress[];
+}
+
+export interface EmailAttachment {
+  messageId: string;
+  partId: string;
+  attachmentId?: string;
+  inlineData?: string;
+  filename: string;
+  mimeType: string;
+  size: number;
+  isInline: boolean;
 }
 
 /**
@@ -67,6 +80,8 @@ export interface GmailMessage {
 }
 
 export interface GmailMessagePayload {
+  partId?: string;
+  filename?: string;
   headers?: GmailHeader[];
   body?: GmailMessageBody;
   parts?: GmailMessagePayload[];
@@ -79,6 +94,7 @@ export interface GmailHeader {
 }
 
 export interface GmailMessageBody {
+  attachmentId?: string;
   data?: string;
   size?: number;
 }

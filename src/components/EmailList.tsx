@@ -1,5 +1,5 @@
 import { memo } from 'react';
-import { Archive, Clock, Mail, MailOpen, Star, Trash2 } from 'lucide-react';
+import { Archive, Clock, Mail, MailOpen, Paperclip, Star, Trash2 } from 'lucide-react';
 import { cn, formatDate, truncate } from '@/lib/utils';
 import type { Email, FolderPaginationState } from '@/types/email';
 import { Button } from '@/components/ui/button';
@@ -52,7 +52,7 @@ const EmailRow = memo(function EmailRow({
       onClick={() => onSelect(email)}
       onKeyDown={(e) => e.key === 'Enter' && onSelect(email)}
       className={cn(
-        'group flex items-center gap-3 border-b border-neutral-100 px-4 py-2 text-sm dark:border-neutral-900',
+        'group flex items-center gap-3 border-b border-neutral-100 px-4 py-2 text-sm pointer-coarse:min-h-12 dark:border-neutral-900',
         isSelected
           ? 'bg-accent-50 dark:bg-accent-600/20'
           : email.isUnread
@@ -68,7 +68,7 @@ const EmailRow = memo(function EmailRow({
         <Star className={cn('h-4 w-4', isStarred && 'fill-current')} />
       </button>
 
-      <span className={cn('w-40 shrink-0 truncate sm:w-52', email.isUnread && 'font-semibold')}>
+      <span className={cn('w-28 shrink-0 truncate sm:w-52', email.isUnread && 'font-semibold')}>
         {email.from.name || email.from.email}
       </span>
 
@@ -77,13 +77,15 @@ const EmailRow = memo(function EmailRow({
         <span className="text-neutral-500"> - {truncate(email.snippet || email.body, 90)}</span>
       </span>
 
+      {!!email.attachments?.length && <Paperclip className="h-3.5 w-3.5 shrink-0 text-neutral-400" aria-label="Has attachments" />}
+
       <CategoryMenu emailId={email.id} labels={email.labels} />
 
-      <span className="shrink-0 text-xs tabular-nums text-neutral-500 group-hover:hidden group-focus-within:hidden">
+      <span className="shrink-0 text-xs tabular-nums text-neutral-500 pointer-fine:group-hover:hidden pointer-fine:group-focus-within:hidden">
         {formatDate(email.date)}
       </span>
 
-      <div className="hidden shrink-0 gap-0.5 group-hover:flex group-focus-within:flex">
+      <div className="hidden shrink-0 gap-0.5 pointer-fine:group-hover:flex pointer-fine:group-focus-within:flex">
         <Button variant="ghost" size="icon" aria-label="Archive" onClick={stopAnd(() => onArchive(email.id))}>
           <Archive />
         </Button>

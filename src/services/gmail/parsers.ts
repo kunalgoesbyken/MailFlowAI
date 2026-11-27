@@ -9,6 +9,7 @@ import {
   extractEmailAddress,
   extractName,
 } from '@/lib/utils';
+import { collectAttachments } from './attachments';
 
 /**
  * Parse a Gmail message to our Email format
@@ -116,6 +117,8 @@ export function parseMessage(message: GmailMessage): Email {
     date,
     body,
     bodyIsHtml,
+    htmlBody: !bodyIsHtml && message.payload?.parts ? extractBodyFromPartsNestedHtml(message.payload.parts).body || undefined : undefined,
+    attachments: collectAttachments(message.id, message.payload),
     isUnread: message.labelIds?.includes('UNREAD') || false,
     labels: message.labelIds || [],
   };
