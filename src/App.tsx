@@ -18,6 +18,7 @@ import { ThemeProvider } from '@/components/theme-provider';
 import { SendConfirmDialog, type EmailConfirmData } from '@/components/SendConfirmDialog';
 import { CopilotSidebar } from '@/components/CopilotSidebar';
 import { InlineErrorBoundary } from '@/components/ErrorBoundary';
+import { CleanupScreen } from '@/features/cleanup/components/CleanupScreen';
 import { isWithinRange, cn } from '@/lib/utils';
 import { TriageBar } from '@/features/triage/components/TriageBar';
 import { useTriageFilter } from '@/features/triage/useTriageFilter';
@@ -312,8 +313,10 @@ function AppContent() {
         <TriageBar />
 
         <div className="min-h-0 flex-1 bg-white dark:bg-neutral-950">
-          <InlineErrorBoundary componentName="EmailDetail">
-            {selectedEmail ? (
+          <InlineErrorBoundary componentName={currentView === 'cleanup' ? 'Cleanup' : 'EmailDetail'}>
+            {currentView === 'cleanup' ? (
+              <CleanupScreen />
+            ) : selectedEmail ? (
               <EmailDetail
                 email={selectedEmail}
                 onBack={handleBackToList}

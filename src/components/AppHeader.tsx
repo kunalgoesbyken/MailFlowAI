@@ -18,7 +18,7 @@ interface AppHeaderProps {
   onSortChange: (order: SortOrder) => void;
 }
 
-const MOBILE_VIEWS: ViewType[] = ['inbox', 'sent'];
+const MOBILE_VIEWS: ViewType[] = ['inbox', 'sent', 'cleanup'];
 
 export function AppHeader({
   currentView,
@@ -52,12 +52,14 @@ export function AppHeader({
       </div>
 
       <div className="min-w-0 flex-1">
-        <FilterBar
-          filters={filters}
-          onFiltersChange={onFiltersChange}
-          sortOrder={sortOrder}
-          onSortChange={onSortChange}
-        />
+        {currentView !== 'cleanup' && (
+          <FilterBar
+            filters={filters}
+            onFiltersChange={onFiltersChange}
+            sortOrder={sortOrder}
+            onSortChange={onSortChange}
+          />
+        )}
       </div>
 
       <Button variant="ghost" size="icon" onClick={onSync} disabled={isSyncing} aria-label="Refresh">
