@@ -1,3 +1,5 @@
+import { isDemoMode } from '@/features/demo/is-demo';
+
 const DB_NAME = 'mailflow-flow';
 const DB_VERSION = 1;
 
@@ -47,12 +49,43 @@ const run = async <T>(
   });
 };
 
-export const idbGetAll = <T>(store: StoreName): Promise<T[]> => run<T[]>(store, 'readonly', (s) => s.getAll());
+type MemoryStores = Map<StoreName, Map<string, unknown>>;
 
-export const idbPut = async <T>(store: StoreName, value: T): Promise<void> => {
+let memoryPromise: Promise<MemoryStores> | null = null;
+
+const openMemory = (): Promise<MemoryStores> => {
+  memoryPromise ??= import('@/features/demo/demo-records').then(({ demoRecords }) => {
+    const seeds = demoRecords(Date.now());
+    return new Map(
+      Object.values(STORES).map(({ name, keyPath }) => [
+        name,
+        new Map((seeds[name] ?? []).map((record) => [String(record[keyPath]), record])),
+      ])
+    );
+  });
+  return memoryPromise;
+};
+
+const memoryStore = async (store: StoreName): Promise<Map<string, unknown>> =>
+  (await openMemory()).get(store) ?? new Map();
+
+export const idbGetAll = async <T>(store: StoreName): Promise<T[]> => {
+  if (isDemoMode()) return [...(await memoryStore(store)).values()] as T[];
+  return run<T[]>(store, 'readonly', (s) => s.getAll());
+};
+
+export const idbPut = async <T extends object>(store: StoreName, value: T): Promise<void> => {
+  if (isDemoMode()) {
+    (await memoryStore(store)).set(String((value as Record<string, unknown>)[STORES[store].keyPath]), value);
+    return;
+  }
   await run(store, 'readwrite', (s) => s.put(value));
 };
 
 export const idbDelete = async (store: StoreName, key: string): Promise<void> => {
+  if (isDemoMode()) {
+    (await memoryStore(store)).delete(key);
+    return;
+  }
   await run(store, 'readwrite', (s) => s.delete(key));
 };

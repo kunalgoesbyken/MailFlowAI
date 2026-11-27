@@ -7,6 +7,7 @@ import { getOAuthConfig } from '@/services/auth';
 import { storeToken, setTimestamp } from '@/lib/token-storage';
 import { useAppStore } from '@/store';
 import { createAuthError, logError } from '@/lib/errors';
+import { APP_PATH } from '@/features/demo/is-demo';
 
 type CallbackStatus = 'loading' | 'success' | 'error';
 
@@ -113,7 +114,7 @@ function AuthCallbackContent() {
         setStatus('success');
 
         setTimeout(() => {
-          router.replace('/');
+          router.replace(APP_PATH);
         }, 500);
 
       } catch (err) {
@@ -173,7 +174,7 @@ function AuthCallbackContent() {
 
           <div className="flex flex-col sm:flex-row gap-3">
             <button
-              onClick={() => router.replace('/')}
+              onClick={() => router.replace(APP_PATH)}
               className="flex-1 inline-flex items-center justify-center px-4 py-2 bg-neutral-900 dark:bg-neutral-100 text-white dark:text-neutral-900 rounded-md hover:bg-neutral-800 dark:hover:bg-neutral-200 font-medium"
             >
               Go to Home
@@ -181,7 +182,7 @@ function AuthCallbackContent() {
             <button
               onClick={() => {
                 sessionStorage.clear();
-                router.replace('/');
+                router.replace(APP_PATH);
               }}
               className="flex-1 inline-flex items-center justify-center px-4 py-2 border border-neutral-300 dark:border-neutral-700 text-neutral-700 dark:text-neutral-300 rounded-md hover:bg-neutral-50 dark:hover:bg-neutral-800 font-medium"
             >

@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { AppStore } from '@/types/store';
 import type { FilterState } from '@/types/email';
+import { demoScopedKey } from '@/features/demo/is-demo';
 
 const createInitialPaginationState = () => ({
   pageToken: null as string | null,
@@ -194,7 +195,7 @@ export const useAppStore = create<AppStore>()(
       };
     },
     {
-      name: 'ai-mail-app-storage',
+      name: demoScopedKey('ai-mail-app-storage'),
       partialize: (state) => ({
         user: state.user,
         isAuthenticated: state.isAuthenticated,

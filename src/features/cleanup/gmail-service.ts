@@ -1,5 +1,6 @@
 import { aiPost } from '@/lib/ai-client';
 import { getValidAccessToken } from '@/services/auth';
+import { isDemoMode } from '@/features/demo/is-demo';
 import { BATCH_MODIFY_LIMIT, createCleanupApi, type CleanupApi } from '@/services/gmail/cleanup';
 import { COLD_LABEL_NAME, chunk } from './actions';
 import { RECIPIENT_HEADERS, SCAN_HEADERS, parseRecipients, parseScannedMessage } from './parse-message';
@@ -9,6 +10,7 @@ import type { ChangeOutcome, ColdVerdict, ScannedMessage, UnsubscribeResult } fr
 
 const FETCH_CONCURRENCY = 8;
 const AI_BATCH_SIZE = 20;
+const DEMO_UNSUBSCRIBE_RESULT: UnsubscribeResult = { ok: true, status: 200 };
 
 const openApi = async (): Promise<CleanupApi> => {
   const token = await getValidAccessToken();
@@ -104,6 +106,7 @@ export const createGmailCleanupService = (): CleanupService => ({
   },
 
   async unsubscribeOneClick(url) {
+    if (isDemoMode()) return DEMO_UNSUBSCRIBE_RESULT;
     const response = await fetch('/api/unsubscribe', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${await getValidAccessToken()}` },

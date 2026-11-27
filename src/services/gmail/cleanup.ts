@@ -1,6 +1,7 @@
-import ky, { HTTPError } from 'ky';
+import { HTTPError } from 'ky';
 import type { GmailMessage } from '@/types/email';
-import { EmailError, GMAIL_API_BASE } from './types';
+import { gmailClient } from './client';
+import { EmailError } from './types';
 
 export const BATCH_MODIFY_LIMIT = 1000;
 export const LIST_PAGE_SIZE = 500;
@@ -20,7 +21,7 @@ export const createCleanupApi = (getToken: () => string | null): CleanupApi => {
   const client = () => {
     const token = getToken();
     if (!token) throw new EmailError('No access token');
-    return ky.create({ prefix: GMAIL_API_BASE, headers: { Authorization: `Bearer ${token}` } });
+    return gmailClient(token);
   };
 
   const listLabels = async (): Promise<GmailLabel[]> => {

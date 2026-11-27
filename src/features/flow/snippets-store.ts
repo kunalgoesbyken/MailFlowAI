@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import { demoScopedKey } from '@/features/demo/is-demo';
 import { normalizeTrigger, type Snippet, type SnippetDraft } from './snippets';
 
 type SnippetsState = {
@@ -30,6 +31,6 @@ export const useSnippetsStore = create<SnippetsState>()(
 
       removeSnippet: (id) => set((state) => ({ snippets: state.snippets.filter((snippet) => snippet.id !== id) })),
     }),
-    { name: 'mailflow-snippets', partialize: (state) => ({ snippets: state.snippets }) }
+    { name: demoScopedKey('mailflow-snippets'), partialize: (state) => ({ snippets: state.snippets }) }
   )
 );

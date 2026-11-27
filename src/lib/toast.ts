@@ -1,8 +1,9 @@
 import { toast } from 'sonner';
 import { useAppStore } from '@/store';
+import { isDemoMode } from '@/features/demo/is-demo';
 
 export function showSendSuccess(_recipient: string): void {
-  toast.success('Email sent successfully!', {
+  toast.success(isDemoMode() ? 'Demo: not sent. A copy is in your Sent folder.' : 'Email sent successfully!', {
     duration: 4000,
     action: {
       label: 'View in Sent',

@@ -4,6 +4,8 @@ export const CHAT_ERROR = {
   rateLimited: 'rate_limited',
   unauthorized: 'unauthorized',
   failed: 'Assistant request failed',
+  demoLimited: 'The demo assistant limit is reached for now. Add your own free Groq key to keep going.',
+  demoKeyRequired: 'The demo assistant is not available here. Add your own free Groq key to try AI.',
 } as const;
 
 const CODE_BY_PROVIDER_STATUS = new Map<number, string>([
@@ -38,6 +40,9 @@ export const describeChatError = (message: string, hasOwnKey: boolean): ChatErro
       return hasOwnKey
         ? { text: 'Groq rejected your key. Check it or replace it.', suggestKey: true }
         : { text: 'The shared assistant key was rejected. Add your own free Groq key to keep going.', suggestKey: true };
+    case CHAT_ERROR.demoLimited:
+    case CHAT_ERROR.demoKeyRequired:
+      return { text: message, suggestKey: true };
     default:
       return { text: message, suggestKey: false };
   }
