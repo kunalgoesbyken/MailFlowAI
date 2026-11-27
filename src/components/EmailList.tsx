@@ -3,6 +3,7 @@ import { Archive, Mail, MailOpen, Star, Trash2 } from 'lucide-react';
 import { cn, formatDate, truncate } from '@/lib/utils';
 import type { Email, FolderPaginationState } from '@/types/email';
 import { Button } from '@/components/ui/button';
+import { CategoryMenu } from '@/features/triage/components/CategoryMenu';
 
 interface EmailActions {
   onStar: (emailId: string) => void;
@@ -74,6 +75,8 @@ const EmailRow = memo(function EmailRow({
         <span className={cn(email.isUnread && 'font-semibold')}>{email.subject || '(no subject)'}</span>
         <span className="text-neutral-500"> - {truncate(email.snippet || email.body, 90)}</span>
       </span>
+
+      <CategoryMenu emailId={email.id} labels={email.labels} />
 
       <span className="shrink-0 text-xs tabular-nums text-neutral-500 group-hover:hidden group-focus-within:hidden">
         {formatDate(email.date)}

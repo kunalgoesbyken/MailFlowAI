@@ -166,7 +166,7 @@ export const readJsonBody = async (req: Request, maxBytes: number): Promise<unkn
   }
 };
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
+export const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
 export const validateMessages = (messages: unknown): UIMessage[] => {
@@ -203,7 +203,7 @@ export const validateMessages = (messages: unknown): UIMessage[] => {
   return messages as UIMessage[];
 };
 
-const clean = (value: unknown, max: number): string =>
+export const clean = (value: unknown, max: number): string =>
   typeof value === 'string' ? value.replace(/[\p{Cc}\p{Cf}\s]+/gu, ' ').trim().slice(0, max) : '';
 
 const cleanOrNull = (value: unknown, max: number): string | null => clean(value, max) || null;
