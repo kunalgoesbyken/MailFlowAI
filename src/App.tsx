@@ -19,6 +19,8 @@ import { SendConfirmDialog, type EmailConfirmData } from '@/components/SendConfi
 import { CopilotSidebar } from '@/components/CopilotSidebar';
 import { InlineErrorBoundary } from '@/components/ErrorBoundary';
 import { isWithinRange, cn } from '@/lib/utils';
+import { TriageBar } from '@/features/triage/components/TriageBar';
+import { useTriageFilter } from '@/features/triage/useTriageFilter';
 
 function AppContent() {
   const {
@@ -177,8 +179,10 @@ function AppContent() {
     });
   }, [currentView, emails, currentFilters, search.isSearchMode, search.results]);
 
+  const tabbedEmailList = useTriageFilter(currentEmailList, currentView === 'inbox' && !search.isSearchMode);
+
   const sortedEmailList = useMemo(() => {
-    const list = [...currentEmailList];
+    const list = [...tabbedEmailList];
     switch (sortOrder) {
       case 'oldest':
         return list.sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
@@ -190,7 +194,7 @@ function AppContent() {
       default:
         return list.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
     }
-  }, [currentEmailList, sortOrder]);
+  }, [tabbedEmailList, sortOrder]);
 
   const getCurrentPagination = useCallback(() => {
     if (currentView === 'inbox') return pagination.inbox;
@@ -304,6 +308,8 @@ function AppContent() {
           sortOrder={sortOrder}
           onSortChange={setSortOrder}
         />
+
+        <TriageBar />
 
         <div className="min-h-0 flex-1 bg-white dark:bg-neutral-950">
           <InlineErrorBoundary componentName="EmailDetail">
