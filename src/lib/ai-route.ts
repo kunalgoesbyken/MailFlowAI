@@ -21,6 +21,8 @@ const DEMO_AI_OFF = 'off';
 const checkIpLimit = createRateLimiter({ limit: CHAT_LIMITS.ipRequestsPerMinute, windowMs: 60_000 });
 const checkUserLimit = createRateLimiter({ limit: CHAT_LIMITS.userRequestsPerMinute, windowMs: 60_000 });
 const checkDemoLimit = createRateLimiter({ limit: DEMO_LIMITS.requestsPerWindow, windowMs: DEMO_LIMITS.windowMs });
+const checkGlobalDemoLimit = createRateLimiter({ limit: DEMO_LIMITS.globalRequestsPerWindow, windowMs: DEMO_LIMITS.windowMs });
+const GLOBAL_DEMO_KEY = 'global';
 
 const capOutputTokens: LanguageModelMiddleware = {
   specificationVersion: 'v3',
@@ -50,6 +52,7 @@ const authorizeDemo = (ip: string, ownKey: string | undefined): void => {
   if (process.env.MAILFLOW_DEMO_AI === DEMO_AI_OFF) throw new HttpError(403, CHAT_ERROR.demoKeyRequired);
   try {
     checkDemoLimit(ip);
+    checkGlobalDemoLimit(GLOBAL_DEMO_KEY);
   } catch (error) {
     if (error instanceof HttpError) throw new HttpError(error.status, CHAT_ERROR.demoLimited, error.headers);
     throw error;

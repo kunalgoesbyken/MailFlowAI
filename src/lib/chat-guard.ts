@@ -16,6 +16,7 @@ export const CHAT_LIMITS = {
 
 export const DEMO_LIMITS = {
   requestsPerWindow: 20,
+  globalRequestsPerWindow: 200,
   windowMs: 10 * 60 * 1000,
   maxBodyBytes: 64 * 1024,
   maxMessages: 16,
@@ -70,9 +71,27 @@ export const createRateLimiter = ({ limit, windowMs }: RateLimiterOptions) => {
   };
 };
 
+const UNKNOWN_IP = 'unknown';
+
+const trustedProxyHops = (): number => {
+  const hops = Number.parseInt(process.env.TRUSTED_PROXY_HOPS ?? '', 10);
+  return Number.isInteger(hops) && hops > 0 ? hops : 0;
+};
+
+const forwardedEntries = (req: Request): string[] =>
+  (req.headers.get('x-forwarded-for') ?? '')
+    .split(',')
+    .map((entry) => entry.trim())
+    .filter(Boolean);
+
 export const getClientIp = (req: Request): string => {
-  const forwarded = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim();
-  return forwarded || req.headers.get('x-real-ip') || 'unknown';
+  if (process.env.VERCEL) {
+    return req.headers.get('x-vercel-forwarded-for')?.split(',')[0]?.trim() || req.headers.get('x-real-ip') || UNKNOWN_IP;
+  }
+  const hops = trustedProxyHops();
+  if (!hops) return UNKNOWN_IP;
+  const entries = forwardedEntries(req);
+  return entries[entries.length - hops] ?? UNKNOWN_IP;
 };
 
 type Verified = { subject: string; ttlMs: number };
