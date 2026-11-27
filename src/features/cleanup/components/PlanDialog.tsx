@@ -7,7 +7,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import type { Plan } from '../useCleanup';
+import type { Plan } from '../plan';
 
 type PlanDialogProps = {
   plan: Plan | null;

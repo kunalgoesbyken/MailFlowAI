@@ -4,73 +4,28 @@ import type {
   GmailMessage,
   GmailMessagePayload,
 } from '@/types/email';
-import {
-  base64UrlDecode,
-  extractEmailAddress,
-  extractName,
-} from '@/lib/utils';
+import { base64UrlDecode } from '@/lib/utils';
+import { parseAddress, parseAddressList } from './address';
+import { headerValue } from './headers';
 import { collectAttachments } from './attachments';
 
 /**
  * Parse a Gmail message to our Email format
  */
 export function parseMessage(message: GmailMessage): Email {
-  const headers = message.payload?.headers || [];
-  const getHeader = (name: string): string => {
-    const header = headers.find(
-      (h) => h.name.toLowerCase() === name.toLowerCase()
-    );
-    return header?.value || '';
-  };
+  const getHeader = (name: string): string => headerValue(message, name) ?? '';
 
-  const fromStr = getHeader('From');
-  const toStr = getHeader('To');
-  const ccStr = getHeader('Cc');
   const subject = getHeader('Subject') || '(No subject)';
   const dateStr = getHeader('Date');
 
-  // Parse from address
-  let from: EmailAddress = { email: 'unknown@example.com', name: 'Unknown' };
-  try {
-    const extractedEmail = extractEmailAddress(fromStr);
-    const extractedName = extractName(fromStr);
-    if (extractedEmail) {
-      from = {
-        email: extractedEmail,
-        name: extractedName || extractedEmail,
-      };
-    }
-  } catch {
-    // Keep default value
-  }
-
-  // Parse to addresses
-  let to: EmailAddress[] = [];
-  try {
-    to = toStr
-      .split(',')
-      .map((addr) => ({
-        email: extractEmailAddress(addr.trim()),
-        name: extractName(addr.trim()) || extractEmailAddress(addr.trim()),
-      }))
-      .filter((addr) => addr.email);
-  } catch {
-    // Keep empty array
-  }
-
-  // Parse cc addresses
-  let cc: EmailAddress[] = [];
-  try {
-    cc = ccStr
-      .split(',')
-      .map((addr) => ({
-        email: extractEmailAddress(addr.trim()),
-        name: extractName(addr.trim()) || extractEmailAddress(addr.trim()),
-      }))
-      .filter((addr) => addr.email);
-  } catch {
-    // Keep empty array
-  }
+  const sender = parseAddress(getHeader('From'));
+  const from: EmailAddress = sender.email
+    ? { email: sender.email, name: sender.name || sender.email }
+    : { email: 'unknown@example.com', name: 'Unknown' };
+  const toAddresses = (value: string): EmailAddress[] =>
+    parseAddressList(value).map(({ name, email }) => ({ email, name: name || email }));
+  const to = toAddresses(getHeader('To'));
+  const cc = toAddresses(getHeader('Cc'));
 
   // Parse date
   let date = new Date();

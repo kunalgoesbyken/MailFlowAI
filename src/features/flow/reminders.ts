@@ -1,3 +1,4 @@
+import { replySubject } from '@/lib/subject';
 import { getAccount, requireAccount } from './account';
 import { getMailService } from './mail-service';
 import { getThreadStatus, type ThreadStatus } from './thread-status';
@@ -68,6 +69,6 @@ export const notifyDueReminders = async (): Promise<number> => {
 
 export const buildNudgeDraft = (reminder: Reminder): { to: string; subject: string; body: string } => ({
   to: reminder.to,
-  subject: reminder.subject.startsWith('Re:') ? reminder.subject : `Re: ${reminder.subject}`,
+  subject: replySubject(reminder.subject),
   body: 'Hi,\n\nJust following up on my last message. Do you have an update?\n\nThanks',
 });

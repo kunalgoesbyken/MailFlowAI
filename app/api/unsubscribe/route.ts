@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import {
   HttpError,
   authenticateGoogle,
@@ -18,6 +19,7 @@ export const runtime = 'nodejs';
 const MAX_BODY_BYTES = 4 * 1024;
 const checkIpLimit = createIpLimiter(60, 60_000);
 const checkUserLimit = createRateLimiter({ limit: 30, windowMs: 60_000 });
+const requestSchema = z.object({ url: z.string() });
 
 export async function POST(req: Request) {
   try {
@@ -25,10 +27,10 @@ export async function POST(req: Request) {
     const subject = await authenticateGoogle(req);
     checkUserLimit(subject);
 
-    const body = await readJsonBody(req, MAX_BODY_BYTES);
-    const url = typeof body === 'object' && body !== null ? (body as Record<string, unknown>).url : undefined;
+    const parsed = requestSchema.safeParse(await readJsonBody(req, MAX_BODY_BYTES));
+    if (!parsed.success) throw new HttpError(400, 'Invalid request');
 
-    const { status } = await postOneClick(url, defaultDeps);
+    const { status } = await postOneClick(parsed.data.url, defaultDeps);
     return Response.json({ ok: status >= 200 && status < 300, status });
   } catch (error) {
     if (error instanceof HttpError) return toErrorResponse(error);

@@ -2,22 +2,20 @@ import { generateText, Output } from 'ai';
 import { z } from 'zod';
 import { HttpError } from '@/lib/chat-guard';
 import { aiRoute } from '@/lib/ai-route';
-
-const MAX_ITEMS = 20;
-const MAX_REASON_CHARS = 100;
+import { COLD_AI_LIMITS } from '@/features/cleanup/limits';
 
 const requestSchema = z.object({
   items: z
     .array(
       z.object({
-        id: z.string().min(1).max(64),
-        from: z.string().max(200),
-        subject: z.string().max(200),
-        snippet: z.string().max(300),
+        id: z.string().min(1).max(COLD_AI_LIMITS.idChars),
+        from: z.string().max(COLD_AI_LIMITS.fromChars),
+        subject: z.string().max(COLD_AI_LIMITS.subjectChars),
+        snippet: z.string().max(COLD_AI_LIMITS.snippetChars),
       })
     )
     .min(1)
-    .max(MAX_ITEMS),
+    .max(COLD_AI_LIMITS.batchSize),
 });
 
 const outputSchema = z.object({
@@ -52,7 +50,7 @@ export const POST = aiRoute(async ({ body, model }) => {
   const seen = new Set<string>();
   const verdicts = output.verdicts
     .filter((verdict) => ids.has(verdict.id) && !seen.has(verdict.id) && seen.add(verdict.id))
-    .map((verdict) => ({ id: verdict.id, cold: verdict.cold, reason: verdict.reason.slice(0, MAX_REASON_CHARS) }));
+    .map((verdict) => ({ id: verdict.id, cold: verdict.cold, reason: verdict.reason.slice(0, COLD_AI_LIMITS.reasonChars) }));
 
   return Response.json({ verdicts });
 });

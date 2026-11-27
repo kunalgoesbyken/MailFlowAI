@@ -1,9 +1,4 @@
-import {
-  isTriageCategory,
-  type TriageCategory,
-  type TriageEmailInput,
-  type TriageResult,
-} from './categories';
+import type { TriageCategory, TriageEmailInput, TriageResult } from './categories';
 import type { TriageProgress } from './store';
 
 export type RunnerConfig = {
@@ -50,7 +45,6 @@ export const sleep = (ms: number, signal: AbortSignal): Promise<void> =>
 const groupByCategory = (results: TriageResult[]): Map<TriageCategory, string[]> => {
   const groups = new Map<TriageCategory, string[]>();
   for (const { id, category } of results) {
-    if (!isTriageCategory(category)) continue;
     groups.set(category, [...(groups.get(category) ?? []), id]);
   }
   return groups;

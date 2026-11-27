@@ -9,20 +9,20 @@ import {
 } from '@/components/ui/dialog';
 import type { BulkActionKind } from '../actions';
 import type { FollowUp } from '../store';
-import type { Plan } from '../useCleanup';
+import type { Plan } from '../plan';
 
 type FollowUpDialogProps = {
   followUp: FollowUp | null;
   count: number;
   busy: boolean;
   onClose: () => void;
-  planFor: (kind: BulkActionKind, email: string) => Plan | null;
+  planFor: (kind: BulkActionKind, key: string) => Plan | null;
 };
 
 export function FollowUpDialog({ followUp, count, busy, onClose, planFor }: FollowUpDialogProps) {
   const run = async (kind: BulkActionKind) => {
     if (!followUp) return;
-    const plan = planFor(kind, followUp.email);
+    const plan = planFor(kind, followUp.key);
     onClose();
     await plan?.run();
   };
