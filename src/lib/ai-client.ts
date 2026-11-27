@@ -20,13 +20,23 @@ export const aiHeaders = async (): Promise<Record<string, string>> => {
   return headers;
 };
 
-export const aiPost = async <T>(path: string, body: unknown): Promise<T> => {
+export class AiError extends Error {
+  constructor(
+    message: string,
+    readonly status: number
+  ) {
+    super(message);
+  }
+}
+
+export const aiPost = async <T>(path: string, body: unknown, signal?: AbortSignal): Promise<T> => {
   const res = await fetch(path, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...(await aiHeaders()) },
     body: JSON.stringify(body),
+    signal,
   });
   const data = await res.json().catch(() => null);
-  if (!res.ok) throw new Error(data?.error ?? 'AI request failed');
+  if (!res.ok) throw new AiError(data?.error ?? 'AI request failed', res.status);
   return data as T;
 };

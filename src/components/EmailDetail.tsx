@@ -6,6 +6,8 @@ import { useAppStore } from '@/store';
 import { Button } from '@/components/ui/button';
 import { EmailDetailHeader } from '@/components/email-detail/EmailDetailHeader';
 import { EmailMessageCard } from '@/components/email-detail/EmailMessageCard';
+import { ReplyWithAI } from '@/features/voice/components/ReplyWithAI';
+import { SmartReplyChips } from '@/features/voice/components/SmartReplyChips';
 
 interface EmailDetailProps {
   email: Email;
@@ -31,10 +33,12 @@ export const EmailDetail = memo(function EmailDetail({ email, onBack, onReply, o
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight });
   }, [activeThread]);
 
+  const isThreadLoaded = !!activeThread?.length && activeThread[0].threadId === email.threadId;
+
   const displayEmails = useMemo(() => {
-    if (!activeThread?.length || activeThread[0].threadId !== email.threadId) return [email];
+    if (!activeThread?.length || !isThreadLoaded) return [email];
     return [...activeThread].sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
-  }, [activeThread, email]);
+  }, [activeThread, email, isThreadLoaded]);
 
   const isCollapsed = displayEmails.length > COLLAPSE_THRESHOLD && !isExpanded;
   const visibleEmails = isCollapsed
@@ -93,11 +97,14 @@ export const EmailDetail = memo(function EmailDetail({ email, onBack, onReply, o
         </div>
       </div>
 
+      <SmartReplyChips thread={isThreadLoaded ? displayEmails : null} />
+
       <footer className="flex shrink-0 gap-2 border-t border-neutral-200 px-4 py-3 dark:border-neutral-800">
         <Button variant="outline" onClick={() => onReply(lastEmail.id)}>
           <Reply />
           Reply
         </Button>
+        <ReplyWithAI thread={isThreadLoaded ? displayEmails : null} />
         <Button variant="outline" onClick={() => onForward(lastEmail.id)}>
           <Forward />
           Forward
