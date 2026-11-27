@@ -9,6 +9,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint src app",
+    "test": "vitest run",
+    "test:watch": "vitest",
     "eval": "node evals/run.mjs"
   },
   "dependencies": {
@@ -50,6 +52,7 @@
     "shadcn": "^3.8.4",
     "tailwind-merge": "^3.4.0",
     "typescript": "^5.9.3",
-    "typescript-eslint": "^8.54.0"
+    "typescript-eslint": "^8.54.0",
+    "vitest": "^3.2.7"
   }
 }
