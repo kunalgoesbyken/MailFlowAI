@@ -2,7 +2,7 @@ import {
   HttpError,
   authenticateGoogle,
   createRateLimiter,
-  getClientIp,
+  createIpLimiter,
   readJsonBody,
   toErrorResponse,
 } from '@/lib/chat-guard';
@@ -16,13 +16,12 @@ import {
 export const runtime = 'nodejs';
 
 const MAX_BODY_BYTES = 4 * 1024;
-const checkIpLimit = createRateLimiter({ limit: 60, windowMs: 60_000 });
+const checkIpLimit = createIpLimiter(60, 60_000);
 const checkUserLimit = createRateLimiter({ limit: 30, windowMs: 60_000 });
 
 export async function POST(req: Request) {
   try {
-    const ip = getClientIp(req);
-    if (ip) checkIpLimit(ip);
+    checkIpLimit(req);
     const subject = await authenticateGoogle(req);
     checkUserLimit(subject);
 

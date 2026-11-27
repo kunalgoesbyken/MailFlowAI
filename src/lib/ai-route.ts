@@ -5,6 +5,7 @@ import {
   DEMO_LIMITS,
   HttpError,
   authenticateGoogle,
+  createIpLimiter,
   createRateLimiter,
   getClientIp,
   readJsonBody,
@@ -18,7 +19,7 @@ export const AI_MODEL = 'openai/gpt-oss-120b';
 const BEARER_PREFIX = 'Bearer ';
 const DEMO_AI_OFF = 'off';
 
-const checkIpLimit = createRateLimiter({ limit: CHAT_LIMITS.ipRequestsPerMinute, windowMs: 60_000 });
+const checkIpLimit = createIpLimiter(CHAT_LIMITS.ipRequestsPerMinute, 60_000);
 const checkUserLimit = createRateLimiter({ limit: CHAT_LIMITS.userRequestsPerMinute, windowMs: 60_000 });
 const checkDemoLimit = createRateLimiter({ limit: DEMO_LIMITS.requestsPerWindow, windowMs: DEMO_LIMITS.windowMs });
 const checkGlobalDemoLimit = createRateLimiter({ limit: DEMO_LIMITS.globalRequestsPerWindow, windowMs: DEMO_LIMITS.windowMs });
@@ -64,8 +65,8 @@ export const aiRoute =
   (handler: (request: AiRequest) => Promise<Response>) =>
   async (req: Request): Promise<Response> => {
     try {
+      checkIpLimit(req);
       const ip = getClientIp(req);
-      if (ip) checkIpLimit(ip);
       const demo = isDemoRequest(req);
       const ownKey = readOwnGroqKey(req);
 

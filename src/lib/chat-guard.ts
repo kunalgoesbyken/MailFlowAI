@@ -12,6 +12,7 @@ export const CHAT_LIMITS = {
   maxOutputTokens: 1024,
   userRequestsPerMinute: 20,
   ipRequestsPerMinute: 60,
+  unidentifiedRequestsPerMinute: 600,
 } as const;
 
 export const DEMO_LIMITS = {
@@ -71,6 +72,8 @@ export const createRateLimiter = ({ limit, windowMs }: RateLimiterOptions) => {
   };
 };
 
+const UNIDENTIFIED_KEY = 'unidentified';
+
 const trustedProxyHops = (): number => {
   const hops = Number.parseInt(process.env.TRUSTED_PROXY_HOPS ?? '', 10);
   return Number.isInteger(hops) && hops > 0 ? hops : 0;
@@ -81,6 +84,20 @@ const forwardedEntries = (req: Request): string[] =>
     .split(',')
     .map((entry) => entry.trim())
     .filter(Boolean);
+
+export const createIpLimiter = (limit: number, windowMs: number) => {
+  const checkIp = createRateLimiter({ limit, windowMs });
+  const checkUnidentified = createRateLimiter({
+    limit: limit * (CHAT_LIMITS.unidentifiedRequestsPerMinute / CHAT_LIMITS.ipRequestsPerMinute),
+    windowMs,
+  });
+
+  return (req: Request): void => {
+    const ip = getClientIp(req);
+    if (ip) checkIp(ip);
+    else checkUnidentified(UNIDENTIFIED_KEY);
+  };
+};
 
 export const getClientIp = (req: Request): string | null => {
   if (process.env.VERCEL) {
