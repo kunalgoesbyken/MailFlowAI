@@ -1,0 +1,109 @@
+# Self-hosting
+
+MailFlowAI is one Next.js app. There is no database to run. You need three things: a Google OAuth client, a Groq key (optional if visitors bring their own), and somewhere to run Node.
+
+## 1. Create the Google Cloud project
+
+1. Open the [Google Cloud Console](https://console.cloud.google.com/) and create a project.
+2. Enable the **Gmail API** (APIs & Services, Library).
+3. Configure the **OAuth consent screen** (APIs & Services, OAuth consent screen, or Google Auth Platform):
+   - User type **External** (Internal only works inside a Google Workspace organisation).
+   - Add the scope `https://www.googleapis.com/auth/gmail.modify`.
+   - Leave the publishing status on **Testing** and add every Google account that will sign in as a **test user**.
+4. Create credentials: **OAuth client ID**, type **Web application**.
+   - Authorized redirect URIs: `http://localhost:3000/auth/callback` for local use, and `https://YOUR-DOMAIN/auth/callback` for production. The value must match `NEXT_PUBLIC_GMAIL_REDIRECT_URI` exactly, or `<your origin>/auth/callback` when that variable is unset.
+5. Copy the client ID and client secret.
+
+## 2. The unverified app and the 100 user limit
+
+`gmail.modify` is a restricted scope. This has real consequences, and they are Google's rules, not something MailFlowAI can work around:
+
+- **While the app is in Testing**, only the listed test users can sign in, up to 100 of them. Refresh tokens issued in Testing expire after 7 days, so those users will be asked to sign in again about once a week.
+- **Every user sees an "unverified app" warning** and has to click through it, until the app is verified.
+- **Going to Production without verification** keeps the unverified warning and the 100 user cap for the app's lifetime.
+- **Verification** for restricted Gmail scopes requires a published privacy policy, a verified domain, a demo video, and an annual third-party security assessment (CASA), which is usually paid. Google's rules change, so read the current [OAuth verification requirements](https://support.google.com/cloud/answer/13463073) before planning around it.
+
+The practical reading: self-hosting for yourself, a team, or a few dozen friends works fine in Testing mode. Running a public service for strangers needs verification. The shared demo at `/app?demo=1` avoids the problem because it never touches Google.
+
+## 3. Environment variables
+
+Copy `.env.example` to `.env.local` and fill it in.
+
+| Variable | Where it is read | Required | Notes |
+| :-- | :-- | :-- | :-- |
+| `NEXT_PUBLIC_GMAIL_CLIENT_ID` | Browser and server, inlined at build time | Yes, to sign in | Rebuild after changing it. The server also uses it to check that incoming tokens were issued to your client. |
+| `NEXT_PUBLIC_GMAIL_REDIRECT_URI` | Browser, inlined at build time | No | Defaults to `<origin>/auth/callback`. |
+| `GMAIL_CLIENT_SECRET` | Server only, `/api/auth/token` | Yes, to sign in | Never prefix with `NEXT_PUBLIC_`. |
+| `GROQ_API_KEY` | Server only, AI routes | No | Without it, signed-in users must paste their own Groq key in the assistant settings, and the demo assistant needs a visitor key too. |
+| `MAILFLOW_DEMO_AI` | Server only | No | Set to `off` so demo visitors cannot use `GROQ_API_KEY`. |
+| `NEXT_STANDALONE` | Build time | No | `1` emits a standalone server. The Dockerfile sets it. |
+
+Without `GROQ_API_KEY`, every AI request must carry a visitor key in the `x-groq-key` header. The app does this for you when the user saves a key. Keys must start with `gsk_`.
+
+## 4. Run it
+
+### Locally
+
+```bash
+npm install
+npm run dev
+```
+
+Open http://localhost:3000/app. Add `?demo=1` for the sample mailbox without signing in.
+
+### Vercel
+
+1. Import the repository in Vercel. The framework is detected as Next.js.
+2. Add the environment variables above for Production (and Preview if you want it).
+3. Add `https://YOUR-DOMAIN/auth/callback` to the OAuth client's redirect URIs.
+4. Deploy. `NEXT_PUBLIC_*` values are baked in at build time, so redeploy after changing them.
+
+`vercel.json` adds security headers only. The AI routes are ordinary route handlers and answers stream, so check your plan's function duration limit if long assistant answers get cut off.
+
+### Docker
+
+```bash
+docker build \
+  --build-arg NEXT_PUBLIC_GMAIL_CLIENT_ID=your-client-id.apps.googleusercontent.com \
+  --build-arg NEXT_PUBLIC_GMAIL_REDIRECT_URI=https://mail.example.com/auth/callback \
+  -t mailflowai .
+
+docker run -p 3000:3000 \
+  -e NEXT_PUBLIC_GMAIL_CLIENT_ID=your-client-id.apps.googleusercontent.com \
+  -e GMAIL_CLIENT_SECRET=your-client-secret \
+  -e GROQ_API_KEY=gsk_your_key \
+  mailflowai
+```
+
+- The `NEXT_PUBLIC_*` values are baked in at build time, so they are build arguments. Passing them only at `docker run` is not enough for the browser code.
+- The secret and the Groq key are read at runtime, so pass them with `-e` or an env file, and never build them into the image.
+- The image runs the standalone server as a non-root user on port 3000.
+- Put it behind HTTPS. Google requires an https redirect URI for anything except `localhost`.
+
+### Without Docker, on your own server
+
+```bash
+npm ci
+npm run build
+npm start
+```
+
+Run it behind a reverse proxy that terminates TLS and sets `X-Forwarded-For`, since the rate limiter keys on that header.
+
+## 5. Things to know when running it for others
+
+- The rate limiters live in process memory. They are per server instance and reset on restart, so on a multi-instance deployment each instance counts separately.
+- Anyone who can reach the demo route can spend `GROQ_API_KEY` up to the demo limits. Set `MAILFLOW_DEMO_AI=off` if you do not want that.
+- Background features (snooze wake-ups, follow-up reminders, auto-triage) run in the open browser tab. With the tab closed, nothing happens until the next visit.
+- Security headers come from `vercel.json`. Outside Vercel, add equivalent headers in your proxy.
+
+## Troubleshooting
+
+| Symptom | Likely cause |
+| :-- | :-- |
+| `redirect_uri_mismatch` from Google | The redirect URI in the OAuth client does not match `NEXT_PUBLIC_GMAIL_REDIRECT_URI` or your origin exactly, including scheme and trailing slash. |
+| `Access blocked: app has not completed verification` | The signing-in account is not on the test user list. |
+| Sign-in works but returns after a week | Refresh tokens from apps in Testing expire after 7 days. |
+| `OAuth is not configured` | `GMAIL_CLIENT_SECRET` or `NEXT_PUBLIC_GMAIL_CLIENT_ID` is missing on the server. |
+| `AI is not configured` | No `GROQ_API_KEY` on the server and the request carried no `x-groq-key`. Save a key in the assistant settings. |
+| Client ID change has no effect | It is inlined at build time. Rebuild. |

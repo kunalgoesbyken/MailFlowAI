@@ -1,7 +1,20 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { DEMO_LIMITS } from './chat-guard';
 import { GROQ_KEY_HEADER, GROQ_KEY_MAX_LENGTH, GROQ_KEY_PREFIX, isGroqKeyShape } from './groq-key';
 
-const createGroq = vi.hoisted(() => vi.fn(({ apiKey }: { apiKey: string }) => (modelId: string) => ({ apiKey, modelId })));
+const doGenerate = vi.hoisted(() => vi.fn(async () => ({})));
+
+const createGroq = vi.hoisted(() =>
+  vi.fn(({ apiKey }: { apiKey: string }) => (modelId: string) => ({
+    specificationVersion: 'v3',
+    provider: 'groq',
+    supportedUrls: {},
+    apiKey,
+    modelId,
+    doGenerate,
+    doStream: vi.fn(),
+  }))
+);
 
 vi.mock('@ai-sdk/groq', () => ({ createGroq }));
 
@@ -36,7 +49,7 @@ const call = (init: { headers?: Record<string, string>; body?: string; token?: s
   });
 };
 
-const handler = vi.fn(async ({ body, model, subject, accessToken }) => Response.json({ body, model, subject, accessToken }));
+const handler = vi.fn(async ({ body, model, subject, accessToken, demo }) => Response.json({ body, model, subject, accessToken, demo }));
 
 beforeEach(() => {
   vi.stubEnv('NEXT_PUBLIC_GMAIL_CLIENT_ID', CLIENT_ID);
@@ -68,7 +81,7 @@ describe('aiRoute', () => {
     expect(response.status).toBe(200);
     expect(createGroq).toHaveBeenCalledWith({ apiKey: VALID_KEY });
     const payload = await response.json();
-    expect(payload.model).toEqual({ apiKey: VALID_KEY, modelId: AI_MODEL });
+    expect(payload.model).toMatchObject({ apiKey: VALID_KEY, modelId: AI_MODEL });
     expect(payload.subject).toBe('user:route-token@example.com');
     expect(payload.accessToken).toBe('route-token');
   });
@@ -127,5 +140,87 @@ describe('aiRoute', () => {
     for (let i = 0; i < 61; i++) statuses.push((await route(sameIp(i))).status);
     expect(statuses.slice(0, 60).every((status) => status === 200)).toBe(true);
     expect(statuses[60]).toBe(429);
+  });
+});
+
+describe('aiRoute demo mode', () => {
+  const demoCall = (ip: string, headers: Record<string, string> = {}, body = '{"hello":"world"}') =>
+    new Request('http://localhost/api/ai/test', {
+      method: 'POST',
+      headers: { 'x-mailflow-demo': '1', 'x-forwarded-for': ip, ...headers },
+      body,
+    });
+
+  it('serves demo visitors without a Google token using the server key', async () => {
+    vi.stubEnv('GROQ_API_KEY', 'gsk_server');
+    const response = await aiRoute(handler)(demoCall('198.51.100.1'));
+    expect(response.status).toBe(200);
+    const payload = await response.json();
+    expect(payload).toMatchObject({ demo: true, subject: 'demo:198.51.100.1', accessToken: '' });
+    expect(createGroq).toHaveBeenCalledWith({ apiKey: 'gsk_server' });
+  });
+
+  it('does not let the demo header skip authentication when it is absent or not exactly 1', async () => {
+    vi.stubEnv('GROQ_API_KEY', 'gsk_server');
+    const request = new Request('http://localhost', {
+      method: 'POST',
+      body: '{}',
+      headers: { 'x-mailflow-demo': 'true', 'x-forwarded-for': '198.51.100.2' },
+    });
+    expect((await aiRoute(handler)(request)).status).toBe(401);
+  });
+
+  it('limits keyless demo requests per IP and recovers a different IP independently', async () => {
+    vi.stubEnv('GROQ_API_KEY', 'gsk_server');
+    const route = aiRoute(handler);
+    for (let i = 0; i < DEMO_LIMITS.requestsPerWindow; i++) {
+      expect((await route(demoCall('198.51.100.3'))).status).toBe(200);
+    }
+    const limited = await route(demoCall('198.51.100.3'));
+    expect(limited.status).toBe(429);
+    expect(limited.headers.get('Retry-After')).not.toBeNull();
+    expect((await route(demoCall('198.51.100.4'))).status).toBe(200);
+  });
+
+  it('does not spend the shared demo budget when the visitor brings their own key', async () => {
+    vi.stubEnv('GROQ_API_KEY', 'gsk_server');
+    const route = aiRoute(handler);
+    for (let i = 0; i < DEMO_LIMITS.requestsPerWindow + 5; i++) {
+      expect((await route(demoCall('198.51.100.5', { [GROQ_KEY_HEADER]: VALID_KEY }))).status).toBe(200);
+    }
+    expect(createGroq).toHaveBeenLastCalledWith({ apiKey: VALID_KEY });
+  });
+
+  it('turns the shared key off when MAILFLOW_DEMO_AI is off but still accepts a visitor key', async () => {
+    vi.stubEnv('GROQ_API_KEY', 'gsk_server');
+    vi.stubEnv('MAILFLOW_DEMO_AI', 'off');
+    expect((await aiRoute(handler)(demoCall('198.51.100.6'))).status).toBe(403);
+    expect((await aiRoute(handler)(demoCall('198.51.100.6', { [GROQ_KEY_HEADER]: VALID_KEY }))).status).toBe(200);
+  });
+
+  it('answers 403 when no server key exists and the visitor has none', async () => {
+    expect((await aiRoute(handler)(demoCall('198.51.100.7'))).status).toBe(403);
+  });
+
+  it('applies the smaller demo body limit', async () => {
+    vi.stubEnv('GROQ_API_KEY', 'gsk_server');
+    const big = JSON.stringify({ text: 'x'.repeat(DEMO_LIMITS.maxBodyBytes) });
+    expect((await aiRoute(handler)(demoCall('198.51.100.8', {}, big))).status).toBe(413);
+  });
+
+  it('caps output tokens on the model the handler receives', async () => {
+    vi.stubEnv('GROQ_API_KEY', 'gsk_server');
+    let seen: { doGenerate: (options: Record<string, unknown>) => Promise<unknown> } | undefined;
+    const capture = aiRoute(async ({ model }) => {
+      seen = model as unknown as typeof seen;
+      return Response.json({});
+    });
+    await capture(demoCall('198.51.100.9'));
+    await seen!.doGenerate({ prompt: [], maxOutputTokens: 100_000 });
+    expect(doGenerate).toHaveBeenCalledWith(expect.objectContaining({ maxOutputTokens: DEMO_LIMITS.maxOutputTokens }));
+    await seen!.doGenerate({ prompt: [] });
+    expect(doGenerate).toHaveBeenLastCalledWith(expect.objectContaining({ maxOutputTokens: DEMO_LIMITS.maxOutputTokens }));
+    await seen!.doGenerate({ prompt: [], maxOutputTokens: 50 });
+    expect(doGenerate).toHaveBeenLastCalledWith(expect.objectContaining({ maxOutputTokens: 50 }));
   });
 });

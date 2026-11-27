@@ -1,129 +1,127 @@
 # MailFlowAI
 
-[![Vercel Deployment](https://img.shields.io/badge/Deployed-Vercel-black?style=for-the-badge&logo=vercel)](https://ai-mail-app-pearl.vercel.app)
-[![Next.js 15](https://img.shields.io/badge/Next.js-15-black?style=for-the-badge&logo=nextdotjs)](https://nextjs.org)
-[![React 19](https://img.shields.io/badge/React-19-blue?style=for-the-badge&logo=react)](https://react.dev)
-[![Tailwind v4](https://img.shields.io/badge/Tailwind-v4-38bdf8?style=for-the-badge&logo=tailwind-css)](https://tailwindcss.com)
+A free, open-source Gmail client with an AI assistant. It has no database: your mail stays in Gmail, small bits of state live in Gmail labels and your browser, and the AI is Groq, using either the server's key or your own.
 
-**MailFlowAI** is a premium, AI-powered email assistant designed for high-performance productivity. Built with Next.js 15, React 19 and Tailwind CSS v4, it offers a seamless, agentic experience for managing your Gmail inbox through natural language.
+- Live: https://ai-mail-app-pearl.vercel.app/
+- Demo with a sample mailbox, no sign-in: https://ai-mail-app-pearl.vercel.app/app?demo=1
 
-![App Preview](screenshots/app-preview.png)
+![App preview](screenshots/app-preview.png)
 
----
+## Status, read this first
 
-## ✨ Key Features
+- Gmail only. There is no Outlook or IMAP support.
+- Signing in with your own Google account on a self-hosted copy works, but Google treats the `gmail.modify` scope as restricted. Until the app passes Google's verification, the consent screen shows an "unverified app" warning and is limited to 100 test users. See [docs/self-hosting.md](docs/self-hosting.md).
+- There is no server-side job runner. Snooze wake-ups, follow-up reminders and auto-triage only run while MailFlow is open in a browser tab.
+- Unit tests cover the pure logic. There are no end-to-end tests and no published AI quality scores (see [Evals](#evals)).
 
-- **🤖 AI-Agentic Workflow**: A chat sidebar built on the Vercel AI SDK, streaming from Groq's `openai/gpt-oss-120b`. It receives your current view and recent emails as context and uses tool calls to open an email, switch between inbox, sent and drafts, or prefill a new message or reply. It never sends on its own: you review every draft.
-- **⚡ Supercharged Interface**: Ultra-responsive layout with glassmorphic aesthetics, smooth transitions, and a premium dark-mode-first design.
-- **🛡️ Google OAuth 2.0**: Authorization-code sign-in with Google using the `gmail.modify` scope, with tokens kept in `sessionStorage`.
-- **🔄 Real-time Intelligence**: Periodic background sync with visual feedback, ensuring your inbox is always up to date.
-- **🔍 Smart Filtering**: Instant subject, sender, and content filtering with persistent pagination.
-- **⌨️ Keyboard Shortcuts**: `j`/`k` to move, `c` compose, `r` reply, `f` forward, `s` star, `e` archive, `u` mark unread, `#` delete and `/` to search.
+## Features
 
----
+### AI assistant
 
-## 🏗️ Visual Architecture
+- Chat sidebar built on the Vercel AI SDK, streaming from Groq `openai/gpt-oss-120b`.
+- Reads your mailbox on request: search with Gmail syntax, read an email, read a thread. Summarizes threads and finds mail that needs a reply.
+- Acts in the UI: opens an email, switches views, prefills a new message or a reply. It never sends on its own, you review every draft.
+- Treats all email content as untrusted data, validates every email id it is given, and caps request sizes, tool steps and output length.
 
-```mermaid
-graph TD
-    User((User)) -->|Natural Language| AI[MailFlowAI Assistant]
-    User -->|Interacts| UI[Next.js 15 / React 19 Frontend]
-    AI -->|Chat Sidebar| UI
+### Triage
 
-    subgraph "Core Engine"
-        UI -->|State| Store[Zustand Persistent Store]
-        UI -->|Aesthetics| TW[Tailwind CSS v4]
-    end
+- Sorts inbox mail into seven categories (needs reply, FYI, newsletter, receipt, promo, social, calendar). Each category is a Gmail label named `MailFlow/<category>`, so it is visible in Gmail itself.
+- Auto-triage is opt-in and runs in batches while the app is open.
+- Digest: an overview of what arrived since you last looked and what is waiting for your reply.
 
-    subgraph "AI Layer"
-        UI -->|Chat + App Context| Route["/api/chat route handler"]
-        Route -->|streamText| Groq[Groq gpt-oss-120b]
-        Groq -->|Streamed Tool Calls| UI
-    end
+### Cleanup
 
-    subgraph "Integration Layer"
-        Store -->|Gmail API| API[Google Workspace Service]
-        Store -->|Identity| Auth[Google OAuth 2.0]
-    end
+- Scans your inbox headers and groups mail by sender: count, unread, read rate, last received.
+- Bulk archive, trash or mark read for a sender, with a 10 second undo.
+- Unsubscribe from `List-Unsubscribe`: one-click POST (RFC 8058), a prefilled `mailto:` message, or the sender's page. The one-click request is made by the server through an SSRF guard (https only, public addresses only, no credentials, pinned DNS result, limited redirects).
+- Cold outreach detection: a local scoring heuristic plus an optional AI check, labeled `MailFlow/Cold`.
 
-    API <-->|Secured REST| Gmail[Google Servers]
-```
+### Voice
 
----
+- Learns your writing style from your recent sent mail and stores the profile in your browser.
+- Drafts replies in your voice (shorter, friendlier or more formal on request), suggests smart reply chips, and improves text you wrote: shorter, longer, fix grammar, translate.
 
-## 🚀 Getting Started
+### Speed and flow
 
-### Prerequisites
+- Command palette (`Ctrl/Cmd+K`) with fuzzy search, and keyboard shortcuts: `j`/`k`, `c`, `r`, `f`, `s`, `e`, `h`, `u`, `#`, `/`, `?`.
+- Snooze: the message leaves the inbox under a `MailFlow/Snoozed` label and comes back when its time is due, if MailFlow is open at that time.
+- Follow-up reminders: track a sent message and get nudged if nobody replied. Checked while the app is open.
+- Text snippets with `;trigger` expansion, and a 10 second undo window on send.
 
-- **Node.js 20+**
-- **Google Cloud Project** with Gmail API enabled
-- **OAuth 2.0 Client ID** (Web Application type) with `http://localhost:3000/auth/callback` as an authorized redirect URI
-- **Groq API key** from [console.groq.com](https://console.groq.com)
+### Privacy
 
-### 1. Setup Environment
+- No database, no analytics, no accounts of ours. See [docs/privacy.md](docs/privacy.md) for exactly what is stored where and what is sent to Groq.
+- Bring your own Groq key: it is kept in your browser and sent with each AI request so the server never needs its own.
 
-Clone the repository and install dependencies:
+## How it compares
+
+Only facts found on each project's public page are listed. "Not stated" means I did not find it on the page I read, not that the product lacks it: those pages can be incomplete, so check before relying on a blank. Checked 2026-11-27, and these products change.
+
+| | MailFlowAI | Inbox Zero | Mail-0/Zero | Superhuman | Shortwave |
+| :-- | :-- | :-- | :-- | :-- | :-- |
+| Open source | Yes (MIT) | Yes, web and desktop apps | Yes (MIT) | Not stated | Not stated |
+| Providers | Gmail | Gmail, Outlook | Gmail, and says "Outlook, and more" | Not stated | Gmail |
+| Needs a database to self-host | No | Yes (PostgreSQL, Redis for local dev) | Yes (PostgreSQL) | Not applicable, hosted | Not applicable, hosted |
+| AI drafting | Yes, in your style | Pre-drafted replies | AI-driven, details not stated | Yes | Yes, learns your writing style |
+| Inbox categorization | Yes, as Gmail labels | Yes, AI rules in plain English | Not stated | Auto Labels, Split Inbox | AI filters in plain English, split inbox |
+| Bulk unsubscribe and cleanup | Yes | Yes | Not stated | Auto Archive | Not stated |
+| Cold email blocking | Detects and labels | Yes | Not stated | Not stated | Not stated |
+| Snooze and follow-up reminders | Yes, while the app is open | Reply tracking | Not stated | Not stated | Follow-up reminders, AI-powered snooze |
+| Team features | No | Team comments | Not stated | Not stated | Shared threads, assignments |
+| Native mobile apps | No | iOS and Android apps | Not stated | Not stated | iOS and Android |
+| Runs as a background service | No, browser only | Not stated | Not stated | Not applicable, hosted | Not applicable, hosted |
+
+Where MailFlowAI is smaller: it has no Outlook, no team features, no mobile apps, no background automation, and a much shorter track record. Where it differs by design: nothing to host besides the web app itself.
+
+Sources: [Inbox Zero](https://github.com/elie222/inbox-zero), [Mail-0/Zero](https://github.com/Mail-0/Zero), [Superhuman](https://superhuman.com/), [Shortwave](https://shortwave.com/).
+
+## Quick start
 
 ```bash
+git clone <this repository>
+cd <the cloned folder>
 npm install
-cp .env.example .env
-```
-
-Configure your `.env` with the following variables:
-
-```env
-# Google OAuth Configuration
-NEXT_PUBLIC_GMAIL_CLIENT_ID=your-client-id.apps.googleusercontent.com
-NEXT_PUBLIC_GMAIL_REDIRECT_URI=http://localhost:3000/auth/callback
-
-# Google OAuth client secret (server-side only)
-GMAIL_CLIENT_SECRET=your-client-secret
-
-# Groq AI API Key (server-side only)
-GROQ_API_KEY=your-groq-api-key
-
-# Set to "off" to stop demo visitors from using GROQ_API_KEY (optional)
-MAILFLOW_DEMO_AI=on
-```
-
-`NEXT_PUBLIC_*` variables are inlined into the browser bundle, so only the client ID and redirect URI use that prefix. `GMAIL_CLIENT_SECRET` is only read by the `/api/auth/token` route handler, which performs the code exchange and token refresh on the server. `NEXT_PUBLIC_GMAIL_REDIRECT_URI` falls back to `<origin>/auth/callback` when unset. `GROQ_API_KEY` is only read by the AI route handlers (`/api/chat` and `/api/ai/*`).
-
-### 2. Run Locally
-
-```bash
+cp .env.example .env.local
 npm run dev
 ```
 
-This starts the Next.js dev server. The app lives at `http://localhost:3000/app`; `/` is a small start page.
+Open http://localhost:3000/app?demo=1 for the demo mailbox. To sign in with Google you need your own OAuth client, see [docs/self-hosting.md](docs/self-hosting.md). Environment variables are listed in [.env.example](.env.example).
 
-### 3. Demo mode
+## Scripts
 
-`http://localhost:3000/app?demo=1` opens the app with a sample mailbox and no Google sign-in. The mailbox lives in memory and resets on reload, and sending only adds the message to the demo Sent folder. Demo data is stored under separate browser storage keys, so a real account's data is never touched.
+| Command | What it does |
+| :-- | :-- |
+| `npm run dev` | Next.js dev server |
+| `npm run build` / `npm start` | Production build and server |
+| `npm run lint` | ESLint |
+| `npm test` | Vitest unit tests, offline, no keys needed |
+| `npm run test:watch` | Vitest in watch mode |
+| `npx tsc --noEmit` | Type check |
+| `npm run eval` | Assistant tool-calling eval, needs a Groq key |
 
-The demo assistant uses the server's `GROQ_API_KEY` without a Google token, so the AI routes cap demo requests hard: 20 requests per IP every 10 minutes, a 64 KB body, the last 16 chat messages, 3 tool steps and 1,024 output tokens. Anyone can still spend the server key up to that limit, and IPs can be rotated. Set `MAILFLOW_DEMO_AI=off` to turn this off; demo visitors can then still add their own free Groq key.
+CI runs type check, lint, tests and a production build on every pull request.
 
----
+## Evals
 
-## 🛠️ Technical Decisions
+`npm run eval` runs the cases in `evals/cases.json` against the real model and checks which tools the assistant calls and with what arguments. It needs a Groq key and network access, and it needs Node 22.18 or newer because it imports TypeScript sources directly.
 
-| Category | Decision | Rationale |
-| :--- | :--- | :--- |
-| **State** | **Zustand** | Minimal boilerplate, high performance, and built-in persistence for offline recovery. |
-| **Framework** | **Next.js 15 (App Router)** | Route handler for the server-side chat endpoint and the OAuth callback page in one app. |
-| **AI** | **Vercel AI SDK + Groq** | `useChat` streams from a `streamText` route handler, and typed tool calls drive UI actions while the API key stays on the server. |
-| **Styling** | **Tailwind v4** | CSS-first configuration and lightning-fast build times. |
-| **Auth** | **OAuth 2.0** | Industry-standard security with scoped access to Gmail data. |
+```bash
+GROQ_API_KEY=gsk_... npm run eval
+```
 
----
+Optional variables: `EVAL_MODEL` (default `openai/gpt-oss-120b`), `EVAL_THRESHOLD` (pass rate from 0 to 1, default `0.9`) and `EVAL_ONLY` (comma separated case ids). The process exits with a non-zero code when the pass rate is below the threshold.
 
-## 🔮 Roadmap
+This repository does not publish eval scores. Results depend on the model version and vary between runs, so run it yourself. The eval uses a shortened copy of the chat system prompt and does not exercise the mailbox read tools, so it is a smoke test of tool selection, not a full measure of assistant quality.
 
-- [ ] **Multi-account Routing**: Seamless switching between multiple Google accounts.
-- [ ] **Threaded Conversations**: Advanced grouping of email chains.
-- [ ] **Native Attachments**: Drag-and-drop file management through the AI assistant.
-- [ ] **Draft Persistence**: Cloud-synced draft management.
-- [ ] **E2E Stability**: Comprehensive Playwright test suite for critical flows.
+## Architecture
 
----
+See [ARCHITECTURE.md](ARCHITECTURE.md).
 
-*Built with ❤️ by the MailFlowAI Team.*
+## Contributing and security
+
+- [CONTRIBUTING.md](CONTRIBUTING.md)
+- [SECURITY.md](SECURITY.md)
+
+## License
+
+[MIT](LICENSE)

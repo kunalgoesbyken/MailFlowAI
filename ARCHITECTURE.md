@@ -1,326 +1,114 @@
-# MailFlowAI System Architecture
+# Architecture
 
-## System Overview
-
-MailFlowAI is a single-page application built with React that integrates Gmail API with an AI-powered assistant via CopilotKit. The architecture follows a clear separation of concerns with distinct layers for UI, state, business logic, and API integration.
+MailFlowAI is a Next.js 15 (App Router) and React 19 app. The browser talks to the Gmail API directly. A thin set of route handlers exists only for things that need a secret or a server: the OAuth code exchange, the AI calls, and the unsubscribe request. There is no database.
 
 ```mermaid
 graph TD
-    subgraph Presentation [Presentation Layer]
-        MV[Mail Views]
-        AI[AI Chat Panel]
-        Modals[Modals]
-    end
+    Browser["Browser: React UI, Zustand, IndexedDB"]
+    Gmail["Gmail API"]
+    Token["/api/auth/token"]
+    Chat["/api/chat"]
+    Ai["/api/ai/*"]
+    Unsub["/api/unsubscribe"]
+    Groq["Groq"]
+    Google["Google OAuth and tokeninfo"]
 
-    subgraph State [State Management]
-        Store[Zustand Store]
-    end
-
-    subgraph Logic [Business Logic]
-        Hooks[Custom Hooks]
-        Utils[Utils]
-        Actions[AI Actions]
-    end
-
-    subgraph API [API Integration]
-        Gmail[Gmail Service]
-        Auth[Auth Service]
-    end
-
-    Presentation --> State
-    State --> Logic
-    Logic --> API
+    Browser -->|"mail reads and writes"| Gmail
+    Browser --> Token --> Google
+    Browser --> Chat
+    Browser --> Ai
+    Browser --> Unsub
+    Chat --> Groq
+    Ai --> Groq
+    Chat -->|"assistant read tools"| Gmail
+    Chat -.->|"verify token"| Google
+    Ai -.->|"verify token"| Google
 ```
 
-## Key Architectural Decisions
+## Where state lives
 
-### 1. AI-First Design
+| State | Location |
+| :-- | :-- |
+| Mail, labels, drafts | Gmail |
+| Triage categories, snoozed and cold flags | Gmail labels under `MailFlow/` |
+| Tokens | `sessionStorage` |
+| UI state, profile, voice profile, snippets, triage settings, Groq key | `localStorage` |
+| Snoozed records and follow-up reminders | IndexedDB (`src/features/flow/idb.ts`) |
+| Rate-limit counters, verified-token cache | Server memory, per instance |
 
-The application is designed around the AI assistant as a primary interface, not an add-on. This influences:
+Exact keys and what is sent to Groq are in [docs/privacy.md](docs/privacy.md).
 
-- **Action-Oriented Architecture**: All major operations are exposed as CopilotKit actions
-- **Context Richness**: The AI is fed comprehensive app state for context awareness
-- **UI Visibility**: Every AI action visibly updates the UI, maintaining user trust
+## Directory map
 
-```typescript
-// AI actions map directly to UI operations
-const actions = [
-  { name: "navigateToView", handler: (view) => setCurrentView(view) },
-  { name: "composeEmail", handler: (data) => setComposeData(data) },
-  { name: "searchEmails", handler: (filters) => setFilters(filters) },
-  // ...
-]
+```
+app/                      Next.js routes
+  page.tsx                Start page
+  app/page.tsx            The mail client (client component)
+  auth/callback/          OAuth redirect target
+  api/chat/               Assistant, streaming
+  api/ai/*                One route per AI task (triage, digest, cold, draft, smart-replies, improve, style)
+  api/auth/token/         Code exchange and refresh, holds the client secret
+  api/unsubscribe/        One-click unsubscribe POST with SSRF guard
+src/
+  App.tsx                 Layout and view switching
+  components/             Shared UI: list, detail, compose, sidebar
+  hooks/                  Inbox bootstrap, email actions, keyboard shortcuts
+  store/useAppStore.ts    Main Zustand store
+  services/gmail/         Gmail client layer, the only code that calls Gmail from the browser
+  services/auth.ts        Token lifecycle
+  lib/                    Server guards (chat-guard, ai-route), AI client, utilities
+  features/
+    assistant/            Chat read tools, sanitizing, error mapping
+    triage/               Categories, label service, runner, digest
+    cleanup/              Sender scan, bulk actions, unsubscribe, cold detection
+    voice/                Style profile, drafts, smart replies, improve
+    flow/                 Command palette, snooze, reminders, snippets, undo send
+    demo/                 Sample mailbox that answers Gmail requests in memory
 ```
 
-### 2. Service Layer Pattern
+New features go in `src/features/<name>/` and plug into shared files with small additive edits. The command palette is extended through `registerCommands()` in `src/features/flow/commands.ts`.
 
-All external API interactions are abstracted behind service classes:
+## Gmail access
 
-```typescript
-// src/services/gmail.ts
-class GmailService {
-  private token: string
+Every Gmail call from the browser goes through `src/services/gmail/`. `client.ts` builds the `ky` client, and in demo mode swaps in an in-memory fake so no request leaves the page. Feature code uses the service layer (`getMailService()` in `features/flow/mail-service.ts`, `getCleanupService()`, the triage `LabelService`) and never calls `googleapis.com` itself. The one exception is the server-side assistant read tools in `features/assistant/gmail-read.ts`, which call Gmail with the user's token.
 
-  async getMessages(label: "inbox" | "sent"): Promise<GmailMessage[]>
-  async sendMessage(email: EmailData): Promise<void>
-  async modifyMessage(id: string, labels: string[]): Promise<void>
-  // ...
-}
-```
+`api.ts` builds outgoing messages by hand. Header values are stripped of control characters, the subject is MIME encoded, and `In-Reply-To` and `References` only accept well-formed message ids, so a recipient or subject cannot inject headers.
 
-**Benefits:**
+## Auth
 
-- Isolates API complexity from components
-- Easy to mock for testing
-- Single point for error handling
-- Can swap implementations (e.g., add Outlook API)
+1. The browser sends the user to Google with the `gmail.modify` scope, `access_type=offline` and a random `state`.
+2. Google redirects to `/auth/callback`, which posts the code to `/api/auth/token`.
+3. The route adds the client secret and exchanges the code (and later the refresh token) with Google. Nothing is stored server side.
+4. Tokens go to `sessionStorage`. `getValidAccessToken()` refreshes when a token is older than 55 minutes.
 
-### 3. State Management with Zustand
+## AI routes
 
-Chosen over Redux/Context for:
+All AI routes are wrapped by `aiRoute()` in `src/lib/ai-route.ts`, which in order:
 
-- **Minimal boilerplate** - No actions, reducers, dispatchers
-- **Built-in persistence** - Session survives refresh
-- **Type safety** - Excellent TypeScript support
-- **Performance** - Selective subscriptions prevent unnecessary re-renders
+1. rate limits by IP,
+2. verifies the Google bearer token (`tokeninfo` audience must equal the configured client id, then the Gmail profile gives the address) and rate limits by user,
+3. picks the Groq key: the visitor's `x-groq-key` header when present and well formed, otherwise `GROQ_API_KEY`,
+4. reads the JSON body with a byte cap,
+5. hands a ready model to the handler and maps any thrown `HttpError` to a JSON error.
 
-```typescript
-// src/store/useAppStore.ts
-interface AppStore {
-  // State
-  emails: Email[]
-  filters: FilterState
-  currentView: ViewType
+Demo requests (`x-mailflow-demo: 1`) skip Google verification, use stricter caps and a per-IP budget, and can be switched off with `MAILFLOW_DEMO_AI=off`.
 
-  // Actions
-  fetchEmails: () => Promise<void>
-  sendEmail: (email: EmailData) => Promise<void>
-  setFilters: (filters: Partial<FilterState>) => void
-}
+Email content is untrusted in every prompt. Handlers validate input with zod or `chat-guard` helpers, strip control and hidden characters, cap every field, escape `<` and `>` in JSON placed inside prompt tags, and discard model output that refers to ids the client never sent. The assistant can only open or reply to email ids that were in the request context.
 
-export const useAppStore = create<AppStore>()(
-  persist(
-    (set, get) => ({
-      // ... implementation
-    }),
-    { name: 'mailflow-ai-storage' }
-  )
-)
-```
+## Background work
 
-### 4. Real-Time Sync Strategy
+There is no server job runner. `useFlowBackground` checks for due snoozes and reminders every 60 seconds and when the tab becomes visible, and auto-triage runs from the open inbox. If the app is closed, nothing runs.
 
-**Hybrid Approach:**
+## Tests, CI, deploy
 
-1. **Polling (Primary)**: 30-second intervals for reliability
-2. **WebSocket (Secondary)**: Prepared for Gmail Pub/Sub webhooks
+- `npm test` runs Vitest unit tests next to the code (`*.test.ts`). They cover the pure logic and the server guards, run offline and need no keys.
+- `.github/workflows/ci.yml` runs type check, lint, tests and `next build` with dummy environment values.
+- Vercel needs no configuration beyond environment variables. The `Dockerfile` builds a standalone server (`NEXT_STANDALONE=1`). See [docs/self-hosting.md](docs/self-hosting.md).
 
-```typescript
-// src/hooks/useRealtimeEmailSync.ts
-setInterval(() => {
-  syncEmails()
-}, 30000) // 30 seconds
+## Known limitations
 
-// WebSocket ready for Pub/Sub integration
-socket.on('new-email', (email) => {
-  addEmailToStore(email)
-  showNotification(email)
-})
-```
-
-**Rationale:** Pure Pub/Sub requires backend deployment; polling works client-side.
-
-### 5. TypeScript for Type Safety
-
-Comprehensive typing enables:
-
-- Compile-time error checking
-- Better IDE autocomplete
-- Self-documenting code
-- Safer refactoring
-
-## Data Flow
-
-### AI-Initiated Action Flow
-
-```mermaid
-sequenceDiagram
-    participant User
-    participant AI as CopilotKit AI
-    participant Handler as Action Handler
-    participant Store as State (Zustand)
-    participant UI as React UI
-
-    User->>AI: Natural Language Input
-    AI->>AI: Parse intent & params
-    AI->>Handler: Call Action (e.g. composeEmail)
-    Handler->>Handler: Validate params
-    Handler->>Store: Update State
-    Store-->>UI: Trigger Re-render
-    UI-->>User: Visual Update (Form/List/Nav)
-```
-
-### Email Fetching Flow
-
-```mermaid
-graph TD
-    Mount[Component Mount] --> Hook[useEmails Hook]
-    Hook --> Check{Check Store Cache}
-  
-    Check -->|Fresh < 5min| Cache[Use Cache]
-    Check -->|Stale/Empty| API[GmailService.getMessages]
-  
-    API --> Gmail[Gmail API]
-    Gmail --> Parse[Parse & Transform]
-    Parse --> Update[Update Zustand Store]
-    Update --> Render[Components Re-render]
-```
-
-## Component Architecture
-
-### Container vs Presentational
-
-```mermaid
-graph LR
-    subgraph Container [Smart Components]
-        App[App.tsx]
-        Hook[useEmails Hook]
-    end
-
-    subgraph Presentational [Presentational Components]
-        List[EmailList.tsx]
-        Compose[Compose.tsx]
-    end
-
-    App --> List
-    Hook --> Compose
-```
-
-### CopilotKit Integration
-
-```typescript
-// Context Injection
-useCopilotReadable({
-  description: "Application state",
-  value: {
-    currentView,
-    selectedEmail,
-    inboxEmails: emails.inbox.slice(0, 20),
-    sentEmails: emails.sent.slice(0, 20),
-    filters
-  }
-})
-
-// Action Registration
-useCopilotAction({
-  name: "composeEmail",
-  description: "Compose a new email",
-  parameters: [
-    { name: "to", type: "string", required: true },
-    { name: "subject", type: "string", required: true },
-    { name: "body", type: "string", required: true }
-  ],
-  handler: async ({ to, subject, body }) => {
-    setComposeData({ to, subject, body })
-    setCurrentView('compose')
-  }
-})
-```
-
-## Security Considerations
-
-### OAuth 2.0 Flow
-
-- Authorization code flow (not implicit)
-- Token stored in localStorage (XSS risk mitigated by httpOnly cookies in production)
-- Token refresh implemented
-- Client secret never exposed to frontend
-
-### API Security
-
-- Gmail API scopes minimized to `gmail.modify`
-- No raw tokens in logs
-- Environment variables for credentials
-
-### Future Improvements
-
-- Move token storage to httpOnly cookies
-- Implement PKCE for OAuth
-- Add CSRF protection
-- Rate limiting on API calls
-
-## Error Handling Strategy
-
-```typescript
-// Global error boundary
-<ErrorBoundary fallback={<ErrorScreen />}>
-
-// Service-level try-catch with user-friendly messages
-try {
-  await gmailService.sendMessage(email)
-} catch (error) {
-  if (error.code === 401) {
-    showAuthError()
-  } else if (error.code === 429) {
-    showRateLimitError()
-  } else {
-    showGenericError()
-  }
-}
-
-// Hook-level error state
-const [error, setError] = useState<string | null>(null)
-```
-
-## Performance Optimizations
-
-1. **Lazy Loading**: Large email bodies fetched on-demand
-2. **Debouncing**: Search input debounced to reduce API calls
-3. **Memoization**: Expensive computations cached with useMemo
-4. **Pagination**: Emails loaded in batches (max 50 per request)
-5. **Virtual Scrolling**: Considered for large lists (not implemented)
-
-## Testing Strategy
-
-The project currently does not have an automated test suite. Manual testing is performed during development.
-
-## Deployment Considerations
-
-### Frontend (Vercel/Netlify)
-
-- Static build with `npm run build`
-- Environment variables configured in platform
-- OAuth redirect URI updated to production domain
-
-### Backend (For Pub/Sub)
-
-- Express server for Gmail webhook handling
-- Google Cloud Pub/Sub subscription
-- WebSocket server (Socket.io)
-- Could use Cloud Functions, Railway, or Render
-
-## Extension Points
-
-The architecture supports adding:
-
-1. **Other Email Providers**: Implement `EmailService` interface for Outlook/IMAP
-2. **More AI Actions**: Register additional CopilotKit actions
-3. **Custom Views**: Add to `ViewType` union and handle in routing
-4. **Advanced Filters**: Extend `FilterState` interface
-5. **Offline Support**: Service worker + IndexedDB for cache
-
-## Technical Debt & Known Limitations
-
-1. **No attachment handling** - Gmail API returns attachment IDs separately
-2. **Thread view is basic** - Emails grouped by threadId but not visually connected
-3. **No draft saving** - Compose modal has no auto-save
-4. **Polling is 30s** - Balance between freshness and quota
-5. **No retry logic** - Failed API calls show error but don't retry
-6. **Type assertions** - Some Gmail API responses use `as` for complex types
-
-## References
-
-- [Gmail API Documentation](https://developers.google.com/gmail/api)
-- [CopilotKit Documentation](https://docs.copilotkit.ai)
-- [Zustand Guide](https://zustand-demo.pmnd.rs)
-- [OAuth 2.0 for Google](https://developers.google.com/identity/protocols/oauth2)
+- Gmail only, behind a restricted OAuth scope. See [docs/self-hosting.md](docs/self-hosting.md) for the verification caveats.
+- Snooze, reminders and triage state are per browser. Another browser does not see them.
+- Rate limiters are in memory, so they are per server instance.
+- Message parsing splits address lists on commas, so a quoted display name that contains a comma, such as `"Doe, Jane" <jane@example.com>`, is mis-parsed in `To` and `Cc`.
+- No attachment handling and no offline mode.
