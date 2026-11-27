@@ -7,7 +7,6 @@ import { FilterBar } from '@/components/FilterBar';
 
 interface AppHeaderProps {
   currentView: ViewType;
-  onViewChange: (view: ViewType) => void;
   isCopilotOpen: boolean;
   isSyncing: boolean;
   onToggleCopilot: () => void;
@@ -18,11 +17,8 @@ interface AppHeaderProps {
   onSortChange: (order: SortOrder) => void;
 }
 
-const MOBILE_VIEWS: ViewType[] = ['inbox', 'sent', 'cleanup'];
-
 export function AppHeader({
   currentView,
-  onViewChange,
   isCopilotOpen,
   isSyncing,
   onToggleCopilot,
@@ -37,20 +33,6 @@ export function AppHeader({
 
   return (
     <header className="flex items-center gap-2 border-b border-neutral-200 bg-white px-3 py-2 dark:border-neutral-800 dark:bg-neutral-950">
-      <div className="flex gap-1 lg:hidden">
-        {MOBILE_VIEWS.map((view) => (
-          <Button
-            key={view}
-            variant={currentView === view ? 'default' : 'ghost'}
-            size="sm"
-            onClick={() => onViewChange(view)}
-            className="capitalize"
-          >
-            {view}
-          </Button>
-        ))}
-      </div>
-
       <div className="min-w-0 flex-1">
         {currentView !== 'cleanup' && (
           <FilterBar

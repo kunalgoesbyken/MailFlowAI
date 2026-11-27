@@ -54,6 +54,7 @@ const handler = vi.fn(async ({ body, model, subject, accessToken, demo }) => Res
 beforeEach(() => {
   vi.stubEnv('NEXT_PUBLIC_GMAIL_CLIENT_ID', CLIENT_ID);
   vi.stubEnv('GROQ_API_KEY', '');
+  vi.stubEnv('TRUSTED_PROXY_HOPS', '1');
   stubGoogle();
 });
 

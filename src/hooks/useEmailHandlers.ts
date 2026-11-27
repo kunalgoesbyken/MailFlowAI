@@ -4,7 +4,9 @@ import { useEmails } from '@/hooks/useEmails';
 import type { Email } from '@/types/email';
 import { QUOTE_DIVIDER, buildReplyCompose } from '@/features/voice/reply-compose';
 import { useUndoSend } from '@/features/flow/useUndoSend';
-import { findEmail } from '@/features/flow/selection';
+import { findEmail } from '@/features/flow/selection';
+import type { OutgoingEmail } from '@/features/flow/undo-send';
+import { clearComposeAttachments, setForwardedAttachments } from '@/features/attachments/compose-store';
 
 export function useEmailHandlers() {
   const compose = useAppStore((s) => s.compose);
@@ -23,6 +25,7 @@ export function useEmailHandlers() {
   }, [setSelectedEmailId, markAsRead]);
 
   const handleCompose = useCallback(() => {
+    clearComposeAttachments();
     setCompose({
       isOpen: true,
       to: '',
@@ -37,13 +40,15 @@ export function useEmailHandlers() {
   const handleReply = useCallback((emailId: string) => {
     const email = findEmail(emailId);
     if (email) {
+      clearComposeAttachments();
       setCompose(buildReplyCompose(email));
     }
   }, [setCompose]);
 
   const handleForward = useCallback((emailId: string) => {
-    const email = findEmail(emailId);
+    const email = findEmail(emailId);
     if (email) {
+      setForwardedAttachments(email);
       setCompose({
         isOpen: true,
         subject: `Fwd: ${email.subject}`,
@@ -56,13 +61,7 @@ export function useEmailHandlers() {
     }
   }, [setCompose]);
 
-  const handleSendEmail = useCallback(async (data: {
-    to: string;
-    subject: string;
-    body: string;
-    cc?: string;
-    bcc?: string;
-  }) => {
+  const handleSendEmail = useCallback(async (data: OutgoingEmail) => {
     queueEmail(data);
   }, [queueEmail]);
 

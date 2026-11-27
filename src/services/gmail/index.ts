@@ -104,6 +104,10 @@ export class GmailService {
     return this.api.sendEmail(options);
   }
 
+  getAttachment(messageId: string, attachmentId: string) {
+    return this.api.getAttachment(messageId, attachmentId);
+  }
+
   /**
    * Save a draft without sending it
    */

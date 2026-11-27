@@ -26,13 +26,17 @@ import { FlowRoot } from '@/features/flow/components/FlowRoot';
 import { FlowViewPanel, isFlowView } from '@/features/flow/components/FlowViewPanel';
 import { useFlowStore } from '@/features/flow/flow-store';
 import { requestSnooze } from '@/features/flow/selection';
-import { isDemoMode } from '@/features/demo/is-demo';
-import { DemoBanner } from '@/features/demo/components/DemoBanner';
-import { InsightsView } from '@/features/insights/components/InsightsView';
-import { useInsightsCommands } from '@/features/insights/useInsightsCommands';
-import { AutomationsView } from '@/features/rules/components/AutomationsView';
-import { RulesRoot } from '@/features/rules/components/RulesRoot';
-import { SearchModeBar } from '@/features/search/components/SearchModeBar';
+import { isDemoMode } from '@/features/demo/is-demo';
+import { DemoBanner } from '@/features/demo/components/DemoBanner';
+import { InsightsView } from '@/features/insights/components/InsightsView';
+import { useInsightsCommands } from '@/features/insights/useInsightsCommands';
+import { AutomationsView } from '@/features/rules/components/AutomationsView';
+import { RulesRoot } from '@/features/rules/components/RulesRoot';
+import { SearchModeBar } from '@/features/search/components/SearchModeBar';
+import { MobileTabBar } from '@/features/pwa/components/MobileTabBar';
+import { isDesktopViewport } from '@/features/pwa/viewport';
+import { useInboxCache } from '@/features/offline/useInboxCache';
+import { OfflineNotice } from '@/features/offline/OfflineNotice';
 
 function AppContent() {
   const {
@@ -72,6 +76,10 @@ function AppContent() {
   } = useEmailHandlers();
 
   const [isCopilotOpen, setIsCopilotOpen] = useState(true);
+  useEffect(() => {
+    if (!isDesktopViewport()) setIsCopilotOpen(false);
+  }, []);
+  useInboxCache();
   const [copilotWidth, setCopilotWidth] = useState(340);
   const [isSyncing, setIsSyncing] = useState(false);
 
@@ -301,7 +309,6 @@ function AppContent() {
         {isDemoMode() && <DemoBanner />}
         <AppHeader
           currentView={currentView}
-          onViewChange={setCurrentView}
           isCopilotOpen={isCopilotOpen}
           isSyncing={isSyncing}
           onToggleCopilot={() => setIsCopilotOpen((open) => !open)}
@@ -312,6 +319,7 @@ function AppContent() {
           onSortChange={setSortOrder}
         />
 
+        <OfflineNotice />
         <TriageBar />
         <SearchModeBar />
 
@@ -347,6 +355,13 @@ function AppContent() {
             )}
           </InlineErrorBoundary>
         </div>
+
+        <MobileTabBar
+          currentView={currentView}
+          onViewChange={setCurrentView}
+          onCompose={handleCompose}
+          unreadCount={unreadCount}
+        />
       </main>
 
       <InlineErrorBoundary componentName="CopilotSidebar">

@@ -4,8 +4,8 @@ import type { Email } from '@/types/email';
 import { useFlowStore } from './flow-store';
 
 export const findEmail = (emailId: string): Email | null => {
-  const { emails, search } = useAppStore.getState();
-  return [...emails.inbox, ...emails.sent, ...search.results].find((email) => email.id === emailId) ?? null;
+  const { emails, search, activeThread } = useAppStore.getState();
+  return [...emails.inbox, ...emails.sent, ...search.results, ...(activeThread ?? [])].find((email) => email.id === emailId) ?? null;
 };
 
 export const getSelectedEmail = (): Email | null => {

@@ -4,10 +4,12 @@ import { useAppStore } from '@/store';
 import { useEmails } from '@/hooks/useEmails';
 import { showSendSuccess } from '@/lib/toast';
 import { useFlowStore } from './flow-store';
+import { setComposeAttachments } from '@/features/attachments/compose-store';
 import { trackReply } from './reminders';
 import { flushPendingSends, hasPendingSends, queueSend, type OutgoingEmail, type SendHandlers, type SendOptions } from './undo-send';
 
 const restoreDraft = (email: OutgoingEmail, options: SendOptions): void => {
+  setComposeAttachments(email.attachments ?? []);
   useAppStore.getState().setCompose({
     isOpen: true,
     to: email.to,

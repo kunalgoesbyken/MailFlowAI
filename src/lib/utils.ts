@@ -23,16 +23,20 @@ export function formatFullDate(date: Date): string {
   return dayjs(date).format('MMMM D, YYYY [at] h:mm A');
 }
 
-export function base64UrlDecode(str: string): string {
+export function base64UrlToBytes(str: string): Uint8Array<ArrayBuffer> {
   let base64 = str.replace(/-/g, '+').replace(/_/g, '/');
   while (base64.length % 4) base64 += '=';
+  const decoded = atob(base64);
+  const bytes = new Uint8Array(decoded.length);
+  for (let i = 0; i < decoded.length; i++) {
+    bytes[i] = decoded.charCodeAt(i);
+  }
+  return bytes;
+}
+
+export function base64UrlDecode(str: string): string {
   try {
-    const decoded = atob(base64);
-    const bytes = new Uint8Array(decoded.length);
-    for (let i = 0; i < decoded.length; i++) {
-      bytes[i] = decoded.charCodeAt(i);
-    }
-    return new TextDecoder().decode(bytes);
+    return new TextDecoder().decode(base64UrlToBytes(str));
   } catch {
     return str;
   }

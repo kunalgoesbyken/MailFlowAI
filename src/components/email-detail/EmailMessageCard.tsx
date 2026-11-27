@@ -1,6 +1,7 @@
-import DOMPurify from 'dompurify';
 import { formatFullDate } from '@/lib/utils';
 import type { Email } from '@/types/email';
+import { MessageBody } from '@/features/safe-html/components/MessageBody';
+import { AttachmentList } from '@/features/attachments/components/AttachmentList';
 
 interface EmailMessageCardProps {
   msg: Email;
@@ -25,11 +26,8 @@ export function EmailMessageCard({ msg }: EmailMessageCardProps) {
         <time className="shrink-0 text-xs tabular-nums text-neutral-500">{formatFullDate(msg.date)}</time>
       </div>
 
-      {msg.bodyIsHtml ? (
-        <div className="email-body" dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(msg.body) }} />
-      ) : (
-        <div className="whitespace-pre-wrap text-sm leading-relaxed">{msg.body}</div>
-      )}
+      <MessageBody msg={msg} />
+      <AttachmentList attachments={msg.attachments} />
     </article>
   );
 }

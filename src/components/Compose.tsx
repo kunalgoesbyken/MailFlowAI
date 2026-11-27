@@ -1,4 +1,4 @@
-import { useRef, useEffect, useState, memo } from 'react';
+import { useRef, useEffect, useState, memo, useCallback } from 'react';
 import { X, Send, Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -12,6 +12,9 @@ import { ImproveMenu } from '@/features/voice/components/ImproveMenu';
 import { expandSnippetOnKey, setActiveComposer } from '@/features/flow/composer-bridge';
 import { useFlowStore } from '@/features/flow/flow-store';
 import { ReminderPicker } from '@/features/flow/components/ReminderPicker';
+import { AttachButton, ComposeAttachmentChips, DropOverlay, useAttachmentDrop } from '@/features/attachments/components/ComposeAttachments';
+import { clearComposeAttachments, getComposeAttachments } from '@/features/attachments/compose-store';
+import type { ComposeAttachment } from '@/features/attachments/types';
 
 const MAX_BODY_LENGTH = 50000;
 const COUNTER_THRESHOLD = 0.9;
@@ -29,7 +32,7 @@ type EmailForm = z.infer<typeof emailSchema>;
 interface ComposeProps {
   isOpen: boolean;
   onClose: () => void;
-  onSend: (data: { to: string; subject: string; body: string; cc?: string; bcc?: string }) => Promise<void>;
+  onSend: (data: { to: string; subject: string; body: string; cc?: string; bcc?: string; attachments?: ComposeAttachment[] }) => Promise<void>;
   initialData?: Partial<EmailForm> & {
     isSending?: boolean;
     isAIComposed?: boolean;
@@ -48,6 +51,11 @@ export const Compose = memo(function Compose({ isOpen, onClose, onSend, initialD
   const [showCc, setShowCc] = useState(false);
   const [showBcc, setShowBcc] = useState(false);
   const bodyRef = useRef<HTMLTextAreaElement>(null);
+  const { isDragging, dropHandlers, onPaste } = useAttachmentDrop();
+  const close = useCallback(() => {
+    clearComposeAttachments();
+    onClose();
+  }, [onClose]);
 
   const {
     register,
@@ -82,9 +90,10 @@ export const Compose = memo(function Compose({ isOpen, onClose, onSend, initialD
         body: data.body,
         cc: data.cc || undefined,
         bcc: data.bcc || undefined,
+        attachments: getComposeAttachments(),
       });
       reset(toFormValues());
-      onClose();
+      close();
     } catch (error) {
       showSendError(error, submit);
     }
@@ -95,7 +104,7 @@ export const Compose = memo(function Compose({ isOpen, onClose, onSend, initialD
       e.preventDefault();
       submit();
     } else if (e.key === 'Escape') {
-      onClose();
+      close();
     }
   };
 
@@ -112,14 +121,16 @@ export const Compose = memo(function Compose({ isOpen, onClose, onSend, initialD
       role="dialog"
       aria-label="Compose email"
       onKeyDown={handleKeyDown}
-      className="fixed inset-x-0 bottom-0 z-50 flex h-[75vh] flex-col border border-neutral-200 bg-white dark:border-neutral-800 dark:bg-neutral-950 sm:inset-x-auto sm:right-4 sm:h-[480px] sm:w-[560px] sm:rounded-t-lg"
+      {...dropHandlers}
+      className="fixed inset-x-0 bottom-0 z-50 flex h-[75vh] flex-col border border-neutral-200 bg-white dark:border-neutral-800 dark:bg-neutral-950 sm:inset-x-auto sm:right-4 sm:h-[480px] sm:w-[560px] sm:rounded-t-lg pb-[env(safe-area-inset-bottom)] sm:pb-0"
     >
+      {isDragging && <DropOverlay />}
       <div className="flex items-center justify-between border-b border-neutral-200 px-4 py-2 dark:border-neutral-800">
         <span className="text-sm font-medium">
           New message
           {showAIBadge && <span className="ml-2 text-xs font-normal text-accent-600">drafted by assistant</span>}
         </span>
-        <Button variant="ghost" size="icon" onClick={onClose} aria-label="Close">
+        <Button variant="ghost" size="icon" onClick={close} aria-label="Close">
           <X />
         </Button>
       </div>
@@ -145,9 +156,12 @@ export const Compose = memo(function Compose({ isOpen, onClose, onSend, initialD
             setActiveComposer(el);
           }}
           onKeyDown={expandSnippetOnKey}
+          onPaste={onPaste}
           placeholder="Write your message"
           className="min-h-0 flex-1 resize-none rounded-none border-0 px-4 py-3"
         />
+
+        <ComposeAttachmentChips />
 
         <div className="flex items-center gap-1 border-t border-neutral-200 px-3 py-2 dark:border-neutral-800">
           <Button type="button" variant="ghost" size="sm" onClick={() => setShowCc((v) => !v)}>
@@ -156,6 +170,7 @@ export const Compose = memo(function Compose({ isOpen, onClose, onSend, initialD
           <Button type="button" variant="ghost" size="sm" onClick={() => setShowBcc((v) => !v)}>
             Bcc
           </Button>
+          <AttachButton />
           <ImproveMenu
             bodyRef={bodyRef}
             body={watch('body') ?? ''}

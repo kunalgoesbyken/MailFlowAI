@@ -1,5 +1,7 @@
 import { toast } from 'sonner';
 import { getMailService } from './mail-service';
+import { resolveAttachments } from '@/features/attachments/fetch';
+import type { ComposeAttachment } from '@/features/attachments/types';
 
 export const SEND_HOLD_MS = 10_000;
 
@@ -9,6 +11,7 @@ export type OutgoingEmail = {
   body: string;
   cc?: string;
   bcc?: string;
+  attachments?: ComposeAttachment[];
 };
 
 export type SendOptions = {
@@ -53,6 +56,7 @@ const deliver = async (email: OutgoingEmail): Promise<SendResult> => {
     body: email.body,
     cc: email.cc ? [email.cc] : undefined,
     bcc: email.bcc ? [email.bcc] : undefined,
+    attachments: await resolveAttachments(email.attachments ?? []),
   });
 };
 

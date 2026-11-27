@@ -1,10 +1,22 @@
 import type { GmailMessage } from '@/types/email';
+import ky from 'ky';
+import { isDemoMode } from '@/features/demo/is-demo';
+import { base64UrlToBytes } from '@/lib/utils';
 import { toBase64, toBase64Url } from './base64';
 import { gmailClient } from './client';
 import { parseMessage } from './parsers';
-import { EmailError } from './types';
+import {
+  MAX_SEND_ATTACHMENT_BYTES,
+  buildMultipartMessage,
+  buildUploadBody,
+  totalAttachmentBytes,
+  type MimeAttachment,
+} from './mime';
+import { EmailError, GMAIL_UPLOAD_BASE } from './types';
 
+const CRLF = '\r\n';
 const BATCH_CONCURRENCY = 8;
+const UPLOAD_TIMEOUT_MS = 180_000;
 
 export interface SendEmailOptions {
   to: string[];
@@ -15,6 +27,7 @@ export interface SendEmailOptions {
   threadId?: string;
   inReplyTo?: string;
   references?: string;
+  attachments?: MimeAttachment[];
 }
 
 const mapWithConcurrency = async <T, R>(
@@ -63,26 +76,27 @@ const parseMessageIds = (value?: string): string[] =>
 const addressList = (addresses: string[]): string =>
   addresses.map(stripControlChars).join(', ');
 
-const buildRawMessage = (options: SendEmailOptions): string => {
-  const emailLines = [
+const envelopeHeaders = (options: SendEmailOptions): string[] => {
+  const lines = [
     `To: ${addressList(options.to)}`,
     `Subject: =?utf-8?B?${toBase64(options.subject)}?=`,
-    'Content-Type: text/plain; charset=utf-8',
     'MIME-Version: 1.0',
   ];
 
-  if (options.cc?.length) emailLines.push(`Cc: ${addressList(options.cc)}`);
-  if (options.bcc?.length) emailLines.push(`Bcc: ${addressList(options.bcc)}`);
+  if (options.cc?.length) lines.push(`Cc: ${addressList(options.cc)}`);
+  if (options.bcc?.length) lines.push(`Bcc: ${addressList(options.bcc)}`);
 
   const [inReplyTo] = parseMessageIds(options.inReplyTo);
   if (inReplyTo) {
-    emailLines.push(`References: ${[...parseMessageIds(options.references), inReplyTo].join(' ')}`);
-    emailLines.push(`In-Reply-To: ${inReplyTo}`);
+    lines.push(`References: ${[...parseMessageIds(options.references), inReplyTo].join(' ')}`);
+    lines.push(`In-Reply-To: ${inReplyTo}`);
   }
+  return lines;
+};
 
-  emailLines.push('');
-  emailLines.push(options.body);
-  return toBase64Url(emailLines.join('\r\n'));
+const buildRawMessage = (options: SendEmailOptions): string => {
+  const lines = [...envelopeHeaders(options), 'Content-Type: text/plain; charset=utf-8', '', options.body];
+  return toBase64Url(lines.join(CRLF));
 };
 
 export interface ApiMethods {
@@ -107,6 +121,7 @@ export interface ApiMethods {
   }>;
   sendEmail(options: SendEmailOptions): Promise<{ id: string; threadId: string }>;
   createDraft(options: SendEmailOptions): Promise<{ id: string }>;
+  getAttachment(messageId: string, attachmentId: string): Promise<Uint8Array<ArrayBuffer>>;
   modifyMessage(
     id: string,
     addLabels?: string[],
@@ -180,9 +195,28 @@ export function createApiMethods(getToken: () => string | null): ApiMethods {
 
     async sendEmail(options) {
       const token = ensureAuthenticated();
-      const res = await api(token).post('users/me/messages/send', {
-        json: { raw: buildRawMessage(options), threadId: options.threadId },
-      });
+      const headers = envelopeHeaders(options);
+      const attachments = options.attachments ?? [];
+      let res: Response;
+
+      if (attachments.length && !isDemoMode()) {
+        if (totalAttachmentBytes(attachments) > MAX_SEND_ATTACHMENT_BYTES) {
+          throw new EmailError('Attachments are larger than Gmail allows');
+        }
+        const message = await buildMultipartMessage(headers, options.body, attachments);
+        const upload = buildUploadBody(message, { threadId: options.threadId });
+        res = await ky.post(`${GMAIL_UPLOAD_BASE}/users/me/messages/send`, {
+          searchParams: { uploadType: 'multipart' },
+          headers: { Authorization: `Bearer ${token}`, 'Content-Type': upload.contentType },
+          body: upload.body,
+          timeout: UPLOAD_TIMEOUT_MS,
+          throwHttpErrors: false,
+        });
+      } else {
+        res = await api(token).post('users/me/messages/send', {
+          json: { raw: buildRawMessage(options), threadId: options.threadId },
+        });
+      }
 
       if (!res.ok) {
         const error = await res.text();
@@ -203,6 +237,17 @@ export function createApiMethods(getToken: () => string | null): ApiMethods {
       }
       const data = (await res.json()) as { id: string };
       return { id: data.id };
+    },
+
+    async getAttachment(messageId, attachmentId) {
+      const token = ensureAuthenticated();
+      const res = await api(token).get(
+        `users/me/messages/${encodeURIComponent(messageId)}/attachments/${encodeURIComponent(attachmentId)}`,
+        { timeout: UPLOAD_TIMEOUT_MS }
+      );
+      const { data } = await json<{ data?: string }>(res);
+      if (!data) throw new EmailError('Attachment is empty or unavailable');
+      return base64UrlToBytes(data);
     },
 
     async modifyMessage(id, addLabels, removeLabels) {

@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   CHAT_LIMITS,
   HttpError,
@@ -78,14 +78,28 @@ describe('createRateLimiter', () => {
 });
 
 describe('getClientIp', () => {
-  it('uses the first forwarded address', () => {
-    const req = new Request('http://localhost', { headers: { 'x-forwarded-for': ' 1.2.3.4 , 5.6.7.8' } });
-    expect(getClientIp(req)).toBe('1.2.3.4');
+  afterEach(() => vi.unstubAllEnvs());
+
+  it('ignores client-supplied forwarding headers without a trusted proxy', () => {
+    const req = new Request('http://localhost', { headers: { 'x-forwarded-for': '1.2.3.4', 'x-real-ip': '9.9.9.9' } });
+    expect(getClientIp(req)).toBeNull();
   });
 
-  it('falls back to x-real-ip and then unknown', () => {
+  it('takes the entry the trusted proxy appended, counted from the right', () => {
+    vi.stubEnv('TRUSTED_PROXY_HOPS', '1');
+    const spoofed = new Request('http://localhost', { headers: { 'x-forwarded-for': '6.6.6.6, 1.2.3.4' } });
+    expect(getClientIp(spoofed)).toBe('1.2.3.4');
+    vi.stubEnv('TRUSTED_PROXY_HOPS', '2');
+    expect(getClientIp(spoofed)).toBe('6.6.6.6');
+    vi.stubEnv('TRUSTED_PROXY_HOPS', '3');
+    expect(getClientIp(spoofed)).toBeNull();
+  });
+
+  it('uses the platform header on Vercel', () => {
+    vi.stubEnv('VERCEL', '1');
+    expect(getClientIp(new Request('http://localhost', { headers: { 'x-vercel-forwarded-for': '7.7.7.7' } }))).toBe('7.7.7.7');
     expect(getClientIp(new Request('http://localhost', { headers: { 'x-real-ip': '9.9.9.9' } }))).toBe('9.9.9.9');
-    expect(getClientIp(new Request('http://localhost'))).toBe('unknown');
+    expect(getClientIp(new Request('http://localhost'))).toBeNull();
   });
 });
 
