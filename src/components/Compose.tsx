@@ -7,7 +7,10 @@ import { Textarea } from '@/components/ui/textarea';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
-import { showSendSuccess, showSendError } from '@/lib/toast';
+import { showSendError } from '@/lib/toast';
+import { expandSnippetOnKey, setActiveComposer } from '@/features/flow/composer-bridge';
+import { useFlowStore } from '@/features/flow/flow-store';
+import { ReminderPicker } from '@/features/flow/components/ReminderPicker';
 
 const MAX_BODY_LENGTH = 50000;
 const COUNTER_THRESHOLD = 0.9;
@@ -57,12 +60,13 @@ export const Compose = memo(function Compose({ isOpen, onClose, onSend, initialD
   });
 
   const { to, subject, body, cc, bcc } = initialData ?? {};
+  const restoreNonce = useFlowStore((state) => state.composeRestoreNonce);
 
   useEffect(() => {
     reset(toFormValues({ to, subject, body, cc, bcc }));
     setShowCc(!!cc);
     setShowBcc(!!bcc);
-  }, [to, subject, body, cc, bcc, reset]);
+  }, [to, subject, body, cc, bcc, reset, restoreNonce]);
 
   useEffect(() => {
     if (isOpen) bodyRef.current?.focus();
@@ -77,7 +81,6 @@ export const Compose = memo(function Compose({ isOpen, onClose, onSend, initialD
         cc: data.cc || undefined,
         bcc: data.bcc || undefined,
       });
-      showSendSuccess(data.to);
       reset(toFormValues());
       onClose();
     } catch (error) {
@@ -137,7 +140,9 @@ export const Compose = memo(function Compose({ isOpen, onClose, onSend, initialD
           ref={(el) => {
             register('body').ref(el);
             bodyRef.current = el;
+            setActiveComposer(el);
           }}
+          onKeyDown={expandSnippetOnKey}
           placeholder="Write your message"
           className="min-h-0 flex-1 resize-none rounded-none border-0 px-4 py-3"
         />
@@ -154,6 +159,7 @@ export const Compose = memo(function Compose({ isOpen, onClose, onSend, initialD
               {bodyLength.toLocaleString()} / {MAX_BODY_LENGTH.toLocaleString()}
             </span>
           )}
+          <ReminderPicker />
           <Button type="submit" disabled={isBusy} className="ml-auto" title="Ctrl+Enter">
             {isBusy ? <Loader2 className="animate-spin" /> : <Send />}
             Send

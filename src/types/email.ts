@@ -39,7 +39,7 @@ export interface FilterState {
 /**
  * View types in the app
  */
-export type ViewType = 'inbox' | 'sent' | 'compose' | 'detail' | 'drafts';
+export type ViewType = 'inbox' | 'sent' | 'compose' | 'detail' | 'drafts' | 'waiting' | 'snoozed';
 
 export interface UserProfile {
   emailAddress: string;

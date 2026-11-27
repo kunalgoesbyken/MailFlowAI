@@ -3,6 +3,7 @@ import { useAppStore } from '@/store';
 import { useEmails } from '@/hooks/useEmails';
 import type { Email } from '@/types/email';
 import { formatFullDate } from '@/lib/utils';
+import { useUndoSend } from '@/features/flow/useUndoSend';
 
 export function useEmailHandlers() {
   const emails = useAppStore((s) => s.emails);
@@ -11,7 +12,8 @@ export function useEmailHandlers() {
   const resetCompose = useAppStore((s) => s.resetCompose);
   const setSelectedEmailId = useAppStore((s) => s.setSelectedEmailId);
 
-  const { sendEmail, markAsRead } = useEmails();
+  const { markAsRead } = useEmails();
+  const { queueEmail } = useUndoSend();
 
   const handleSelectEmail = useCallback(async (email: Email) => {
     setSelectedEmailId(email.id);
@@ -71,14 +73,8 @@ export function useEmailHandlers() {
     cc?: string;
     bcc?: string;
   }) => {
-    await sendEmail({
-      to: [data.to],
-      subject: data.subject,
-      body: data.body,
-      cc: data.cc ? [data.cc] : undefined,
-      bcc: data.bcc ? [data.bcc] : undefined,
-    });
-  }, [sendEmail]);
+    queueEmail(data);
+  }, [queueEmail]);
 
   const handleCloseCompose = useCallback(() => {
     setCompose({ ...compose, isOpen: false });
