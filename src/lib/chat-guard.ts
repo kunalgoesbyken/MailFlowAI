@@ -71,8 +71,6 @@ export const createRateLimiter = ({ limit, windowMs }: RateLimiterOptions) => {
   };
 };
 
-const UNKNOWN_IP = 'unknown';
-
 const trustedProxyHops = (): number => {
   const hops = Number.parseInt(process.env.TRUSTED_PROXY_HOPS ?? '', 10);
   return Number.isInteger(hops) && hops > 0 ? hops : 0;
@@ -84,14 +82,14 @@ const forwardedEntries = (req: Request): string[] =>
     .map((entry) => entry.trim())
     .filter(Boolean);
 
-export const getClientIp = (req: Request): string => {
+export const getClientIp = (req: Request): string | null => {
   if (process.env.VERCEL) {
-    return req.headers.get('x-vercel-forwarded-for')?.split(',')[0]?.trim() || req.headers.get('x-real-ip') || UNKNOWN_IP;
+    return req.headers.get('x-vercel-forwarded-for')?.split(',')[0]?.trim() || req.headers.get('x-real-ip') || null;
   }
   const hops = trustedProxyHops();
-  if (!hops) return UNKNOWN_IP;
+  if (!hops) return null;
   const entries = forwardedEntries(req);
-  return entries[entries.length - hops] ?? UNKNOWN_IP;
+  return entries[entries.length - hops] ?? null;
 };
 
 type Verified = { subject: string; ttlMs: number };

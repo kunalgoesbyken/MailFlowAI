@@ -23,6 +23,7 @@ const checkUserLimit = createRateLimiter({ limit: CHAT_LIMITS.userRequestsPerMin
 const checkDemoLimit = createRateLimiter({ limit: DEMO_LIMITS.requestsPerWindow, windowMs: DEMO_LIMITS.windowMs });
 const checkGlobalDemoLimit = createRateLimiter({ limit: DEMO_LIMITS.globalRequestsPerWindow, windowMs: DEMO_LIMITS.windowMs });
 const GLOBAL_DEMO_KEY = 'global';
+const UNIDENTIFIED_DEMO_CLIENT = 'unidentified';
 
 const capOutputTokens: LanguageModelMiddleware = {
   specificationVersion: 'v3',
@@ -64,14 +65,15 @@ export const aiRoute =
   async (req: Request): Promise<Response> => {
     try {
       const ip = getClientIp(req);
-      checkIpLimit(ip);
+      if (ip) checkIpLimit(ip);
       const demo = isDemoRequest(req);
       const ownKey = readOwnGroqKey(req);
 
       let subject: string;
       if (demo) {
-        authorizeDemo(ip, ownKey);
-        subject = `demo:${ip}`;
+        const demoKey = ip ?? UNIDENTIFIED_DEMO_CLIENT;
+        authorizeDemo(demoKey, ownKey);
+        subject = `demo:${demoKey}`;
       } else {
         subject = await authenticateGoogle(req);
         checkUserLimit(subject);
