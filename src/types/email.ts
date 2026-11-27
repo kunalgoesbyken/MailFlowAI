@@ -23,6 +23,7 @@ export interface Email {
   bodyIsHtml?: boolean; // True if body contains HTML that should be rendered
   isUnread: boolean;
   labels: string[];
+  hasListUnsubscribe?: boolean;
   cc?: EmailAddress[];
   bcc?: EmailAddress[];
 }
@@ -49,7 +50,8 @@ export type ViewType =
   | 'drafts'
   | 'cleanup'
   | 'waiting'
-  | 'snoozed';
+  | 'snoozed'
+  | 'automations';
 
 export interface UserProfile {
   emailAddress: string;

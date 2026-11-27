@@ -102,6 +102,13 @@ export class GmailService {
   }
 
   /**
+   * Save a draft without sending it
+   */
+  createDraft(options: SendEmailOptions) {
+    return this.api.createDraft(options);
+  }
+
+  /**
    * Modify labels (mark as read/unread, etc.)
    */
   modifyMessage(id: string, addLabels?: string[], removeLabels?: string[]) {

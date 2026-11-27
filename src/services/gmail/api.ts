@@ -79,6 +79,28 @@ const parseMessageIds = (value?: string): string[] =>
 const addressList = (addresses: string[]): string =>
   addresses.map(stripControlChars).join(', ');
 
+const buildRawMessage = (options: SendEmailOptions): string => {
+  const emailLines = [
+    `To: ${addressList(options.to)}`,
+    `Subject: =?utf-8?B?${toBase64(options.subject)}?=`,
+    'Content-Type: text/plain; charset=utf-8',
+    'MIME-Version: 1.0',
+  ];
+
+  if (options.cc?.length) emailLines.push(`Cc: ${addressList(options.cc)}`);
+  if (options.bcc?.length) emailLines.push(`Bcc: ${addressList(options.bcc)}`);
+
+  const [inReplyTo] = parseMessageIds(options.inReplyTo);
+  if (inReplyTo) {
+    emailLines.push(`References: ${[...parseMessageIds(options.references), inReplyTo].join(' ')}`);
+    emailLines.push(`In-Reply-To: ${inReplyTo}`);
+  }
+
+  emailLines.push('');
+  emailLines.push(options.body);
+  return toBase64Url(emailLines.join('\r\n'));
+};
+
 export interface ApiMethods {
   getUserProfile(): Promise<{ emailAddress: string; messagesTotal: number }>;
   listMessages(
@@ -100,6 +122,7 @@ export interface ApiMethods {
     resultSizeEstimate: number;
   }>;
   sendEmail(options: SendEmailOptions): Promise<{ id: string; threadId: string }>;
+  createDraft(options: SendEmailOptions): Promise<{ id: string }>;
   modifyMessage(
     id: string,
     addLabels?: string[],
@@ -177,27 +200,8 @@ export function createApiMethods(getToken: () => string | null): ApiMethods {
 
     async sendEmail(options) {
       const token = ensureAuthenticated();
-      const emailLines = [
-        `To: ${addressList(options.to)}`,
-        `Subject: =?utf-8?B?${toBase64(options.subject)}?=`,
-        'Content-Type: text/plain; charset=utf-8',
-        'MIME-Version: 1.0',
-      ];
-
-      if (options.cc?.length) emailLines.push(`Cc: ${addressList(options.cc)}`);
-      if (options.bcc?.length) emailLines.push(`Bcc: ${addressList(options.bcc)}`);
-
-      const [inReplyTo] = parseMessageIds(options.inReplyTo);
-      if (inReplyTo) {
-        emailLines.push(`References: ${[...parseMessageIds(options.references), inReplyTo].join(' ')}`);
-        emailLines.push(`In-Reply-To: ${inReplyTo}`);
-      }
-
-      emailLines.push('');
-      emailLines.push(options.body);
-
       const res = await api(token).post('users/me/messages/send', {
-        json: { raw: toBase64Url(emailLines.join('\r\n')), threadId: options.threadId },
+        json: { raw: buildRawMessage(options), threadId: options.threadId },
       });
 
       if (!res.ok) {
@@ -205,6 +209,20 @@ export function createApiMethods(getToken: () => string | null): ApiMethods {
         throw new EmailError(`Failed to send email: ${error}`);
       }
       return res.json();
+    },
+
+    async createDraft(options) {
+      const token = ensureAuthenticated();
+      const res = await api(token).post('users/me/drafts', {
+        json: { message: { raw: buildRawMessage(options), threadId: options.threadId } },
+      });
+
+      if (!res.ok) {
+        const error = await res.text();
+        throw new EmailError(`Failed to create draft: ${error}`);
+      }
+      const data = (await res.json()) as { id: string };
+      return { id: data.id };
     },
 
     async modifyMessage(id, addLabels, removeLabels) {

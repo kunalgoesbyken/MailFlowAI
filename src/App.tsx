@@ -26,6 +26,8 @@ import { FlowRoot } from '@/features/flow/components/FlowRoot';
 import { FlowViewPanel, isFlowView } from '@/features/flow/components/FlowViewPanel';
 import { useFlowStore } from '@/features/flow/flow-store';
 import { requestSnooze } from '@/features/flow/selection';
+import { AutomationsView } from '@/features/rules/components/AutomationsView';
+import { RulesRoot } from '@/features/rules/components/RulesRoot';
 
 function AppContent() {
   const {
@@ -308,6 +310,8 @@ function AppContent() {
           <InlineErrorBoundary componentName={currentView === 'cleanup' ? 'Cleanup' : 'EmailDetail'}>
             {isFlowView(currentView) ? (
               <FlowViewPanel view={currentView} />
+            ) : currentView === 'automations' ? (
+              <AutomationsView />
             ) : currentView === 'cleanup' ? (
               <CleanupScreen />
             ) : selectedEmail ? (
@@ -360,6 +364,8 @@ function AppContent() {
         onMarkRead={markAsRead}
         onOpenAssistant={() => setIsCopilotOpen(true)}
       />
+
+      <RulesRoot />
 
       <SendConfirmDialog
         isOpen={showSendConfirm}
