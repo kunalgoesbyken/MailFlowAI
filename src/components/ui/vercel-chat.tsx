@@ -6,6 +6,7 @@ import { cn } from '@/lib/utils';
 import { useAIChat } from '@/hooks/useAIChat';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
+import { ChatError } from '@/features/assistant/ChatError';
 
 const SUGGESTIONS = [
   'Show my unread emails',
@@ -15,9 +16,16 @@ const SUGGESTIONS = [
 ];
 
 const getText = (msg: UIMessage): string =>
-  msg.parts.map((part) => (part.type === 'text' ? part.text : '')).join('').trim();
+  msg.parts
+    .flatMap((part) => (part.type === 'text' ? [part.text] : []))
+    .join('\n\n')
+    .trim();
 
-export const VercelChat = memo(function VercelChat() {
+type VercelChatProps = {
+  onOpenSettings?: () => void;
+};
+
+export const VercelChat = memo(function VercelChat({ onOpenSettings }: VercelChatProps) {
   const { messages, sendMessage, setMessages, stop, status, error } = useAIChat();
   const [input, setInput] = useState('');
   const endRef = useRef<HTMLDivElement>(null);
@@ -43,6 +51,8 @@ export const VercelChat = memo(function VercelChat() {
   };
 
   const visibleMessages = messages.filter((msg) => getText(msg));
+  const lastMessage = messages[messages.length - 1];
+  const isWorking = isBusy && (!lastMessage || lastMessage.role === 'user' || !getText(lastMessage));
 
   return (
     <div className="flex h-full flex-col">
@@ -72,13 +82,17 @@ export const VercelChat = memo(function VercelChat() {
                   : '[&_ol]:list-decimal [&_ol]:pl-5 [&_p]:mb-2 [&_ul]:list-disc [&_ul]:pl-5'
               )}
             >
-              {msg.role === 'user' ? getText(msg) : <ReactMarkdown>{getText(msg)}</ReactMarkdown>}
+              {msg.role === 'user' ? (
+                getText(msg)
+              ) : (
+                <ReactMarkdown disallowedElements={['img']}>{getText(msg)}</ReactMarkdown>
+              )}
             </div>
           </div>
         ))}
 
-        {status === 'submitted' && <p className="text-xs text-neutral-500">Thinking...</p>}
-        {error && <p className="text-xs text-error">{error.message}</p>}
+        {isWorking && <p className="text-xs text-neutral-500">Thinking...</p>}
+        {error && <ChatError error={error} onOpenSettings={onOpenSettings} />}
         <div ref={endRef} />
       </div>
 

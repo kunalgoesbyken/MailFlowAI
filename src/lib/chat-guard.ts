@@ -2,13 +2,13 @@ import { createHash } from 'node:crypto';
 import type { UIMessage } from 'ai';
 
 export const CHAT_LIMITS = {
-  maxBodyBytes: 64 * 1024,
+  maxBodyBytes: 192 * 1024,
   maxMessages: 40,
-  maxPartsPerMessage: 16,
+  maxPartsPerMessage: 48,
   maxTextChars: 4000,
   maxContextBytes: 16 * 1024,
   maxRecentEmails: 10,
-  maxSteps: 1,
+  maxSteps: 5,
   maxOutputTokens: 1024,
   userRequestsPerMinute: 20,
   ipRequestsPerMinute: 60,

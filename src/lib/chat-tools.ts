@@ -1,5 +1,6 @@
 import { tool, type InferUITools } from 'ai';
 import { z } from 'zod';
+import type { ReadTools } from '@/features/assistant/read-tools';
 
 const acknowledge = async () => ({ ok: true });
 
@@ -30,4 +31,4 @@ export const chatTools = {
   }),
 };
 
-export type ChatUITools = InferUITools<typeof chatTools>;
+export type ChatUITools = InferUITools<typeof chatTools & ReadTools>;

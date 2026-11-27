@@ -1,4 +1,5 @@
 import { getValidAccessToken } from '@/services/auth';
+import { GROQ_KEY_HEADER } from '@/lib/groq-key';
 
 const GROQ_KEY_STORAGE = 'mailflow_groq_key';
 
@@ -15,7 +16,7 @@ export const aiHeaders = async (): Promise<Record<string, string>> => {
     Authorization: `Bearer ${await getValidAccessToken()}`,
   };
   const key = getGroqKey();
-  if (key) headers['x-groq-key'] = key;
+  if (key) headers[GROQ_KEY_HEADER] = key;
   return headers;
 };
 

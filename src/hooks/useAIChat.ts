@@ -3,7 +3,8 @@ import { DefaultChatTransport, isToolUIPart, type UIDataTypes, type UIMessage } 
 import { useAppStore } from '@/store';
 import { useMemo } from 'react';
 import type { ChatUITools } from '@/lib/chat-tools';
-import { getValidAccessToken } from '@/services/auth';
+import { aiHeaders } from '@/lib/ai-client';
+import { chatFetch } from '@/features/assistant/chat-errors';
 
 type ChatUIMessage = UIMessage<unknown, UIDataTypes, ChatUITools>;
 
@@ -91,7 +92,8 @@ export function useAIChat() {
   const chat = useChat<ChatUIMessage>({
     transport: new DefaultChatTransport({
       api: '/api/chat',
-      headers: async () => ({ Authorization: `Bearer ${await getValidAccessToken()}` }),
+      headers: aiHeaders,
+      fetch: chatFetch,
     }),
     onFinish: ({ message }) => {
       message.parts.forEach(runToolCall);

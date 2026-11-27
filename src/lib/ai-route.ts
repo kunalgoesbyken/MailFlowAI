@@ -8,11 +8,9 @@ import {
   readJsonBody,
   toErrorResponse,
 } from '@/lib/chat-guard';
+import { GROQ_KEY_HEADER, isGroqKeyShape } from '@/lib/groq-key';
 
 export const AI_MODEL = 'openai/gpt-oss-120b';
-const GROQ_KEY_HEADER = 'x-groq-key';
-const GROQ_KEY_PREFIX = 'gsk_';
-const GROQ_KEY_MAX_LENGTH = 200;
 const BEARER_PREFIX = 'Bearer ';
 
 const checkIpLimit = createRateLimiter({ limit: CHAT_LIMITS.ipRequestsPerMinute, windowMs: 60_000 });
@@ -28,9 +26,7 @@ export type AiRequest = {
 const readGroqKey = (req: Request): string | undefined => {
   const key = req.headers.get(GROQ_KEY_HEADER);
   if (!key) return process.env.GROQ_API_KEY;
-  if (key.length > GROQ_KEY_MAX_LENGTH || !key.startsWith(GROQ_KEY_PREFIX)) {
-    throw new HttpError(400, 'Invalid Groq key');
-  }
+  if (!isGroqKeyShape(key)) throw new HttpError(400, 'Invalid Groq key');
   return key;
 };
 

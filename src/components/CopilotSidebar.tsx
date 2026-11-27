@@ -1,7 +1,8 @@
 import { useState, useCallback, useEffect } from 'react';
-import { X } from 'lucide-react';
+import { KeyRound, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { VercelChat } from '@/components/ui/vercel-chat';
+import { GroqKeyDialog } from '@/features/assistant/GroqKeyDialog';
 import { useAppStore } from '@/store';
 import { isAuthenticated as checkAuthStatus } from '@/services/auth';
 
@@ -19,6 +20,8 @@ export function CopilotSidebar({ isOpen, onClose, width, onWidthChange }: Copilo
   const storeAuthState = useAppStore((state) => state.isAuthenticated);
   const isAuthenticated = storeAuthState || checkAuthStatus();
   const [isResizing, setIsResizing] = useState(false);
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const openSettings = useCallback(() => setIsSettingsOpen(true), []);
 
   const startResize = useCallback((e: React.MouseEvent) => {
     e.preventDefault();
@@ -61,18 +64,25 @@ export function CopilotSidebar({ isOpen, onClose, width, onWidthChange }: Copilo
 
       <div className="flex shrink-0 items-center justify-between border-b border-neutral-200 px-4 py-2 dark:border-neutral-800">
         <h2 className="text-sm font-medium">Assistant</h2>
-        <Button variant="ghost" size="icon" onClick={onClose} aria-label="Close assistant">
-          <X />
-        </Button>
+        <div className="flex items-center">
+          <Button variant="ghost" size="icon" onClick={openSettings} aria-label="Assistant settings">
+            <KeyRound />
+          </Button>
+          <Button variant="ghost" size="icon" onClick={onClose} aria-label="Close assistant">
+            <X />
+          </Button>
+        </div>
       </div>
 
       <div className="min-h-0 flex-1">
         {isAuthenticated ? (
-          <VercelChat />
+          <VercelChat onOpenSettings={openSettings} />
         ) : (
           <p className="p-6 text-center text-sm text-neutral-500">Sign in with Google to use the assistant.</p>
         )}
       </div>
+
+      <GroqKeyDialog open={isSettingsOpen} onOpenChange={setIsSettingsOpen} />
     </aside>
   );
 }
