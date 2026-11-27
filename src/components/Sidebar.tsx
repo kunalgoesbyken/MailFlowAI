@@ -1,4 +1,4 @@
-import { Inbox, Send, LogOut, PenSquare } from 'lucide-react';
+import { Inbox, Send, LogOut, PenSquare, Eraser } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useGoogleAuth } from '@/hooks/useGoogleAuth';
 import { useAppStore } from '@/store';
@@ -16,6 +16,7 @@ interface SidebarProps {
 const navItems = [
   { id: 'inbox', label: 'Inbox', icon: Inbox },
   { id: 'sent', label: 'Sent', icon: Send },
+  { id: 'cleanup', label: 'Cleanup', icon: Eraser },
 ] as const;
 
 export function Sidebar({ currentView, onViewChange, onCompose, unreadCount, isAuthenticated }: SidebarProps) {
