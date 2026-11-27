@@ -4,7 +4,7 @@ import { useEffect, useState, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { exchangeCodeForToken } from '@/services/gmail/oauth';
 import { getOAuthConfig } from '@/services/auth';
-import { storeToken, setTimestamp } from '@/lib/token-storage';
+import { completeSignIn } from '@/features/accounts/vault';
 import { useAppStore } from '@/store';
 import { createAuthError, logError } from '@/lib/errors';
 import { APP_PATH } from '@/features/demo/is-demo';
@@ -102,14 +102,8 @@ function AuthCallbackContent() {
 
         const tokens = await exchangeCodeForToken(code, config.redirectUri);
 
-        storeToken('access', tokens.access_token);
+        await completeSignIn(tokens);
         setAccessToken(tokens.access_token);
-
-        if (tokens.refresh_token) {
-          storeToken('refresh', tokens.refresh_token);
-        }
-
-        setTimestamp(Date.now());
         setIsAuthenticated(true);
         setStatus('success');
 

@@ -10,6 +10,7 @@
 import { getAuthUrl, exchangeCodeForToken, refreshToken } from './oauth';
 import { createApiMethods, ApiMethods, SendEmailOptions } from './api';
 import { createFlowMethods, FlowMethods } from './flow';
+import { createLabelMethods, LabelMethods } from './labels';
 import { parseMessage } from './parsers';
 import { EmailError } from './types';
 
@@ -23,6 +24,7 @@ export class GmailService {
   private accessToken: string | null = null;
   private api: ApiMethods;
   private flow: FlowMethods;
+  private labelApi: LabelMethods;
 
   constructor(accessToken?: string) {
     if (accessToken) {
@@ -31,6 +33,7 @@ export class GmailService {
     // Create API methods with a callback to get the current access token
     this.api = createApiMethods(() => this.accessToken);
     this.flow = createFlowMethods(() => this.accessToken);
+    this.labelApi = createLabelMethods(() => this.accessToken);
   }
 
   /**
@@ -166,6 +169,22 @@ export class GmailService {
 
   getLabelCounts(labelId: string, signal?: AbortSignal) {
     return this.flow.getLabelCounts(labelId, signal);
+  }
+
+  createLabel(name: string) {
+    return this.labelApi.createLabel(name);
+  }
+
+  updateLabel(id: string, name: string) {
+    return this.labelApi.updateLabel(id, name);
+  }
+
+  deleteLabel(id: string) {
+    return this.labelApi.deleteLabel(id);
+  }
+
+  batchModifyMessages(ids: string[], addLabels: string[], removeLabels: string[]) {
+    return this.labelApi.batchModifyMessages(ids, addLabels, removeLabels);
   }
 
   // Parsing methods (delegated to parsers module)

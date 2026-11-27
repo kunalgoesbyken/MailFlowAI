@@ -32,6 +32,7 @@ import { InsightsView } from '@/features/insights/components/InsightsView';
 import { useInsightsCommands } from '@/features/insights/useInsightsCommands';
 import { AutomationsView } from '@/features/rules/components/AutomationsView';
 import { RulesRoot } from '@/features/rules/components/RulesRoot';
+import { SearchModeBar } from '@/features/search/components/SearchModeBar';
 
 function AppContent() {
   const {
@@ -312,6 +313,7 @@ function AppContent() {
         />
 
         <TriageBar />
+        <SearchModeBar />
 
         <div className="min-h-0 flex-1 bg-white dark:bg-neutral-950">
           <InlineErrorBoundary componentName={currentView === 'cleanup' ? 'Cleanup' : 'EmailDetail'}>
@@ -339,7 +341,7 @@ function AppContent() {
                 onArchive={archiveEmail}
                 onDelete={deleteEmail}
                 onToggleRead={handleToggleRead}
-                pagination={getCurrentPagination()}
+                pagination={search.isSearchMode ? undefined : getCurrentPagination()}
                 onLoadMore={handleLoadMore}
               />
             )}

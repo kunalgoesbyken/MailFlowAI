@@ -10,6 +10,8 @@ const setup = (labels: GmailLabel[], overrides: Partial<LabelMethods> = {}) => {
       labels.push(label);
       return label;
     }),
+    updateLabel: vi.fn(async (id: string, name: string) => ({ id, name })),
+    deleteLabel: vi.fn(async () => undefined),
     batchModifyMessages: vi.fn(async () => undefined),
     ...overrides,
   };

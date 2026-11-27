@@ -3,8 +3,8 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { z } from 'zod';
 import { useAppStore } from '@/store';
-import { demoScopedKey } from '@/features/demo/is-demo';
 import { styleProfileShape, type StyleProfile } from './schemas';
+import { accountScopedStorage, rehydrateOnAccountChange } from '@/features/accounts/scoped-storage';
 
 const STORAGE_KEY = 'mailflow-voice-profile';
 
@@ -16,6 +16,15 @@ const storedSchema = z.object({
 });
 
 type StoredVoice = z.infer<typeof storedSchema>;
+
+const legacyOwner = (raw: string): string | null => {
+  try {
+    const parsed = storedSchema.safeParse(JSON.parse(raw)?.state?.voice);
+    return parsed.success ? parsed.data.owner : null;
+  } catch {
+    return null;
+  }
+};
 
 type VoiceState = {
   voice: StoredVoice | null;
@@ -31,7 +40,8 @@ const useVoiceStore = create<VoiceState>()(
       clearVoice: () => set({ voice: null }),
     }),
     {
-      name: demoScopedKey(STORAGE_KEY),
+      name: STORAGE_KEY,
+      storage: accountScopedStorage(legacyOwner),
       skipHydration: true,
       partialize: (state) => ({ voice: state.voice }),
       merge: (persisted, current) => {
@@ -41,6 +51,8 @@ const useVoiceStore = create<VoiceState>()(
     }
   )
 );
+
+rehydrateOnAccountChange(() => useVoiceStore.persist.rehydrate());
 
 let hydrated = false;
 

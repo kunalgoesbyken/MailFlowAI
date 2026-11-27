@@ -4,9 +4,9 @@ import { useEmails } from '@/hooks/useEmails';
 import type { Email } from '@/types/email';
 import { QUOTE_DIVIDER, buildReplyCompose } from '@/features/voice/reply-compose';
 import { useUndoSend } from '@/features/flow/useUndoSend';
+import { findEmail } from '@/features/flow/selection';
 
 export function useEmailHandlers() {
-  const emails = useAppStore((s) => s.emails);
   const compose = useAppStore((s) => s.compose);
   const setCompose = useAppStore((s) => s.setCompose);
   const resetCompose = useAppStore((s) => s.resetCompose);
@@ -35,14 +35,14 @@ export function useEmailHandlers() {
   }, [setCompose]);
 
   const handleReply = useCallback((emailId: string) => {
-    const email = [...emails.inbox, ...emails.sent].find((e: Email) => e.id === emailId);
+    const email = findEmail(emailId);
     if (email) {
       setCompose(buildReplyCompose(email));
     }
-  }, [emails, setCompose]);
+  }, [setCompose]);
 
   const handleForward = useCallback((emailId: string) => {
-    const email = [...emails.inbox, ...emails.sent].find((e: Email) => e.id === emailId);
+    const email = findEmail(emailId);
     if (email) {
       setCompose({
         isOpen: true,
@@ -54,7 +54,7 @@ export function useEmailHandlers() {
         isAIComposed: false,
       });
     }
-  }, [emails, setCompose]);
+  }, [setCompose]);
 
   const handleSendEmail = useCallback(async (data: {
     to: string;

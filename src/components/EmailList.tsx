@@ -5,6 +5,8 @@ import type { Email, FolderPaginationState } from '@/types/email';
 import { Button } from '@/components/ui/button';
 import { CategoryMenu } from '@/features/triage/components/CategoryMenu';
 import { requestSnooze } from '@/features/flow/selection';
+import { RowCheckbox } from '@/features/bulk/components/RowCheckbox';
+import { BulkBar } from '@/features/bulk/components/BulkBar';
 
 interface EmailActions {
   onStar: (emailId: string) => void;
@@ -60,6 +62,8 @@ const EmailRow = memo(function EmailRow({
             : 'bg-neutral-50 hover:bg-neutral-100 dark:bg-neutral-900/40 dark:hover:bg-neutral-900'
       )}
     >
+      <RowCheckbox emailId={email.id} subject={email.subject} />
+
       <button
         onClick={stopAnd(() => onStar(email.id))}
         aria-label={isStarred ? 'Unstar' : 'Star'}
@@ -144,6 +148,7 @@ export const EmailList = memo(function EmailList({
 
   return (
     <div className="h-full overflow-y-auto">
+      <BulkBar emails={emails} />
       {emails.map((email) => (
         <EmailRow
           key={email.id}

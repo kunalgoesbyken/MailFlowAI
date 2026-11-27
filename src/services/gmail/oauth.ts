@@ -1,12 +1,15 @@
 import { OAUTH_SCOPE } from './types';
 
+const DEFAULT_PROMPT = 'consent';
+
 /**
  * Get the OAuth URL for authentication
  */
 export function getAuthUrl(
   clientId: string,
   redirectUri: string,
-  state?: string
+  state?: string,
+  prompt = DEFAULT_PROMPT
 ): string {
   const params = new URLSearchParams({
     client_id: clientId,
@@ -14,7 +17,7 @@ export function getAuthUrl(
     response_type: 'code',
     scope: OAUTH_SCOPE,
     access_type: 'offline',
-    prompt: 'consent',
+    prompt,
   });
 
   if (state) {
@@ -24,7 +27,7 @@ export function getAuthUrl(
   return `https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`;
 }
 
-type TokenResponse = {
+export type TokenResponse = {
   access_token: string;
   refresh_token?: string;
   expires_in: number;

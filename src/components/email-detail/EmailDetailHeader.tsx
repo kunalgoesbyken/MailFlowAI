@@ -4,6 +4,8 @@ import { Button } from '@/components/ui/button';
 import { ThreadParticipantsRow } from '@/components/ThreadParticipantsRow';
 import { cn } from '@/lib/utils';
 import { requestSnooze } from '@/features/flow/selection';
+import { LabelPicker } from '@/features/labels/components/LabelPicker';
+import { LabelChips } from '@/features/labels/components/LabelChips';
 
 interface EmailDetailHeaderProps {
   email: Email;
@@ -53,6 +55,7 @@ export function EmailDetailHeader({
           <Button variant="ghost" size="icon" title="Snooze (h)" aria-label="Snooze" onClick={() => requestSnooze(email.id)}>
             <Clock />
           </Button>
+          <LabelPicker emails={[email]} />
           <Button variant="ghost" size="icon" title="Mark unread (u)" aria-label="Mark unread" onClick={() => onMarkUnread(email.id)}>
             <Mail />
           </Button>
@@ -63,6 +66,7 @@ export function EmailDetailHeader({
       </div>
 
       <h1 className="text-lg font-semibold">{email.subject || '(no subject)'}</h1>
+      <LabelChips email={email} />
       {displayEmails.length > 1 && <ThreadParticipantsRow messages={displayEmails} />}
     </header>
   );
