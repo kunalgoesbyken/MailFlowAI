@@ -3,7 +3,7 @@ import { Loader2, WandSparkles } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { useLabelsStore } from '@/features/labels/store';
 import { SEARCH_INPUT_ID } from '@/features/mail/filter/SearchInput';
-import { SEARCH_LIMITS } from '../filters';
+import { SEARCH_LIMITS } from '@/services/mail/search/filters';
 import { translateSearch } from '../run';
 import { useSearchStore } from '../store';
 

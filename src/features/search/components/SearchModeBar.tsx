@@ -4,7 +4,7 @@ import { useAppStore } from '@/store';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { registerCommands } from '@/features/flow/commands';
-import { SEARCH_LIMITS } from '../filters';
+import { SEARCH_LIMITS } from '@/services/mail/search/filters';
 import { cancelTranslation, loadMoreResults, openAiSearch, runQuery, scopeTitle } from '../run';
 import { useSearchStore, type SearchDraft } from '../store';
 

@@ -16,11 +16,7 @@ const FOLDERS = ['any', 'inbox', 'sent', 'trash', 'spam', 'anywhere'] as const;
 const CATEGORIES = ['any', 'primary', 'social', 'promotions', 'updates', 'forums'] as const;
 const STATUSES = ['unread', 'read', 'starred', 'important'] as const;
 
-const ANY = 'any';
 const QUOTE = '"';
-const LABEL_SEPARATORS = new Set([' ', '/']);
-const LABEL_JOINER = '-';
-const LABEL_STRIPPED = new Set(['"', '(', ')', '{', '}']);
 
 const terms = (description: string) => z.array(z.string()).describe(description);
 
@@ -42,6 +38,10 @@ export const searchFiltersShape = z.object({
 });
 
 export type SearchFilters = z.infer<typeof searchFiltersShape>;
+
+export type SearchField = keyof SearchFilters;
+
+export const SEARCH_FIELDS = Object.keys(searchFiltersShape.shape) as SearchField[];
 
 export type SearchTranslation = { query: string; filters: SearchFilters };
 
@@ -115,46 +115,4 @@ export const normalizeFilters = (raw: SearchFilters, knownLabels: readonly strin
     category: raw.category,
     largerThanMb: Math.min(Math.max(size, 0), SEARCH_LIMITS.maxSizeMb),
   };
-};
-
-const quote = (value: string): string => `${QUOTE}${value}${QUOTE}`;
-
-const hyphenatedLabel = (name: string): string =>
-  Array.from(foldText(name))
-    .filter((char) => !LABEL_STRIPPED.has(char))
-    .map((char) => (LABEL_SEPARATORS.has(char) ? LABEL_JOINER : char))
-    .join('');
-
-const labelOperand = (name: string): string => (name.includes(QUOTE) ? hyphenatedLabel(name) : quote(name));
-
-const toGmailDate = (value: string): string => value.split('-').join('/');
-
-export const toGmailQuery = (filters: SearchFilters): string => {
-  const parts: string[] = [];
-  const add = (operator: string, values: string[]) => values.forEach((value) => parts.push(`${operator}${quote(value)}`));
-
-  add('from:', filters.from);
-  add('to:', filters.to);
-  add('subject:', filters.subject);
-  filters.labels.map(labelOperand).filter(Boolean).forEach((operand) => parts.push(`label:${operand}`));
-  add('', filters.words);
-  add('-', filters.excludeWords);
-  if (filters.hasAttachment || filters.fileType) parts.push('has:attachment');
-  if (filters.fileType) parts.push(`filename:${filters.fileType}`);
-  if (filters.after) parts.push(`after:${toGmailDate(filters.after)}`);
-  if (filters.before) parts.push(`before:${toGmailDate(filters.before)}`);
-  filters.status.forEach((status) => parts.push(`is:${status}`));
-  if (filters.folder !== ANY) parts.push(`in:${filters.folder}`);
-  if (filters.category !== ANY) parts.push(`category:${filters.category}`);
-  if (filters.largerThanMb > 0) parts.push(`larger:${filters.largerThanMb}M`);
-
-  const kept: string[] = [];
-  let length = 0;
-  for (const part of parts) {
-    const next = length + (kept.length ? 1 : 0) + part.length;
-    if (next > SEARCH_LIMITS.maxQueryChars) break;
-    kept.push(part);
-    length = next;
-  }
-  return kept.join(' ');
 };

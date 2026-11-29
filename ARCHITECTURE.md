@@ -63,6 +63,7 @@ src/
   components/             Shared primitives only (ui/, error boundary, loading and error screens, theme)
   store/                  Main Zustand store and folder paging
   services/gmail/         Gmail client layer, the only code that calls Gmail from the browser
+  services/mail/          Provider ports (reader, writer, labels), capabilities, canonical system labels, neutral search filters and the Gmail adapter
   services/auth.ts        Token lifecycle
   lib/                    AI route wrapper, rate limits, Google token check, AI client, prompt helpers,
                           IndexedDB helper, per-account cleanup registry, utilities
@@ -97,7 +98,7 @@ New features go in `src/features/<name>/` and plug into shared files with small 
 
 ## Gmail access
 
-Every Gmail call from the browser goes through `src/services/gmail/`. `client.ts` builds the `ky` client, and in demo mode swaps in an in-memory fake that is loaded with a dynamic import, so no request leaves the page and real users never download the sample mailbox. Feature code uses the service layer (`getMailService()` in `features/flow/mail-service.ts`, `cleanupService`, the triage `LabelService`) and never calls `googleapis.com` itself. The one exception is the server-side assistant read tools in `features/assistant/gmail-read.ts`, which call Gmail with the user's token.
+Every Gmail call from the browser goes through `src/services/gmail/`. `client.ts` builds the `ky` client, and in demo mode swaps in an in-memory fake that is loaded with a dynamic import, so no request leaves the page and real users never download the sample mailbox. Feature code uses the service layer (`getMailService()` in `features/flow/mail-service.ts`, `cleanupService`, the triage `LabelService`) and never calls `googleapis.com` itself. New code reaches mail through `getMailProvider()`, which returns the active account's `MailProvider` from `src/services/mail/registry.ts`; the Gmail adapter in `src/services/mail/gmail/` delegates to the client layer above. The one exception is the server-side assistant read tools in `features/assistant/gmail-read.ts`, which call Gmail with the user's token.
 
 `api.ts` and `mime.ts` build outgoing messages by hand. Header values are stripped of control characters, the subject is MIME encoded, attachment file names use RFC 2231 encoding, attachments are capped at 18 MB in total, and `In-Reply-To` and `References` only accept well-formed message ids, so a recipient, subject or file name cannot inject headers.
 

@@ -2,13 +2,13 @@ import { z } from 'zod';
 import { aiRoute } from '@/lib/ai-route';
 import { parseBody, runObject } from '@/lib/ai-model';
 import { UNTRUSTED_DATA_RULE, toPromptBlock } from '@/lib/prompt';
+import { compileGmail } from '@/services/mail/gmail/search';
 import {
   SEARCH_LIMITS,
   normalizeFilters,
   searchFiltersShape,
-  toGmailQuery,
   type SearchTranslation,
-} from '@/features/search/filters';
+} from '@/services/mail/search/filters';
 
 const requestSchema = z.object({
   text: z.string().trim().min(1).max(SEARCH_LIMITS.maxTextChars),
@@ -34,6 +34,6 @@ export const POST = aiRoute(async ({ body, model }) => {
   });
 
   const filters = normalizeFilters(raw, labels);
-  const response: SearchTranslation = { query: toGmailQuery(filters), filters };
+  const response: SearchTranslation = { query: compileGmail(filters).query, filters };
   return Response.json(response);
 });

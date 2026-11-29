@@ -1,16 +1,15 @@
 import { createHash } from 'node:crypto';
-import { HttpError } from './http-error';
+import { HttpError } from '@/lib/http-error';
+import { readBearerToken } from './bearer';
+import type { IdentityVerifier, VerifiedIdentity } from './types';
 
 const TOKEN_INFO_URL = 'https://oauth2.googleapis.com/tokeninfo';
 const GMAIL_PROFILE_URL = 'https://gmail.googleapis.com/gmail/v1/users/me/profile';
 const GOOGLE_TIMEOUT_MS = 5000;
-const MAX_TOKEN_CHARS = 2048;
 const TOKEN_CACHE_TTL_MS = 5 * 60 * 1000;
 const MAX_TOKEN_CACHE = 1000;
 
 type Verified = { subject: string; ttlMs: number };
-
-type GoogleIdentity = { subject: string; accessToken: string };
 
 const tokenCache = new Map<string, { subject: string; expiresAt: number }>();
 
@@ -56,14 +55,6 @@ const verifyWithGoogle = async (token: string, clientId: string): Promise<Verifi
   }
 };
 
-const readBearerToken = (req: Request): string => {
-  const [scheme, token, ...extra] = (req.headers.get('authorization') ?? '').split(' ');
-  if (scheme?.toLowerCase() !== 'bearer' || !token || extra.length > 0 || token.length > MAX_TOKEN_CHARS) {
-    throw new HttpError(401, 'Missing bearer token', { 'WWW-Authenticate': 'Bearer' });
-  }
-  return token;
-};
-
 const cacheSubject = (key: string, subject: string, expiresAt: number): void => {
   tokenCache.delete(key);
   tokenCache.set(key, { subject, expiresAt });
@@ -73,7 +64,7 @@ const cacheSubject = (key: string, subject: string, expiresAt: number): void => 
   }
 };
 
-export const authenticateGoogle = async (req: Request): Promise<GoogleIdentity> => {
+export const verifyGoogleIdentity: IdentityVerifier = async (req): Promise<VerifiedIdentity> => {
   const clientId = process.env.NEXT_PUBLIC_GMAIL_CLIENT_ID;
   if (!clientId) throw new HttpError(500, 'Authentication is not configured');
 

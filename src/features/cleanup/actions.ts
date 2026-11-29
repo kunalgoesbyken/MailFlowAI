@@ -27,9 +27,3 @@ export const applyChangeLocally = (
     const added = change.add.filter((id) => !kept.includes(id));
     return { ...message, labelIds: [...kept, ...added] };
   });
-
-export const chunk = <T>(items: T[], size: number): T[][] => {
-  const chunks: T[][] = [];
-  for (let start = 0; start < items.length; start += size) chunks.push(items.slice(start, start + size));
-  return chunks;
-};
