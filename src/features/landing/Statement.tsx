@@ -11,10 +11,12 @@ export function Statement() {
       </div>
       <div className="band band--dark statement__wall">
         <div className="container statement__body">
-          <p className="statement__lead">{statement.body}</p>
-          <a className="textlink" href={statement.link.href}>
-            {statement.link.label}
-          </a>
+          <div className="stack statement__text">
+            <p className="statement__lead">{statement.body}</p>
+            <a className="textlink" href={statement.link.href}>
+              {statement.link.label}
+            </a>
+          </div>
           <dl className="facts">
             {statement.facts.map((fact, index) => (
               <Reveal className="facts__item" order={index} key={fact.term}>
