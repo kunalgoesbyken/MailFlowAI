@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { parseRuleText } from '../api';
+import { clearRuleSeed, peekRuleSeed } from '../composer-seed';
 import type { StoredRule } from '../db';
 import { reservedLabelProblem } from '../labels';
 import { RULE_LIMITS, type Rule } from '../schema';
@@ -26,11 +27,15 @@ type RuleComposerProps = {
 export function RuleComposer({ editing, onDone }: RuleComposerProps) {
   const addRule = useRulesStore((state) => state.addRule);
   const updateRule = useRulesStore((state) => state.updateRule);
-  const [text, setText] = useState(editing?.text ?? '');
+  const [text, setText] = useState(editing?.text ?? peekRuleSeed());
   const [pending, setPending] = useState<Pending | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const inputId = editing ? `rule-text-${editing.id}` : 'rule-text';
+
+  useEffect(() => {
+    if (!editing) clearRuleSeed();
+  }, [editing]);
 
   const read = async (): Promise<void> => {
     const trimmed = text.trim();

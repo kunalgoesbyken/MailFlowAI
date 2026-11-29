@@ -1,4 +1,4 @@
-import { ExternalLink, Loader2, Sparkles } from 'lucide-react';
+import { Loader2, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ACTION_LABELS, runSuggestion } from '../actions';
 import { DAY_MS, formatStamp } from '../format';
@@ -60,12 +60,6 @@ export function DigestCard({ snapshot, disabled }: { snapshot: InsightsSnapshot;
                   </span>
                   <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => runSuggestion(suggestion)}>
                     {ACTION_LABELS[suggestion.kind]}
-                    {suggestion.kind === 'rule' && (
-                      <>
-                        <ExternalLink aria-hidden />
-                        <span className="sr-only">(opens in a new tab)</span>
-                      </>
-                    )}
                   </Button>
                 </li>
               ))}

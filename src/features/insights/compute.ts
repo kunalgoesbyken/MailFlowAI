@@ -1,4 +1,5 @@
 import dayjs from 'dayjs';
+import { senderKey } from '@/features/cleanup/sender-key';
 import { DAY_MS, HOURS_PER_DAY } from './format';
 import { DIGEST_DAYS, TOP_SENDERS, UNKNOWN_SENDER, VOLUME_DAYS } from './limits';
 import type { InsightsSnapshot, MessageRecord } from './types';
@@ -95,9 +96,10 @@ const groupSenders = (received: MessageRecord[]): SenderRow[] => {
   const groups = new Map<string, { row: SenderRow; read: number; latestMs: number }>();
   for (const record of received) {
     if (record.senderEmail === UNKNOWN_SENDER) continue;
-    const group = groups.get(record.senderEmail);
+    const key = senderKey(record.senderEmail);
+    const group = groups.get(key);
     if (!group) {
-      groups.set(record.senderEmail, {
+      groups.set(key, {
         row: { email: record.senderEmail, name: record.senderName, count: 1, readPercent: 0, newsletter: record.newsletter },
         read: record.unread ? 0 : 1,
         latestMs: record.dateMs,
@@ -109,6 +111,7 @@ const groupSenders = (received: MessageRecord[]): SenderRow[] => {
     if (!record.unread) group.read += 1;
     if (record.dateMs >= group.latestMs) {
       group.latestMs = record.dateMs;
+      group.row.email = record.senderEmail;
       group.row.name = record.senderName;
     }
   }

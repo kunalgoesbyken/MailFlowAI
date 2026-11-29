@@ -33,7 +33,10 @@ const digestSenders = (insights: Insights): SenderRow[] => {
   return merged;
 };
 
-export const buildDigestRequest = (insights: Insights): { request: DigestRequest; senders: Map<string, SenderRow> } => {
+export const buildDigestRequest = (
+  insights: Insights,
+  locale: string
+): { request: DigestRequest; senders: Map<string, SenderRow> } => {
   const rows = digestSenders(insights);
   const senders = new Map<string, SenderRow>();
   const payload: DigestSender[] = rows.map((row, index) => {
@@ -52,6 +55,7 @@ export const buildDigestRequest = (insights: Insights): { request: DigestRequest
   return {
     senders,
     request: {
+      locale,
       days: week.coveredDays,
       received: week.received,
       sent: week.sent,
@@ -75,7 +79,7 @@ const suggestionKey = (suggestion: Suggestion): string => `${suggestion.kind}:${
 
 const titleFor = (kind: SuggestionKind, name: string | null): string => {
   if (kind === 'unsubscribe') return `Unsubscribe from ${name}`;
-  if (kind === 'rule') return `Create a filter for ${name}`;
+  if (kind === 'rule') return `Create a rule for ${name}`;
   return name ? `Snooze unread mail from ${name}` : 'Snooze what can wait in your unread mail';
 };
 
@@ -101,7 +105,7 @@ export const fallbackSuggestions = (insights: Insights): Suggestion[] => {
       suggestionFor(
         'rule',
         busiest,
-        `They sent ${formatCount(busiest.count)} emails in the scan. A Gmail filter can label or archive them as they arrive.`
+        `They sent ${formatCount(busiest.count)} emails in the scan. A rule can label or archive them as they arrive while MailFlow is open.`
       )
     );
   }
@@ -139,7 +143,7 @@ export const mergeSuggestions = (ai: Suggestion[], fallback: Suggestion[]): Sugg
 };
 
 export const requestDigest = async (insights: Insights, signal: AbortSignal): Promise<WeeklyDigest> => {
-  const { request, senders } = buildDigestRequest(insights);
+  const { request, senders } = buildDigestRequest(insights, navigator.language);
   const response = await aiPost<DigestResponse>('/api/ai/insights', request, signal);
   const ai = response.suggestions.flatMap((output) => toSuggestion(output, senders) ?? []);
   return {

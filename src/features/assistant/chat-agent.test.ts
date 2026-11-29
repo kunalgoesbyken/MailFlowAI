@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildChatContext } from '@/lib/chat-guard';
-import { NO_INVENTED_FACTS_RULE, UNTRUSTED_DATA_RULE } from '@/lib/prompt';
+import { NO_INVENTED_FACTS_RULE, UNTRUSTED_DATA_RULE, UNTRUSTED_RESULT_NOTICE } from '@/lib/prompt';
 import { CHAT_SYSTEM_PROMPT, buildChatSystem, createChatAgent, createChatTools, createDemoReader } from './chat-agent';
 import { chatTools } from './chat-tools';
 
@@ -46,6 +46,11 @@ describe('createChatTools', () => {
     expect(await tools.replyToEmail.execute({ emailId: 'known' })).toStrictEqual({ ok: true });
     expect(await tools.openEmail.execute({ emailId: 'other' })).toStrictEqual({ ok: false, error: 'Unknown email id' });
     expect(await tools.replyToEmail.execute({ emailId: 'other' })).toStrictEqual({ ok: false, error: 'Unknown email id' });
+  });
+
+  it('marks every mailbox read result with the shared untrusted content notice', async () => {
+    const result = await tools.searchEmails.execute?.({ query: 'in:inbox', max: 1 }, { toolCallId: 'search', messages: [] });
+    expect(result).toMatchObject({ ok: true, notice: UNTRUSTED_RESULT_NOTICE });
   });
 });
 

@@ -54,6 +54,7 @@ export type ScanProgress = { phase: ScanPhase; done: number; total: number; fail
 export type DigestSender = { id: string; name: string; count: number; readPercent: number; newsletter: boolean };
 
 export type DigestRequest = {
+  locale: string;
   days: number;
   received: number;
   sent: number;

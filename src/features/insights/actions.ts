@@ -1,15 +1,13 @@
 import { toast } from 'sonner';
 import { useAppStore } from '@/store';
-import { getAccount } from '@/features/flow/account';
 import { DEFAULT_FILTERS } from '@/features/cleanup/senders';
 import { useCleanupStore } from '@/features/cleanup/store';
+import { seedRuleText } from '@/features/rules/composer-seed';
 import type { Suggestion, SuggestionKind } from './types';
-
-const GMAIL_WEB_URL = 'https://mail.google.com/mail/';
 
 export const ACTION_LABELS: Record<SuggestionKind, string> = {
   unsubscribe: 'Review in Cleanup',
-  rule: 'Create filter in Gmail',
+  rule: 'Set up in Automations',
   snooze: 'Show unread in inbox',
 };
 
@@ -20,12 +18,13 @@ export const openSenderInCleanup = (email: string): void => {
   if (cleanup.phase === 'idle') toast.info('Scan your inbox in Cleanup to see the unsubscribe options for this sender.');
 };
 
-export const gmailFilterUrl = (email: string): string => {
-  const url = new URL(GMAIL_WEB_URL);
-  const account = getAccount();
-  if (account) url.searchParams.set('authuser', account);
-  url.hash = `create-filter/from=${encodeURIComponent(email)}`;
-  return url.toString();
+const ruleTextFor = (email: string, name: string | null): string =>
+  `Label emails from ${email} as ${name ?? email}`;
+
+const openRuleComposer = (email: string, name: string | null): void => {
+  seedRuleText(ruleTextFor(email, name));
+  useAppStore.getState().setCurrentView('automations');
+  toast.info('Check the rule text, then press Create rule to preview it before saving.');
 };
 
 const showUnread = (email: string | null): void => {
@@ -42,5 +41,5 @@ export const runSuggestion = (suggestion: Suggestion): void => {
   }
   if (!suggestion.senderEmail) return;
   if (suggestion.kind === 'unsubscribe') openSenderInCleanup(suggestion.senderEmail);
-  else window.open(gmailFilterUrl(suggestion.senderEmail), '_blank', 'noopener,noreferrer');
+  else openRuleComposer(suggestion.senderEmail, suggestion.senderName);
 };
