@@ -1,17 +1,13 @@
-import { LabelsCard } from './LabelsCard';
+import { Demo } from './Demo';
+import { LabelList } from './LabelList';
 import { Reveal } from './Reveal';
-import { Window } from './Window';
 import { features, type Feature } from './content';
 
 const timelineName = (index: number): string => `--feature-${index}`;
 
 function Visual({ feature }: { feature: Feature }) {
-  const { visual, tone } = feature;
-  return (
-    <div className={`visual visual--${tone}`}>
-      {visual.kind === 'labels' ? <LabelsCard caption={visual.caption} /> : <Window name={visual.shot} />}
-    </div>
-  );
+  const { visual } = feature;
+  return visual.kind === 'labels' ? <LabelList caption={features.labelsCaption} /> : <Demo id={visual.demo} />;
 }
 
 export function Features() {

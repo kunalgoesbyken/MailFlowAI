@@ -5,7 +5,7 @@ A free, open-source Gmail client with an AI assistant. It has no database: your 
 - Live: https://ai-mail-app-pearl.vercel.app/
 - Demo with a sample mailbox, no sign-in: https://ai-mail-app-pearl.vercel.app/app?demo=1
 
-![The MailFlowAI inbox with the demo mailbox](public/landing/inbox.webp)
+![The MailFlowAI inbox with the demo mailbox](public/landing/inbox-light.webp)
 
 ## Status, read this first
 

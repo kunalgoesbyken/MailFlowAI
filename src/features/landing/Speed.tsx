@@ -1,19 +1,19 @@
+import { Demo } from './Demo';
 import { ShortcutKeys } from './ShortcutKeys';
-import { Window } from './Window';
 import { speed } from './content';
 
 export function Speed() {
   return (
-    <section className="band band--color band--overlap speed" aria-labelledby="speed-title">
+    <section className="band band--paper speed" aria-labelledby="speed-title">
       <div className="container speed__grid">
-        <div className="stack">
-          <h2 id="speed-title">{speed.title}</h2>
-          <p className="body-text">{speed.body}</p>
+        <div className="speed__text">
+          <div className="stack">
+            <h2 id="speed-title">{speed.title}</h2>
+            <p className="body-text">{speed.body}</p>
+          </div>
           <ShortcutKeys />
         </div>
-        <div className="speed__shot">
-          <Window name="palette" />
-        </div>
+        <Demo id="palette" className="speed__demo" />
       </div>
     </section>
   );
