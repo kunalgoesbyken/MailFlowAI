@@ -5,6 +5,8 @@ import { DEFAULT_MIME_TYPE, MAX_SEND_ATTACHMENT_BYTES, cleanFilename } from '@/s
 import { formatBytes } from './limits';
 import type { ComposeAttachment } from './types';
 
+export { MAX_SEND_ATTACHMENT_BYTES };
+
 type ComposeAttachmentsState = {
   items: ComposeAttachment[];
   remove: (id: string) => void;

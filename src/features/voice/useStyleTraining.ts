@@ -1,7 +1,5 @@
 import { aiPost } from '@/lib/ai-client';
-import { getValidAccessToken } from '@/services/auth';
-import { createGmailService } from '@/services/gmail';
-import { fetchRecentSent } from '@/services/gmail/sent';
+import { getMailService } from '@/features/flow/mail-service';
 import { VoiceError } from './errors';
 import { VOICE_LIMITS } from './limits';
 import type { StyleProfile } from './schemas';
@@ -14,8 +12,9 @@ export const useStyleTraining = () => {
   const { save } = voice;
 
   const task = useAiTask(async (signal: AbortSignal) => {
-    const gmail = createGmailService(await getValidAccessToken());
-    const samples = toStyleSamples(await fetchRecentSent(gmail, VOICE_LIMITS.sentFetchCount));
+    const gmail = await getMailService();
+    const { emails } = await gmail.listEmails(['SENT'], VOICE_LIMITS.sentFetchCount);
+    const samples = toStyleSamples(emails);
     if (!samples.length) throw new VoiceError('Not enough sent mail to learn your style yet.');
 
     const { profile } = await aiPost<{ profile: StyleProfile }>('/api/ai/style', { samples }, signal);

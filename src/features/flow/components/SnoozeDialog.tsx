@@ -1,5 +1,4 @@
 import { useMemo, useState } from 'react';
-import dayjs from 'dayjs';
 import { toast } from 'sonner';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
@@ -10,14 +9,17 @@ import type { Email } from '@/types/email';
 import { useFlowStore } from '../flow-store';
 import { findEmail } from '../selection';
 import { snoozeEmail, unsnoozeNow } from '../snooze';
-import { formatWhen, getSnoozePresets } from '../snooze-times';
+import { getSnoozePresets } from '../snooze-times';
+import { formatWhen } from '../time-format';
 
 const DEFAULT_TIME = '08:00';
 
 const combine = (day: Date, time: string): Date | null => {
   const [hours, minutes] = time.split(':').map(Number);
   if (!Number.isFinite(hours) || !Number.isFinite(minutes)) return null;
-  return dayjs(day).hour(hours).minute(minutes).second(0).millisecond(0).toDate();
+  const at = new Date(day);
+  at.setHours(hours, minutes, 0, 0);
+  return at;
 };
 
 function SnoozeBody({ email }: { email: Email }) {
@@ -100,7 +102,7 @@ function SnoozeBody({ email }: { email: Email }) {
       )}
 
       {error && (
-        <p role="alert" className="text-xs text-error">
+        <p role="alert" className="text-xs text-error-ink">
           {error}
         </p>
       )}
@@ -114,19 +116,18 @@ function SnoozeBody({ email }: { email: Email }) {
 }
 
 export function SnoozeDialog() {
-  const isOpen = useFlowStore((state) => state.overlay === 'snooze');
-  const emailId = useFlowStore((state) => state.snoozeEmailId);
+  const emailId = useFlowStore((state) => (state.overlay?.kind === 'snooze' ? state.overlay.emailId : null));
   const closeOverlay = useFlowStore((state) => state.closeOverlay);
   const email = emailId ? findEmail(emailId) : null;
 
   return (
-    <Dialog open={isOpen} onOpenChange={(open) => !open && closeOverlay()}>
+    <Dialog open={emailId !== null} onOpenChange={(open) => !open && closeOverlay()}>
       <DialogContent className="max-h-[90vh] max-w-md overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Snooze</DialogTitle>
           <DialogDescription className="truncate">{email?.subject || 'Choose when this email should come back.'}</DialogDescription>
         </DialogHeader>
-        {isOpen && email && <SnoozeBody key={email.id} email={email} />}
+        {email && <SnoozeBody key={email.id} email={email} />}
       </DialogContent>
     </Dialog>
   );

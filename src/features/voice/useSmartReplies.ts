@@ -5,7 +5,7 @@ import type { Email } from '@/types/email';
 import { VOICE_LIMITS } from './limits';
 import { buildReplyCompose } from './reply-compose';
 import { useVoiceProfile } from './store';
-import { isFromUser, pickReply, toThreadPayload } from './thread';
+import { expectsReply, pickReply, toThreadPayload } from './thread';
 import { useAiTask } from './useAiTask';
 
 const cache = new Map<string, string[]>();
@@ -21,7 +21,7 @@ const remember = (key: string, replies: string[]): void => {
 
 export const useSmartReplies = (thread: Email[] | null) => {
   const user = useAppStore((state) => state.user);
-  const setCompose = useAppStore((state) => state.setCompose);
+  const openCompose = useAppStore((state) => state.openCompose);
   const { profile } = useVoiceProfile();
   const [replies, setReplies] = useState<string[]>([]);
 
@@ -45,7 +45,7 @@ export const useSmartReplies = (thread: Email[] | null) => {
 
   const last = thread?.[thread.length - 1];
   const lastId = last?.id;
-  const needsReply = !!last && !isFromUser(last, user?.emailAddress);
+  const needsReply = !!last && expectsReply(last, user?.emailAddress);
 
   useEffect(() => {
     setReplies([]);
@@ -73,7 +73,7 @@ export const useSmartReplies = (thread: Email[] | null) => {
   const pick = (text: string): void => {
     if (!thread?.length) return;
     const { email, to } = pickReply(thread, user?.emailAddress);
-    setCompose(buildReplyCompose(email, { to, draft: text, isAIComposed: true }));
+    openCompose(buildReplyCompose(email, { to, draft: text, isAIComposed: true }));
   };
 
   return { replies, pick, isLoading: task.isLoading, error: task.error };

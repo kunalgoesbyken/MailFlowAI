@@ -1,10 +1,9 @@
 import { aiRoute } from '@/lib/ai-route';
+import { parseBody, runObject } from '@/lib/ai-model';
 import { HttpError } from '@/lib/chat-guard';
 import { improveOutputSchema, improveRequestSchema } from '@/features/voice/schemas';
 import { stripUnsafe } from '@/features/voice/text';
-import { parseBody } from '@/features/voice/server/parse';
 import { buildImprovePrompt } from '@/features/voice/server/prompts';
-import { runObject } from '@/features/voice/server/run-model';
 
 export const POST = aiRoute(async ({ body, model }) => {
   const request = parseBody(improveRequestSchema, body);

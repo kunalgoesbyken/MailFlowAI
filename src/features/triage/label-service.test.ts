@@ -1,17 +1,14 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { GmailLabel, LabelMethods } from '@/services/gmail/labels';
-import { createLabelService, type LabelIndex } from './label-service';
+import { createLabelService, type LabelIndex, type LabelSource, type LabelRef } from './label-service';
 
-const setup = (labels: GmailLabel[], overrides: Partial<LabelMethods> = {}) => {
-  const methods: LabelMethods = {
+const setup = (labels: LabelRef[], overrides: Partial<LabelSource> = {}) => {
+  const methods: LabelSource = {
     listLabels: vi.fn(async () => labels),
     createLabel: vi.fn(async (name: string) => {
       const label = { id: `new-${name}`, name };
       labels.push(label);
       return label;
     }),
-    updateLabel: vi.fn(async (id: string, name: string) => ({ id, name })),
-    deleteLabel: vi.fn(async () => undefined),
     batchModifyMessages: vi.fn(async () => undefined),
     ...overrides,
   };
@@ -58,7 +55,7 @@ describe('createLabelService', () => {
   });
 
   it('recovers when another tab created the label first', async () => {
-    const labels: GmailLabel[] = [];
+    const labels: LabelRef[] = [];
     const { service } = setup(labels, {
       createLabel: vi.fn(async () => {
         labels.push({ id: 'raced', name: 'MailFlow/Promo' });

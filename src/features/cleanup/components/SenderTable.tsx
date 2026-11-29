@@ -16,8 +16,8 @@ type SenderTableProps = {
   busy: boolean;
   onFiltersChange: (filters: SenderFilters) => void;
   onSortChange: (sort: SenderSort) => void;
-  onToggle: (email: string) => void;
-  onSelectAll: (emails: string[]) => void;
+  onToggle: (key: string) => void;
+  onSelectAll: (keys: string[]) => void;
   onAction: (kind: BulkActionKind) => void;
   onUnsubscribeSelected: () => void;
   onUnsubscribe: (sender: SenderStats) => void;
@@ -40,7 +40,7 @@ export function SenderTable({
   onUnsubscribeSelected,
   onUnsubscribe,
 }: SenderTableProps) {
-  const allSelected = senders.length > 0 && senders.every((sender) => selected.has(sender.email));
+  const allSelected = senders.length > 0 && senders.every((sender) => selected.has(sender.key));
 
   return (
     <div className="flex h-full flex-col">
@@ -70,7 +70,7 @@ export function SenderTable({
         </label>
         <select
           aria-label="Sort senders"
-          className="ml-auto h-9 rounded-md border border-neutral-200 bg-white px-2 text-sm dark:border-neutral-800 dark:bg-neutral-950"
+          className="ml-auto h-9 rounded-md border border-neutral-200 bg-surface px-2 text-sm dark:border-neutral-800"
           value={sort}
           onChange={(event) => onSortChange(event.target.value as SenderSort)}
         >
@@ -87,7 +87,7 @@ export function SenderTable({
           <input
             type="checkbox"
             checked={allSelected}
-            onChange={(event) => onSelectAll(event.target.checked ? senders.map((sender) => sender.email) : [])}
+            onChange={(event) => onSelectAll(event.target.checked ? senders.map((sender) => sender.key) : [])}
           />
           {selected.size > 0 ? `${selected.size} selected` : 'Select all'}
         </label>
@@ -117,14 +117,14 @@ export function SenderTable({
             const action = resolveUnsubscribeAction(sender.unsubscribe);
             return (
               <div
-                key={sender.email}
+                key={sender.key}
                 className="flex items-center gap-3 border-b border-neutral-100 px-4 py-2 text-sm dark:border-neutral-900"
               >
                 <input
                   type="checkbox"
                   aria-label={`Select ${sender.email}`}
-                  checked={selected.has(sender.email)}
-                  onChange={() => onToggle(sender.email)}
+                  checked={selected.has(sender.key)}
+                  onChange={() => onToggle(sender.key)}
                 />
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-medium">{sender.name || sender.email}</p>
@@ -143,7 +143,7 @@ export function SenderTable({
                   {sender.lastReceivedMs ? formatDate(new Date(sender.lastReceivedMs)) : ''}
                 </span>
                 <div className="w-44 text-right">
-                  {unsubscribed.has(sender.email) ? (
+                  {unsubscribed.has(sender.key) ? (
                     <span className="text-xs text-neutral-500">Unsubscribed</span>
                   ) : action ? (
                     <Button size="sm" variant="ghost" disabled={busy} onClick={() => onUnsubscribe(sender)}>

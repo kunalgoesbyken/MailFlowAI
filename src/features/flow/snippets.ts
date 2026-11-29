@@ -1,3 +1,5 @@
+import { foldText } from '@/lib/text-fold';
+
 export type Snippet = {
   id: string;
   trigger: string;
@@ -11,7 +13,7 @@ export const TRIGGER_PREFIX = ';';
 const hasWhitespace = (value: string) => [...value].some((char) => char.trim() === '');
 
 export const normalizeTrigger = (raw: string): string => {
-  const trigger = raw.trim().toLowerCase();
+  const trigger = foldText(raw.trim());
   return trigger.startsWith(TRIGGER_PREFIX) ? trigger : `${TRIGGER_PREFIX}${trigger}`;
 };
 
@@ -30,7 +32,7 @@ export const findExpansion = (text: string, caret: number, snippets: Snippet[]):
   let start = caret;
   while (start > 0 && text[start - 1].trim() !== '') start -= 1;
 
-  const token = text.slice(start, caret).toLowerCase();
+  const token = foldText(text.slice(start, caret));
   const snippet = snippets.find((candidate) => candidate.trigger === token);
   return snippet ? { start, snippet } : null;
 };

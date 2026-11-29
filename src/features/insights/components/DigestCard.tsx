@@ -2,7 +2,7 @@ import { ExternalLink, Loader2, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ACTION_LABELS, runSuggestion } from '../actions';
 import { DAY_MS, formatStamp } from '../format';
-import { DIGEST_DAYS } from '../limits';
+import { DIGEST_DAYS, DIGEST_LIMITS } from '../limits';
 import { generateDigest, useInsightsStore } from '../store';
 import type { InsightsSnapshot } from '../types';
 
@@ -29,13 +29,13 @@ export function DigestCard({ snapshot, disabled }: { snapshot: InsightsSnapshot;
 
       {!digest && !loading && (
         <p className="text-sm text-neutral-600 dark:text-neutral-400">
-          An AI-written summary of your last {DIGEST_DAYS} days with three suggestions. It is written only when you ask, while
+          An AI-written summary of your last {DIGEST_DAYS} days with up to {DIGEST_LIMITS.suggestions} suggestions. It is written only when you ask, while
           MailFlow is open.
         </p>
       )}
 
       {error && (
-        <p role="alert" className="text-sm text-error">
+        <p role="alert" className="text-sm text-error-ink">
           {error}
         </p>
       )}

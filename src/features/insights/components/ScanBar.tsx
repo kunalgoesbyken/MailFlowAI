@@ -34,9 +34,9 @@ function ScanProgressBar({ progress }: { progress: ScanProgress }) {
         aria-valuemax={PERCENT}
         aria-valuenow={known ? value : undefined}
         aria-valuetext={progressText(progress)}
-        className="h-1.5 w-full overflow-hidden rounded-full bg-[#cce3fd] dark:bg-[#0e3d7e]"
+        className="h-1.5 w-full overflow-hidden rounded-full bg-chart-received-soft"
       >
-        <div className="h-full rounded-full bg-[#257de0] transition-[width] dark:bg-[#338ced]" style={{ width: `${value}%` }} />
+        <div className="h-full rounded-full bg-chart-received transition-[width]" style={{ width: `${value}%` }} />
       </div>
       <p className="text-xs text-neutral-500 dark:text-neutral-400">{progressText(progress)}</p>
     </div>
@@ -60,7 +60,7 @@ export function ScanBar({ oldestMs }: { oldestMs: number | null }) {
             value={sampleSize}
             disabled={scanning}
             onChange={(event) => setSampleSize(Number(event.target.value))}
-            className="rounded-md border border-neutral-200 bg-white px-1.5 py-1 text-xs text-neutral-900 dark:border-neutral-800 dark:bg-neutral-950 dark:text-neutral-100"
+            className="rounded-md border border-neutral-200 bg-surface px-1.5 py-1 text-xs text-neutral-900 dark:border-neutral-800 dark:text-neutral-100"
           >
             {SAMPLE_SIZES.map((size) => (
               <option key={size} value={size}>

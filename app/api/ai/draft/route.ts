@@ -1,11 +1,10 @@
 import { aiRoute } from '@/lib/ai-route';
+import { parseBody, runObject } from '@/lib/ai-model';
 import { HttpError } from '@/lib/chat-guard';
 import { VOICE_LIMITS } from '@/features/voice/limits';
 import { draftOutputSchema, draftRequestSchema } from '@/features/voice/schemas';
 import { cleanMultiline } from '@/features/voice/text';
-import { parseBody } from '@/features/voice/server/parse';
 import { buildDraftPrompt } from '@/features/voice/server/prompts';
-import { runObject } from '@/features/voice/server/run-model';
 
 export const POST = aiRoute(async ({ body, model }) => {
   const request = parseBody(draftRequestSchema, body);

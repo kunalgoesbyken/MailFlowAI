@@ -20,6 +20,13 @@ const QUOTE_SELECTORS = ['.gmail_quote', 'blockquote[type="cite"]', '.yahoo_quot
 const TRAILING_QUOTE_SELECTORS = ['#divRplyFwdMsg', '#appendonsend'];
 const CUSTOM_COLOR_SELECTOR = 'style, [bgcolor], [color], [style*="color"], [style*="background"]';
 const SRCSET_ELEMENTS = 'img[srcset], source[srcset]';
+const REMOTE_IMAGE_ATTRIBUTES = [
+  { selector: '[background]', attribute: 'background' },
+  { selector: 'video[poster]', attribute: 'poster' },
+  { selector: 'image', attribute: 'href' },
+  { selector: 'image', attribute: 'xlink:href' },
+];
+const REMOTE_CSS_URL = /url\(\s*['"]?\s*(?:https?:)?\/\//i;
 
 const PURIFY_CONFIG: Config & { RETURN_DOM: true } = {
   RETURN_DOM: true,
@@ -93,16 +100,30 @@ const filterImages = (root: Element, allowRemoteImages: boolean): { blockedImage
 
   if (!allowRemoteImages) {
     for (const element of Array.from(root.querySelectorAll(SRCSET_ELEMENTS))) element.removeAttribute('srcset');
-    for (const element of Array.from(root.querySelectorAll('[background]'))) {
-      if (toRemoteUrl(element.getAttribute('background'))) {
-        element.removeAttribute('background');
-        blockedImages++;
-      }
-    }
+    blockedImages += stripRemoteAttributes(root) + countRemoteCssImages(root);
   }
 
   return { blockedImages, trackers };
 };
+
+const stripRemoteAttributes = (root: Element): number => {
+  let stripped = 0;
+  for (const { selector, attribute } of REMOTE_IMAGE_ATTRIBUTES) {
+    for (const element of Array.from(root.querySelectorAll(selector))) {
+      if (!toRemoteUrl(element.getAttribute(attribute))) continue;
+      element.removeAttribute(attribute);
+      stripped++;
+    }
+  }
+  return stripped;
+};
+
+export const hasRemoteCssUrl = (css: string): boolean => REMOTE_CSS_URL.test(css);
+
+const countRemoteCssImages = (root: Element): number =>
+  Array.from(root.querySelectorAll('[style], style')).filter((element) =>
+    hasRemoteCssUrl(element.tagName === 'STYLE' ? (element.textContent ?? '') : (element.getAttribute('style') ?? ''))
+  ).length;
 
 const markQuotes = (root: Element): boolean => {
   const marked: Element[] = [];

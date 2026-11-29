@@ -27,7 +27,7 @@ export type ImproveAction = (typeof IMPROVE_ACTIONS)[number];
 
 export const IMPROVE_INSTRUCTIONS: Record<ImproveAction, string> = {
   shorter: 'Make the text clearly shorter. Keep every point the author makes.',
-  longer: 'Expand the text a little with natural phrasing. Do not add any new fact, date, name, number or commitment.',
+  longer: 'Expand the text a little with natural phrasing.',
   fix: 'Fix spelling, grammar and punctuation only. Keep the wording and tone.',
   translate: 'Translate the text into the language in targetLanguage. Keep the tone and the formatting.',
 };

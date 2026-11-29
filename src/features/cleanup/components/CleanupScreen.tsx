@@ -3,7 +3,8 @@ import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import type { BulkActionKind } from '../actions';
 import type { CleanupTab } from '../store';
-import { useCleanup, type Plan } from '../useCleanup';
+import type { Plan } from '../plan';
+import { useCleanup } from '../useCleanup';
 import { ColdPanel } from './ColdPanel';
 import { FollowUpDialog } from './FollowUpDialog';
 import { PlanDialog } from './PlanDialog';
@@ -24,9 +25,7 @@ export function CleanupScreen() {
 
   const openPlan = (next: Plan | null) => next && setPlan(next);
 
-  const followUpCount = cleanup.followUp
-    ? (cleanup.allSenders.find((sender) => sender.email === cleanup.followUp?.email)?.count ?? 0)
-    : 0;
+  const followUpCount = cleanup.followUp ? (cleanup.sendersByKey.get(cleanup.followUp.key)?.count ?? 0) : 0;
 
   return (
     <div className="flex h-full flex-col">
@@ -50,7 +49,7 @@ export function CleanupScreen() {
           <label className="flex items-center gap-1.5">
             Last
             <select
-              className="h-9 rounded-md border border-neutral-200 bg-white px-2 dark:border-neutral-800 dark:bg-neutral-950"
+              className="h-9 rounded-md border border-neutral-200 bg-surface px-2 dark:border-neutral-800"
               value={cleanup.scanLimit}
               disabled={scanning}
               onChange={(event) => cleanup.patch({ scanLimit: Number(event.target.value) })}
@@ -132,11 +131,7 @@ export function CleanupScreen() {
             archive={cleanup.archiveCold}
             busy={cleanup.busy}
             onAnalyze={cleanup.analyzeCold}
-            onToggle={(id) => {
-              const next = new Set(cleanup.selectedCold);
-              if (!next.delete(id)) next.add(id);
-              cleanup.patch({ selectedCold: next });
-            }}
+            onToggle={cleanup.toggleCold}
             onSelect={(ids) => cleanup.patch({ selectedCold: new Set(ids) })}
             onArchiveChange={(archiveCold) => cleanup.patch({ archiveCold })}
             onAskAi={cleanup.askAiAboutBorderline}
@@ -151,7 +146,7 @@ export function CleanupScreen() {
         count={followUpCount}
         busy={cleanup.busy}
         onClose={() => cleanup.patch({ followUp: null })}
-        planFor={(kind, email) => cleanup.planSenderAction(kind, [email])}
+        planFor={(kind, key) => cleanup.planSenderAction(kind, [key])}
       />
     </div>
   );

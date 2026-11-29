@@ -18,6 +18,4 @@ export const VOICE_LIMITS = {
   smartReplyChars: 100,
   smartReplyDebounceMs: 600,
   smartReplyCacheSize: 50,
-  modelTimeoutMs: 30_000,
-  modelRetries: 1,
 } as const;

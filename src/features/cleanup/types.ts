@@ -17,14 +17,18 @@ export type ScannedMessage = {
   threadId: string;
   labelIds: string[];
   senderEmail: string;
+  senderKey: string;
   senderName: string;
   subject: string;
   snippet: string;
   dateMs: number;
+  hasReplyHeaders: boolean;
+  isAutomated: boolean;
   unsubscribe: UnsubscribeInfo | null;
 };
 
 export type SenderStats = {
+  key: string;
   email: string;
   name: string;
   count: number;

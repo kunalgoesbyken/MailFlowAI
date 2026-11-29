@@ -1,24 +1,27 @@
-import type { GmailMessage } from '@/types/email';
 import ky from 'ky';
+import type { Email, GmailMessage } from '@/types/email';
 import { isDemoMode } from '@/features/demo/is-demo';
 import { base64UrlToBytes } from '@/lib/utils';
 import { toBase64, toBase64Url } from './base64';
 import { gmailClient } from './client';
+import { GmailApiError, HTTP_STATUS, ensureOk } from './errors';
 import { parseMessage } from './parsers';
 import {
   MAX_SEND_ATTACHMENT_BYTES,
   buildMultipartMessage,
   buildUploadBody,
+  isControl,
   totalAttachmentBytes,
   type MimeAttachment,
 } from './mime';
-import { EmailError, GMAIL_UPLOAD_BASE } from './types';
+import { GMAIL_UPLOAD_BASE } from './types';
 
 const CRLF = '\r\n';
 const BATCH_CONCURRENCY = 8;
 const UPLOAD_TIMEOUT_MS = 180_000;
+const DEFAULT_LIST_SIZE = 50;
 
-export interface SendEmailOptions {
+export type SendEmailOptions = {
   to: string[];
   subject: string;
   body: string;
@@ -28,7 +31,34 @@ export interface SendEmailOptions {
   inReplyTo?: string;
   references?: string;
   attachments?: MimeAttachment[];
-}
+};
+
+export type MessageRef = { id: string; threadId: string };
+
+export type MessagePage = {
+  messages?: MessageRef[];
+  nextPageToken?: string;
+  resultSizeEstimate: number;
+};
+
+export type EmailPage = { emails: Email[]; nextPageToken: string | null };
+
+export type ApiMethods = {
+  getUserProfile(): Promise<{ emailAddress: string; messagesTotal: number }>;
+  listMessages(labelIds?: string[], maxResults?: number, pageToken?: string): Promise<MessagePage>;
+  listEmails(labelIds: string[], maxResults: number, pageToken?: string): Promise<EmailPage>;
+  searchEmails(query: string, maxResults: number, pageToken?: string): Promise<EmailPage>;
+  getMessage(id: string): Promise<GmailMessage>;
+  getBatchMessages(ids: string[]): Promise<GmailMessage[]>;
+  getThread(threadId: string): Promise<Email[]>;
+  sendEmail(options: SendEmailOptions): Promise<MessageRef>;
+  createDraft(options: SendEmailOptions): Promise<{ id: string }>;
+  deleteDraft(id: string): Promise<void>;
+  getAttachment(messageId: string, attachmentId: string): Promise<Uint8Array<ArrayBuffer>>;
+  modifyMessage(id: string, addLabels?: string[], removeLabels?: string[]): Promise<void>;
+  markAsRead(id: string): Promise<void>;
+  markAsUnread(id: string): Promise<void>;
+};
 
 const mapWithConcurrency = async <T, R>(
   items: T[],
@@ -55,10 +85,7 @@ const mapWithConcurrency = async <T, R>(
 
 const stripControlChars = (value: string): string =>
   Array.from(value)
-    .filter((char) => {
-      const code = char.charCodeAt(0);
-      return code >= 0x20 && code !== 0x7f;
-    })
+    .filter((char) => !isControl(char.codePointAt(0) ?? 0))
     .join('');
 
 const isMessageId = (token: string): boolean =>
@@ -73,8 +100,7 @@ const parseMessageIds = (value?: string): string[] =>
     .split(/\s+/)
     .filter((token) => isMessageId(token) && stripControlChars(token) === token);
 
-const addressList = (addresses: string[]): string =>
-  addresses.map(stripControlChars).join(', ');
+const addressList = (addresses: string[]): string => addresses.map(stripControlChars).join(', ');
 
 const envelopeHeaders = (options: SendEmailOptions): string[] => {
   const lines = [
@@ -99,197 +125,124 @@ const buildRawMessage = (options: SendEmailOptions): string => {
   return toBase64Url(lines.join(CRLF));
 };
 
-export interface ApiMethods {
-  getUserProfile(): Promise<{ emailAddress: string; messagesTotal: number }>;
-  listMessages(
-    labelIds?: string[],
-    maxResults?: number,
-    pageToken?: string
-  ): Promise<{
-    messages: { id: string; threadId: string }[];
-    nextPageToken?: string;
-    resultSizeEstimate: number;
-  }>;
-  getMessage(id: string): Promise<GmailMessage>;
-  getBatchMessages(ids: string[]): Promise<GmailMessage[]>;
-  searchMessages(
-    query: string,
-    maxResults?: number
-  ): Promise<{
-    messages: { id: string; threadId: string }[];
-    resultSizeEstimate: number;
-  }>;
-  sendEmail(options: SendEmailOptions): Promise<{ id: string; threadId: string }>;
-  createDraft(options: SendEmailOptions): Promise<{ id: string }>;
-  getAttachment(messageId: string, attachmentId: string): Promise<Uint8Array<ArrayBuffer>>;
-  modifyMessage(
-    id: string,
-    addLabels?: string[],
-    removeLabels?: string[]
-  ): Promise<void>;
-  markAsRead(id: string): Promise<void>;
-  markAsUnread(id: string): Promise<void>;
-  watch(topicName: string): Promise<void>;
-  stop(): Promise<void>;
-  getThread(threadId: string): Promise<import('@/types/email').Email[]>;
-}
+const messagePath = (id: string): string => `users/me/messages/${encodeURIComponent(id)}`;
 
-export function createApiMethods(getToken: () => string | null): ApiMethods {
-  const ensureAuthenticated = () => {
-    const token = getToken();
-    if (!token) {
-      throw new EmailError('No access token');
-    }
-    return token;
+export const createApiMethods = (token: string): ApiMethods => {
+  const client = gmailClient(token, { throwHttpErrors: false });
+
+  const readJson = async <T>(action: string, request: Promise<Response>): Promise<T> =>
+    (await ensureOk(action, await request)).json() as Promise<T>;
+
+  const listMessages = (labelIds = ['INBOX'], maxResults = DEFAULT_LIST_SIZE, pageToken?: string): Promise<MessagePage> => {
+    const searchParams = new URLSearchParams({ maxResults: String(maxResults) });
+    for (const labelId of labelIds) searchParams.append('labelIds', labelId);
+    if (pageToken) searchParams.set('pageToken', pageToken);
+    return readJson('list messages', client.get('users/me/messages', { searchParams }));
   };
 
-  function api(token: string) {
-    return gmailClient(token, { throwHttpErrors: false });
-  }
+  const getMessage = (id: string): Promise<GmailMessage> => readJson('read message', client.get(messagePath(id)));
 
-  const json = async <T>(res: Response): Promise<T> => {
-    if (!res.ok) {
-      const text = await res.text();
-      throw new Error(text || res.statusText);
+  const getBatchMessages = async (ids: string[]): Promise<GmailMessage[]> => {
+    const results = await mapWithConcurrency(ids, BATCH_CONCURRENCY, getMessage);
+    return results
+      .filter((result): result is PromiseFulfilledResult<GmailMessage> => result.status === 'fulfilled')
+      .map((result) => result.value);
+  };
+
+  const toEmailPage = async (page: MessagePage): Promise<EmailPage> => {
+    const ids = (page.messages ?? []).map((message) => message.id);
+    const messages = ids.length ? await getBatchMessages(ids) : [];
+    return { emails: messages.map(parseMessage), nextPageToken: page.nextPageToken ?? null };
+  };
+
+  const modifyMessage = async (id: string, addLabels: string[] = [], removeLabels: string[] = []): Promise<void> => {
+    const res = await client.post(`${messagePath(id)}/modify`, {
+      json: { addLabelIds: addLabels, removeLabelIds: removeLabels },
+    });
+    await ensureOk('modify message', res);
+  };
+
+  const uploadMessage = async (options: SendEmailOptions, attachments: MimeAttachment[]): Promise<Response> => {
+    if (totalAttachmentBytes(attachments) > MAX_SEND_ATTACHMENT_BYTES) {
+      throw new GmailApiError('Attachments are larger than Gmail allows');
     }
-    return res.json();
+    const message = await buildMultipartMessage(envelopeHeaders(options), options.body, attachments);
+    const upload = buildUploadBody(message, { threadId: options.threadId });
+    return ky.post(`${GMAIL_UPLOAD_BASE}/users/me/messages/send`, {
+      searchParams: { uploadType: 'multipart' },
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': upload.contentType },
+      body: upload.body,
+      timeout: UPLOAD_TIMEOUT_MS,
+      throwHttpErrors: false,
+    });
   };
 
   return {
-    async getUserProfile() {
-      const token = ensureAuthenticated();
-      const res = await api(token).get('users/me/profile');
-      return json(res);
+    getUserProfile: () => readJson('read profile', client.get('users/me/profile')),
+
+    listMessages,
+
+    listEmails: async (labelIds, maxResults, pageToken) => toEmailPage(await listMessages(labelIds, maxResults, pageToken)),
+
+    searchEmails: async (query, maxResults, pageToken) => {
+      const searchParams = new URLSearchParams({ q: query, maxResults: String(maxResults) });
+      if (pageToken) searchParams.set('pageToken', pageToken);
+      return toEmailPage(await readJson('search messages', client.get('users/me/messages', { searchParams })));
     },
 
-    async listMessages(labelIds = ['INBOX'], maxResults = 50, pageToken?: string) {
-      const token = ensureAuthenticated();
-      const searchParams: Record<string, string> = { maxResults: String(maxResults) };
-      if (labelIds.length) searchParams.labelIds = labelIds.join(',');
-      if (pageToken) searchParams.pageToken = pageToken;
+    getMessage,
 
-      const res = await api(token).get('users/me/messages', { searchParams });
-      return json(res);
-    },
+    getBatchMessages,
 
-    async getMessage(id: string) {
-      const token = ensureAuthenticated();
-      const res = await api(token).get(`users/me/messages/${id}`);
-      return json<GmailMessage>(res);
-    },
-
-    async getBatchMessages(ids: string[]) {
-      const results = await mapWithConcurrency(ids, BATCH_CONCURRENCY, (id) => this.getMessage(id));
-      return results
-        .filter((r): r is PromiseFulfilledResult<GmailMessage> => r.status === 'fulfilled')
-        .map((r) => r.value);
-    },
-
-    async searchMessages(query: string, maxResults = 50) {
-      const token = ensureAuthenticated();
-      const res = await api(token).get('users/me/messages', {
-        searchParams: { q: query, maxResults: String(maxResults) },
-      });
-      return json(res);
+    async getThread(threadId) {
+      const data = await readJson<{ messages?: GmailMessage[] }>(
+        'read thread',
+        client.get(`users/me/threads/${encodeURIComponent(threadId)}`)
+      );
+      return (data.messages ?? []).map(parseMessage);
     },
 
     async sendEmail(options) {
-      const token = ensureAuthenticated();
-      const headers = envelopeHeaders(options);
       const attachments = options.attachments ?? [];
-      let res: Response;
-
-      if (attachments.length && !isDemoMode()) {
-        if (totalAttachmentBytes(attachments) > MAX_SEND_ATTACHMENT_BYTES) {
-          throw new EmailError('Attachments are larger than Gmail allows');
-        }
-        const message = await buildMultipartMessage(headers, options.body, attachments);
-        const upload = buildUploadBody(message, { threadId: options.threadId });
-        res = await ky.post(`${GMAIL_UPLOAD_BASE}/users/me/messages/send`, {
-          searchParams: { uploadType: 'multipart' },
-          headers: { Authorization: `Bearer ${token}`, 'Content-Type': upload.contentType },
-          body: upload.body,
-          timeout: UPLOAD_TIMEOUT_MS,
-          throwHttpErrors: false,
-        });
-      } else {
-        res = await api(token).post('users/me/messages/send', {
-          json: { raw: buildRawMessage(options), threadId: options.threadId },
-        });
-      }
-
-      if (!res.ok) {
-        const error = await res.text();
-        throw new EmailError(`Failed to send email: ${error}`);
-      }
-      return res.json();
+      const request =
+        attachments.length && !isDemoMode()
+          ? uploadMessage(options, attachments)
+          : client.post('users/me/messages/send', {
+              json: { raw: buildRawMessage(options), threadId: options.threadId },
+            });
+      return readJson('send email', request);
     },
 
     async createDraft(options) {
-      const token = ensureAuthenticated();
-      const res = await api(token).post('users/me/drafts', {
-        json: { message: { raw: buildRawMessage(options), threadId: options.threadId } },
-      });
-
-      if (!res.ok) {
-        const error = await res.text();
-        throw new EmailError(`Failed to create draft: ${error}`);
-      }
-      const data = (await res.json()) as { id: string };
+      const data = await readJson<{ id: string }>(
+        'create draft',
+        client.post('users/me/drafts', {
+          json: { message: { raw: buildRawMessage(options), threadId: options.threadId } },
+        })
+      );
       return { id: data.id };
     },
 
+    async deleteDraft(id) {
+      const res = await client.delete(`users/me/drafts/${encodeURIComponent(id)}`);
+      if (res.status !== HTTP_STATUS.notFound) await ensureOk('delete draft', res);
+    },
+
     async getAttachment(messageId, attachmentId) {
-      const token = ensureAuthenticated();
-      const res = await api(token).get(
-        `users/me/messages/${encodeURIComponent(messageId)}/attachments/${encodeURIComponent(attachmentId)}`,
-        { timeout: UPLOAD_TIMEOUT_MS }
+      const { data } = await readJson<{ data?: string }>(
+        'download attachment',
+        client.get(`${messagePath(messageId)}/attachments/${encodeURIComponent(attachmentId)}`, {
+          timeout: UPLOAD_TIMEOUT_MS,
+        })
       );
-      const { data } = await json<{ data?: string }>(res);
-      if (!data) throw new EmailError('Attachment is empty or unavailable');
+      if (!data) throw new GmailApiError('Attachment is empty or unavailable');
       return base64UrlToBytes(data);
     },
 
-    async modifyMessage(id, addLabels, removeLabels) {
-      const token = ensureAuthenticated();
-      const res = await api(token).post(`users/me/messages/${id}/modify`, {
-        json: { addLabelIds: addLabels || [], removeLabelIds: removeLabels || [] },
-      });
-      if (!res.ok) throw new Error(`Failed to modify message: ${res.statusText}`);
-    },
+    modifyMessage,
 
-    async markAsRead(id: string) {
-      return this.modifyMessage(id, [], ['UNREAD']);
-    },
+    markAsRead: (id) => modifyMessage(id, [], ['UNREAD']),
 
-    async markAsUnread(id: string) {
-      return this.modifyMessage(id, ['UNREAD'], []);
-    },
-
-    async watch(topicName: string) {
-      const token = ensureAuthenticated();
-      const res = await api(token).post('users/me/watch', {
-        json: { topicName, labelIds: ['INBOX'] },
-      });
-      if (!res.ok) {
-        const error = await res.text();
-        throw new Error(`Failed to set up watch: ${error}`);
-      }
-    },
-
-    async stop() {
-      const token = ensureAuthenticated();
-      const res = await api(token).post('users/me/stop');
-      if (!res.ok) throw new Error(`Failed to stop watch: ${res.statusText}`);
-    },
-
-    async getThread(threadId: string) {
-      const token = ensureAuthenticated();
-      const res = await api(token).get(`users/me/threads/${threadId}`);
-      if (!res.ok) throw new Error(`Failed to get thread: ${res.statusText}`);
-      const data = await res.json() as { messages?: GmailMessage[] };
-      if (!data.messages) return [];
-      return data.messages.map((msg) => parseMessage(msg));
-    },
+    markAsUnread: (id) => modifyMessage(id, ['UNREAD'], []),
   };
-}
+};

@@ -64,7 +64,7 @@ export function LabelPicker({ emails, disabled }: LabelPickerProps) {
         <DropdownMenuContent align="end" className="max-h-80 w-56 overflow-y-auto">
           <DropdownMenuLabel>Labels</DropdownMenuLabel>
           {status === 'loading' && labels.length === 0 && <p className="px-2 py-1.5 text-sm text-neutral-500">Loading labels...</p>}
-          {status === 'error' && <p className="px-2 py-1.5 text-sm text-red-600 dark:text-red-400">Could not load labels</p>}
+          {status === 'error' && <p className="px-2 py-1.5 text-sm text-error-ink">Could not load labels</p>}
           {status === 'ready' && editable.length === 0 && <p className="px-2 py-1.5 text-sm text-neutral-500">No labels yet</p>}
           {editable.map((label) => {
             const count = emails.filter((email) => email.labels.includes(label.id)).length;

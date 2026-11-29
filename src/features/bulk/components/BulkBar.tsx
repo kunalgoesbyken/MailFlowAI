@@ -52,7 +52,7 @@ export function BulkBar({ emails }: { emails: Email[] }) {
     <div
       role="toolbar"
       aria-label="Selected messages"
-      className="sticky top-0 z-10 flex items-center gap-1 border-b border-neutral-200 bg-white px-4 py-1.5 dark:border-neutral-800 dark:bg-neutral-950"
+      className="sticky top-0 z-10 flex items-center gap-1 border-b border-neutral-200 bg-surface px-4 py-1.5 dark:border-neutral-800"
     >
       <input
         type="checkbox"

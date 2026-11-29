@@ -8,6 +8,11 @@ describe('normalizeTrigger', () => {
     expect(normalizeTrigger('  Thanks ')).toBe(';thanks');
     expect(normalizeTrigger(';Thanks')).toBe(';thanks');
   });
+
+  it('folds full-width input from CJK keyboards and accented capitals', () => {
+    expect(normalizeTrigger('；ＴＨＸ')).toBe(';thx');
+    expect(normalizeTrigger('Été')).toBe(';été');
+  });
 });
 
 describe('validateSnippet', () => {
@@ -61,5 +66,13 @@ describe('findExpansion', () => {
 
   it('works after a newline', () => {
     expect(findExpansion('hi\n;sig', 7, snippets)?.start).toBe(3);
+  });
+});
+
+describe('findExpansion with non-Latin input', () => {
+  it('expands a trigger typed with a full-width prefix and Unicode letters', () => {
+    const thanks = snippet('1', ';ありがとう', 'どうもありがとうございます');
+    const text = 'よろしく ；ありがとう';
+    expect(findExpansion(text, text.length, [thanks])).toStrictEqual({ start: 5, snippet: thanks });
   });
 });

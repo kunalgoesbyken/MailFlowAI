@@ -1,18 +1,19 @@
 import type { MetadataRoute } from 'next';
-import { APP_BACKGROUND_COLOR, APP_ICONS, APP_NAME, APP_SHORT_NAME } from '@/features/pwa/app-meta';
+import { APP_PATH, HOME_PATH } from '@/lib/routes';
+import { APP_DESCRIPTION, APP_ICONS, APP_NAME, APP_SHORT_NAME, THEME_COLOR_DARK } from '@/features/pwa/app-meta';
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
     name: APP_NAME,
     short_name: APP_SHORT_NAME,
-    description: 'Free open-source Gmail client with an AI assistant.',
-    id: '/',
-    start_url: '/',
-    scope: '/',
+    description: APP_DESCRIPTION,
+    id: HOME_PATH,
+    start_url: APP_PATH,
+    scope: HOME_PATH,
     display: 'standalone',
     orientation: 'any',
-    background_color: APP_BACKGROUND_COLOR,
-    theme_color: APP_BACKGROUND_COLOR,
+    background_color: THEME_COLOR_DARK,
+    theme_color: THEME_COLOR_DARK,
     categories: ['productivity', 'utilities'],
     icons: [
       { src: APP_ICONS.small, sizes: '192x192', type: 'image/png', purpose: 'any' },

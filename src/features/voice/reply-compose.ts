@@ -1,10 +1,13 @@
-import type { AppStore } from '@/types/store';
+import type { ComposeDraft } from '@/types/store';
 import type { Email } from '@/types/email';
 import { formatFullDate } from '@/lib/utils';
+import { replySubject } from '@/lib/subject';
+import { htmlToText } from './html-text';
 
 export const QUOTE_DIVIDER = '\n\n----------\n';
 
 const QUOTE_PREVIEW_CHARS = 200;
+const ELLIPSIS = '...';
 
 type ReplyOptions = {
   to?: string;
@@ -12,18 +15,19 @@ type ReplyOptions = {
   isAIComposed?: boolean;
 };
 
-export const replySubject = (subject: string): string => (subject.startsWith('Re:') ? subject : `Re: ${subject}`);
+const quotePreview = (email: Pick<Email, 'body' | 'bodyIsHtml'>): string => {
+  const text = (email.bodyIsHtml ? htmlToText(email.body) : email.body).trim();
+  const chars = Array.from(text);
+  return chars.length > QUOTE_PREVIEW_CHARS ? `${chars.slice(0, QUOTE_PREVIEW_CHARS).join('')}${ELLIPSIS}` : text;
+};
 
 export const buildReplyCompose = (
   email: Email,
   { to = email.from.email, draft = '', isAIComposed = false }: ReplyOptions = {}
-): AppStore['compose'] => ({
-  isOpen: true,
+): Pick<ComposeDraft, 'to' | 'subject' | 'body' | 'isAIComposed'> => ({
   to,
   subject: replySubject(email.subject),
-  body: `${draft}${QUOTE_DIVIDER}On ${formatFullDate(email.date)}, ${email.from.name || email.from.email} wrote:\n${email.body.slice(0, QUOTE_PREVIEW_CHARS)}...`,
-  cc: '',
-  isSending: false,
+  body: `${draft}${QUOTE_DIVIDER}On ${formatFullDate(email.date)}, ${email.from.name || email.from.email} wrote:\n${quotePreview(email)}`,
   isAIComposed,
 });
 

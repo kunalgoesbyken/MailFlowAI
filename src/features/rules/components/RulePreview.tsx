@@ -56,7 +56,7 @@ export function RulePreview({ rule, onApply, applying = false }: RulePreviewProp
   return (
     <div className="grid gap-2">
       {needsCategories && triageMode !== 'on' && (
-        <p className="text-xs text-amber-700 dark:text-amber-500">
+        <p className="text-xs text-warning">
           This rule uses AI sorting categories, but AI sorting is off. It only matches emails that already have a MailFlow category
           label.
         </p>

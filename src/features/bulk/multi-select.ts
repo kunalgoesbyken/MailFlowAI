@@ -34,7 +34,7 @@ useAppStore.subscribe((state, previous) => {
   const listChanged =
     state.currentView !== previous.currentView ||
     state.search.isSearchMode !== previous.search.isSearchMode ||
-    state.search.timestamp !== previous.search.timestamp ||
+    state.search.query !== previous.search.query ||
     state.user?.emailAddress !== previous.user?.emailAddress;
   if (listChanged) useMultiSelect.getState().clear();
 });

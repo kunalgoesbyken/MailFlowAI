@@ -9,10 +9,7 @@ import { selectCandidates, toTriageInput } from './selectors';
 import { useTriageStore } from './store';
 
 export const labelService = createLabelService(
-  async () => {
-    const token = await getValidAccessToken();
-    return createLabelMethods(() => token);
-  },
+  async () => createLabelMethods(await getValidAccessToken()),
   (index) => useTriageStore.getState().setLabelIndex(index)
 );
 

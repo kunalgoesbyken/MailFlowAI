@@ -3,30 +3,30 @@ import { useCallback, useEffect, useState, type KeyboardEvent, type RefObject } 
 export const SERIES = {
   received: {
     label: 'Received',
-    stroke: 'stroke-[#257de0] dark:stroke-[#338ced]',
-    fill: 'fill-[#257de0] dark:fill-[#338ced]',
-    swatch: 'bg-[#257de0] dark:bg-[#338ced]',
+    stroke: 'stroke-chart-received',
+    fill: 'fill-chart-received',
+    swatch: 'bg-chart-received',
   },
   sent: {
     label: 'Sent',
-    stroke: 'stroke-[#f47230] dark:stroke-[#e76624]',
-    fill: 'fill-[#f47230] dark:fill-[#e76624]',
-    swatch: 'bg-[#f47230] dark:bg-[#e76624]',
+    stroke: 'stroke-chart-sent',
+    fill: 'fill-chart-sent',
+    swatch: 'bg-chart-sent',
   },
 } as const;
 
 export type SeriesKey = keyof typeof SERIES;
 
 export const CHROME = {
-  grid: 'stroke-[#e7e7e7] dark:stroke-[#303030]',
-  baseline: 'stroke-[#c2c2c2] dark:stroke-[#474747]',
-  ring: 'stroke-white dark:stroke-neutral-950',
-  tick: 'fill-neutral-500 text-[11px] tabular-nums dark:fill-neutral-400',
-  label: 'fill-neutral-700 text-[11px] tabular-nums dark:fill-neutral-300',
+  grid: 'stroke-chart-grid',
+  baseline: 'stroke-chart-baseline',
+  ring: 'stroke-surface',
+  tick: 'fill-neutral-500 text-xs tabular-nums dark:fill-neutral-400',
+  label: 'fill-neutral-700 text-xs tabular-nums dark:fill-neutral-300',
   uncovered: 'fill-neutral-100 dark:fill-neutral-900',
   crosshair: 'stroke-neutral-400 dark:stroke-neutral-500',
   tooltip:
-    'pointer-events-none absolute z-10 min-w-32 rounded-md border border-black/10 bg-white px-2.5 py-1.5 text-xs shadow-sm dark:border-white/10 dark:bg-neutral-900',
+    'pointer-events-none absolute z-10 min-w-32 rounded-md border border-neutral-200 bg-surface-raised px-2.5 py-1.5 text-xs shadow-sm dark:border-neutral-800',
 } as const;
 
 export const MARK = {

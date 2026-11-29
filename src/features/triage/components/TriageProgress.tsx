@@ -38,7 +38,7 @@ export function TriageProgress({ onStop, onResume }: TriageProgressProps) {
       )}
       {status === 'error' && (
         <>
-          <span className="max-w-48 truncate text-error" title={message ?? undefined}>
+          <span className="max-w-48 truncate text-error-ink" title={message ?? undefined}>
             Sorting failed
           </span>
           <Button variant="ghost" size="sm" onClick={onResume}>

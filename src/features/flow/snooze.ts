@@ -1,6 +1,7 @@
 import { useAppStore } from '@/store';
 import type { Email } from '@/types/email';
 import type { GmailService } from '@/services/gmail';
+import { isNotFound } from '@/services/gmail/errors';
 import { getAccount, requireAccount } from './account';
 import { getMailService } from './mail-service';
 import { listSnoozed, removeSnoozed, saveSnoozed, type SnoozedRecord } from './snooze-store';
@@ -44,13 +45,20 @@ export const snoozeEmail = async (email: Email, wakeAt: Date): Promise<SnoozedRe
   return record;
 };
 
-const returnToInbox = async (gmail: GmailService, record: SnoozedRecord, markUnread: boolean): Promise<void> => {
+const returnToInbox = async (gmail: GmailService, record: SnoozedRecord, markUnread: boolean): Promise<boolean> => {
   const labelId = await gmail.ensureLabel(SNOOZE_LABEL);
-  await gmail.modifyMessage(record.id, markUnread ? ['INBOX', 'UNREAD'] : ['INBOX'], [labelId]);
+  try {
+    await gmail.modifyMessage(record.id, markUnread ? ['INBOX', 'UNREAD'] : ['INBOX'], [labelId]);
+  } catch (error) {
+    if (!isNotFound(error)) throw error;
+    await removeSnoozed(record.id);
+    return false;
+  }
   await removeSnoozed(record.id);
 
   const restored = await gmail.getMessage(record.id).then(gmail.parseMessage, () => null);
   if (restored) addToInbox(restored);
+  return true;
 };
 
 export const unsnoozeNow = async (record: SnoozedRecord): Promise<void> => {
@@ -69,8 +77,7 @@ const wakeDue = async (): Promise<number> => {
   let woken = 0;
   for (const record of due) {
     try {
-      await returnToInbox(gmail, record, true);
-      woken += 1;
+      if (await returnToInbox(gmail, record, true)) woken += 1;
     } catch (error) {
       console.error('Failed to wake snoozed email', error);
     }

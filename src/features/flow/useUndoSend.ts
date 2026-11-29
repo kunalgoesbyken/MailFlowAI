@@ -1,35 +1,18 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect } from 'react';
 import { toast } from 'sonner';
-import { useAppStore } from '@/store';
-import { useEmails } from '@/hooks/useEmails';
+import { refreshFolder } from '@/features/mail/mailbox';
 import { showSendSuccess } from '@/lib/toast';
 import { useFlowStore } from './flow-store';
-import { setComposeAttachments } from '@/features/attachments/compose-store';
+import { hasWaitingRestores, restoreToComposer, restoreWaitingOnClose, type RestoreOutcome } from './compose-restore';
 import { trackReply } from './reminders';
 import { flushPendingSends, hasPendingSends, queueSend, type OutgoingEmail, type SendHandlers, type SendOptions } from './undo-send';
 
-const restoreDraft = (email: OutgoingEmail, options: SendOptions): void => {
-  setComposeAttachments(email.attachments ?? []);
-  useAppStore.getState().setCompose({
-    isOpen: true,
-    to: email.to,
-    subject: email.subject,
-    body: email.body,
-    cc: email.cc ?? '',
-    bcc: email.bcc ?? '',
-    isSending: false,
-    isAIComposed: false,
-  });
-  const flow = useFlowStore.getState();
-  flow.setRemindInDays(options.remindInDays);
-  flow.requestComposeRestore();
+const RESTORE_MESSAGES: Record<RestoreOutcome, string> = {
+  restored: 'Your message is back in the composer.',
+  queued: 'Your message will reopen when you close the one you are writing.',
 };
 
 export function useUndoSend() {
-  const { fetchSent } = useEmails();
-  const fetchSentRef = useRef(fetchSent);
-  fetchSentRef.current = fetchSent;
-
   const queueEmail = useCallback((email: OutgoingEmail): void => {
     const flow = useFlowStore.getState();
     const options: SendOptions = { remindInDays: flow.remindInDays };
@@ -46,16 +29,14 @@ export function useUndoSend() {
             afterDays: sentOptions.remindInDays,
           }).catch(() => toast.error('Sent, but the reminder could not be saved in this browser'));
         }
-        void fetchSentRef.current();
+        void refreshFolder('sent');
       },
       onUndo: (cancelled, cancelledOptions) => {
-        restoreDraft(cancelled, cancelledOptions);
-        toast('Send cancelled. Your message is back in the composer.');
+        toast(`Send cancelled. ${RESTORE_MESSAGES[restoreToComposer(cancelled, cancelledOptions)]}`);
       },
       onFailed: (failed, failedOptions, error) => {
         console.error('Failed to send email', error);
-        restoreDraft(failed, failedOptions);
-        toast.error('Could not send. Your message is back in the composer.');
+        toast.error(`Could not send. ${RESTORE_MESSAGES[restoreToComposer(failed, failedOptions)]}`);
       },
     };
 
@@ -68,14 +49,16 @@ export function useUndoSend() {
 export function useSendGuards(): void {
   useEffect(() => {
     const warnBeforeUnload = (event: BeforeUnloadEvent) => {
-      if (!hasPendingSends()) return;
+      if (!hasPendingSends() && !hasWaitingRestores()) return;
       event.preventDefault();
       event.returnValue = '';
     };
 
+    const stopRestoring = restoreWaitingOnClose();
     window.addEventListener('beforeunload', warnBeforeUnload);
     window.addEventListener('pagehide', flushPendingSends);
     return () => {
+      stopRestoring();
       window.removeEventListener('beforeunload', warnBeforeUnload);
       window.removeEventListener('pagehide', flushPendingSends);
     };
