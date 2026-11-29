@@ -70,7 +70,7 @@ export function SenderTable({
         </label>
         <select
           aria-label="Sort senders"
-          className="ml-auto h-9 rounded-md border border-neutral-200 bg-white px-2 text-sm dark:border-neutral-800 dark:bg-neutral-950"
+          className="ml-auto h-9 rounded-md border border-neutral-200 bg-surface px-2 text-sm dark:border-neutral-800"
           value={sort}
           onChange={(event) => onSortChange(event.target.value as SenderSort)}
         >

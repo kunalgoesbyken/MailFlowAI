@@ -40,9 +40,25 @@ export function generateState(): string {
 /**
  * Store OAuth state
  */
+const OAUTH_STATE_KEY = 'oauth_state';
+const OAUTH_TIMESTAMP_KEY = 'oauth_timestamp';
+export const OAUTH_STATE_MAX_AGE_MS = 10 * 60 * 1000;
+
 export function storeOAuthState(state: string): void {
-  sessionStorage.setItem('oauth_state', state);
-  sessionStorage.setItem('oauth_timestamp', Date.now().toString());
+  sessionStorage.setItem(OAUTH_STATE_KEY, state);
+  sessionStorage.setItem(OAUTH_TIMESTAMP_KEY, Date.now().toString());
+}
+
+export type OAuthStateCheck = 'valid' | 'missing' | 'expired' | 'mismatch';
+
+export function consumeOAuthState(returned: string | null, now = Date.now()): OAuthStateCheck {
+  const stored = sessionStorage.getItem(OAUTH_STATE_KEY);
+  const storedAt = Number(sessionStorage.getItem(OAUTH_TIMESTAMP_KEY));
+  sessionStorage.removeItem(OAUTH_STATE_KEY);
+  sessionStorage.removeItem(OAUTH_TIMESTAMP_KEY);
+  if (!stored || !storedAt) return 'missing';
+  if (now - storedAt > OAUTH_STATE_MAX_AGE_MS) return 'expired';
+  return returned === stored ? 'valid' : 'mismatch';
 }
 
 /**

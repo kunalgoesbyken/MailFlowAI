@@ -100,7 +100,7 @@ function SnoozeBody({ email }: { email: Email }) {
       )}
 
       {error && (
-        <p role="alert" className="text-xs text-error">
+        <p role="alert" className="text-xs text-error-ink">
           {error}
         </p>
       )}

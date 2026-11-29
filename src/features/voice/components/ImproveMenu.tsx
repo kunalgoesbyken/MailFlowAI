@@ -81,7 +81,7 @@ export function ImproveMenu({ bodyRef, body, setBody }: ImproveMenuProps) {
       )}
 
       {error && (
-        <span role="alert" title={error} className="min-w-0 truncate text-xs text-error">
+        <span role="alert" title={error} className="min-w-0 truncate text-xs text-error-ink">
           {error}
         </span>
       )}

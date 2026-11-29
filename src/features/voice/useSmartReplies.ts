@@ -21,7 +21,7 @@ const remember = (key: string, replies: string[]): void => {
 
 export const useSmartReplies = (thread: Email[] | null) => {
   const user = useAppStore((state) => state.user);
-  const setCompose = useAppStore((state) => state.setCompose);
+  const openCompose = useAppStore((state) => state.openCompose);
   const { profile } = useVoiceProfile();
   const [replies, setReplies] = useState<string[]>([]);
 
@@ -73,7 +73,7 @@ export const useSmartReplies = (thread: Email[] | null) => {
   const pick = (text: string): void => {
     if (!thread?.length) return;
     const { email, to } = pickReply(thread, user?.emailAddress);
-    setCompose(buildReplyCompose(email, { to, draft: text, isAIComposed: true }));
+    openCompose(buildReplyCompose(email, { to, draft: text, isAIComposed: true }));
   };
 
   return { replies, pick, isLoading: task.isLoading, error: task.error };

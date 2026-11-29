@@ -10,7 +10,7 @@ export default function HomePage() {
       <div className="flex flex-wrap justify-center gap-3">
         <a
           href={DEMO_ENTRY_PATH}
-          className="rounded-md bg-neutral-900 px-4 py-2 text-sm font-medium text-white hover:bg-neutral-800 dark:bg-neutral-100 dark:text-neutral-900 dark:hover:bg-neutral-200"
+          className="rounded-md bg-neutral-900 px-4 py-2 text-sm font-medium text-neutral-50 hover:bg-neutral-800 dark:bg-neutral-100 dark:text-neutral-900 dark:hover:bg-neutral-200"
         >
           Try the demo
         </a>

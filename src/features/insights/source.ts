@@ -16,7 +16,7 @@ export type InsightsSource = {
 
 const INBOX_LABEL = 'INBOX';
 
-const createGmailInsightsSource = async (): Promise<InsightsSource> => {
+export const openInsightsSource = async (): Promise<InsightsSource> => {
   const gmail = await getMailService();
   const token = await getValidAccessToken();
   const metadata = createCleanupApi(() => token);
@@ -46,11 +46,3 @@ const createGmailInsightsSource = async (): Promise<InsightsSource> => {
     },
   };
 };
-
-let factory: () => Promise<InsightsSource> = createGmailInsightsSource;
-
-export const setInsightsSourceFactory = (next: () => Promise<InsightsSource>): void => {
-  factory = next;
-};
-
-export const openInsightsSource = (): Promise<InsightsSource> => factory();

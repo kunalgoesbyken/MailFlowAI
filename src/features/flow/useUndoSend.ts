@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect } from 'react';
 import { toast } from 'sonner';
 import { useAppStore } from '@/store';
-import { useEmails } from '@/hooks/useEmails';
+import { refreshFolder } from '@/features/mail/mailbox';
 import { showSendSuccess } from '@/lib/toast';
 import { useFlowStore } from './flow-store';
 import { setComposeAttachments } from '@/features/attachments/compose-store';
@@ -10,26 +10,13 @@ import { flushPendingSends, hasPendingSends, queueSend, type OutgoingEmail, type
 
 const restoreDraft = (email: OutgoingEmail, options: SendOptions): void => {
   setComposeAttachments(email.attachments ?? []);
-  useAppStore.getState().setCompose({
-    isOpen: true,
-    to: email.to,
-    subject: email.subject,
-    body: email.body,
-    cc: email.cc ?? '',
-    bcc: email.bcc ?? '',
-    isSending: false,
-    isAIComposed: false,
-  });
+  useAppStore.getState().openCompose({ to: email.to, subject: email.subject, body: email.body, cc: email.cc ?? '', bcc: email.bcc ?? '' });
   const flow = useFlowStore.getState();
   flow.setRemindInDays(options.remindInDays);
   flow.requestComposeRestore();
 };
 
 export function useUndoSend() {
-  const { fetchSent } = useEmails();
-  const fetchSentRef = useRef(fetchSent);
-  fetchSentRef.current = fetchSent;
-
   const queueEmail = useCallback((email: OutgoingEmail): void => {
     const flow = useFlowStore.getState();
     const options: SendOptions = { remindInDays: flow.remindInDays };
@@ -46,7 +33,7 @@ export function useUndoSend() {
             afterDays: sentOptions.remindInDays,
           }).catch(() => toast.error('Sent, but the reminder could not be saved in this browser'));
         }
-        void fetchSentRef.current();
+        void refreshFolder('sent');
       },
       onUndo: (cancelled, cancelledOptions) => {
         restoreDraft(cancelled, cancelledOptions);

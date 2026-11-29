@@ -68,15 +68,15 @@ function InsightsBody({ insights }: { insights: Insights }) {
       ? `Last ${VOLUME_DAYS} days up to ${formatDay(insights.asOf)}.`
       : firstCovered === -1
         ? `Your latest messages are all older than ${VOLUME_DAYS} days.`
-        : `Last ${VOLUME_DAYS} days up to ${formatDay(insights.asOf)}. Days before ${formatDay(insights.days[firstCovered].startMs)} are not in the sample, so they are shaded instead of shown as zero.`;
+        : `Last ${VOLUME_DAYS} days up to ${formatDay(insights.asOf)}. Days before ${formatDay(insights.days[firstCovered].startMs)} are older than the scan, so they are shaded instead of shown as zero.`;
 
   return (
     <>
       <HealthSummary checks={checks} />
 
       <dl className="m-0 grid grid-cols-2 gap-3 @2xl:grid-cols-3 @4xl:grid-cols-5">
-        <StatTile label="Received" value={formatCount(insights.received)} note="in the sample" />
-        <StatTile label="Sent" value={formatCount(insights.sent)} note="in the sample" />
+        <StatTile label="Received" value={formatCount(insights.received)} note="in the scan" />
+        <StatTile label="Sent" value={formatCount(insights.sent)} note="in the scan" />
         <StatTile label="Unread in inbox" value={formatCount(insights.inboxUnread)} note="Gmail count" />
         <StatTile
           label="Median reply time"
@@ -101,7 +101,7 @@ function InsightsBody({ insights }: { insights: Insights }) {
               rows={insights.days.map((day) =>
                 day.covered
                   ? [formatWeekday(day.startMs), day.received, day.sent]
-                  : [formatWeekday(day.startMs), 'Not in sample', 'Not in sample']
+                  : [formatWeekday(day.startMs), 'Older than the scan', 'Older than the scan']
               )}
             />
           }
@@ -115,25 +115,25 @@ function InsightsBody({ insights }: { insights: Insights }) {
       <div className="grid gap-4 @3xl:grid-cols-2">
         <SenderFigure
           title="Top senders"
-          subtitle="By emails received in the sample. Read is the share you opened."
+          subtitle="By emails received in the scan. Read is the share you opened."
           senders={insights.topSenders}
-          empty="No received mail in the sample."
+          empty="No received mail in the scan."
         />
         <SenderFigure
           title="Top newsletters"
           subtitle="Senders whose mail carries mailing-list or unsubscribe headers."
           senders={insights.topNewsletters}
-          empty="No newsletters in the sample."
+          empty="No newsletters in the scan."
         />
       </div>
 
       <div className="grid gap-4 @3xl:grid-cols-2">
         <ChartFigure
           title="Unread backlog by age"
-          subtitle={`${formatCount(insights.inboxUnread)} unread in your inbox. The ages below cover the ${formatCount(insights.sampledUnread)} found in the sample${insights.complete ? '' : ', so older unread mail may be undercounted'}.`}
+          subtitle={`${formatCount(insights.inboxUnread)} unread in your inbox. The ages below cover the ${formatCount(insights.sampledUnread)} found in the scan${insights.complete ? '' : ', so older unread mail may be undercounted'}.`}
         >
           {insights.sampledUnread === 0 ? (
-            <p className="text-sm text-neutral-500 dark:text-neutral-400">No unread inbox mail in the sample.</p>
+            <p className="text-sm text-neutral-500 dark:text-neutral-400">No unread inbox mail in the scan.</p>
           ) : (
             <RankedBars
               caption="Unread inbox mail by age"
@@ -148,7 +148,7 @@ function InsightsBody({ insights }: { insights: Insights }) {
           title="When your mail arrives"
           subtitle={
             insights.peakHour === null
-              ? 'No dated received mail in the sample.'
+              ? 'No dated received mail in the scan.'
               : `Received mail by hour, in your local time. Busiest: ${formatHourRange(insights.peakHour)}.`
           }
           table={
@@ -189,7 +189,7 @@ export function InsightsView() {
           )}
         >
           {error && (
-            <p role="alert" className="text-sm text-error">
+            <p role="alert" className="text-sm text-error-ink">
               {error}
             </p>
           )}

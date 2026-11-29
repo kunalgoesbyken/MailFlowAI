@@ -29,7 +29,7 @@ function TextBody({ text, note }: { text: string; note?: string }) {
   return (
     <div className="text-sm leading-relaxed">
       {note && <p className="mb-2 text-xs text-neutral-500">{note}</p>}
-      <div className="whitespace-pre-wrap [overflow-wrap:anywhere]">{showQuote ? text : own}</div>
+      <div dir="auto" className="whitespace-pre-wrap [overflow-wrap:anywhere]">{showQuote ? text : own}</div>
       {quoted && <QuoteToggle open={showQuote} onToggle={() => setShowQuote((value) => !value)} />}
     </div>
   );

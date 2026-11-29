@@ -80,7 +80,7 @@ const GroqKeyForm = ({ onDone }: GroqKeyFormProps) => {
           onChange={(event) => setDraft(event.target.value)}
           aria-invalid={invalid}
         />
-        {invalid && <p className="text-xs text-error">A Groq key starts with {GROQ_KEY_PREFIX}</p>}
+        {invalid && <p className="text-xs text-error-ink">A Groq key starts with {GROQ_KEY_PREFIX}</p>}
       </div>
 
       <DialogFooter className="gap-2 sm:gap-0">

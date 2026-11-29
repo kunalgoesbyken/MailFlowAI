@@ -50,7 +50,7 @@ export function CleanupScreen() {
           <label className="flex items-center gap-1.5">
             Last
             <select
-              className="h-9 rounded-md border border-neutral-200 bg-white px-2 dark:border-neutral-800 dark:bg-neutral-950"
+              className="h-9 rounded-md border border-neutral-200 bg-surface px-2 dark:border-neutral-800"
               value={cleanup.scanLimit}
               disabled={scanning}
               onChange={(event) => cleanup.patch({ scanLimit: Number(event.target.value) })}

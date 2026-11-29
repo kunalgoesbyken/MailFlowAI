@@ -11,7 +11,7 @@ export const ChatError = ({ error, onOpenSettings }: ChatErrorProps) => {
   const { text, suggestKey } = describeChatError(error.message, hasOwnKey);
 
   return (
-    <div role="alert" className="space-y-1 text-xs text-error">
+    <div role="alert" className="space-y-1 text-xs text-error-ink">
       <p>{text}</p>
       {suggestKey && onOpenSettings && (
         <button onClick={onOpenSettings} className="underline">

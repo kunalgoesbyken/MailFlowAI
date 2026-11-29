@@ -121,7 +121,7 @@ export function LabelsSection() {
       <ul className="min-h-0 flex-1 overflow-y-auto">
         {status === 'loading' && labels.length === 0 && <li className="px-2.5 py-1 text-xs text-neutral-500">Loading labels...</li>}
         {status === 'error' && (
-          <li className="px-2.5 py-1 text-xs text-red-600 dark:text-red-400">
+          <li className="px-2.5 py-1 text-xs text-error-ink">
             Could not load labels.{' '}
             <button type="button" className="underline" onClick={() => void load()}>
               Retry
@@ -159,7 +159,7 @@ export function LabelsSection() {
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
                   <DropdownMenuItem onSelect={() => setNameDialog({ mode: 'rename', label })}>Rename</DropdownMenuItem>
-                  <DropdownMenuItem onSelect={() => setDeleting(label)} className="text-red-600 dark:text-red-400">
+                  <DropdownMenuItem onSelect={() => setDeleting(label)} className="text-error-ink">
                     Delete
                   </DropdownMenuItem>
                 </DropdownMenuContent>

@@ -12,7 +12,7 @@ type DraftInput = { intent: string; tone: ToneId };
 
 export const useDraftReply = (thread: Email[] | null) => {
   const user = useAppStore((state) => state.user);
-  const setCompose = useAppStore((state) => state.setCompose);
+  const openCompose = useAppStore((state) => state.openCompose);
   const { profile } = useVoiceProfile();
 
   const task = useAiTask(async (signal: AbortSignal, { intent, tone }: DraftInput): Promise<boolean> => {
@@ -31,7 +31,7 @@ export const useDraftReply = (thread: Email[] | null) => {
     );
 
     const { email, to } = pickReply(thread, user?.emailAddress);
-    setCompose(buildReplyCompose(email, { to, draft, isAIComposed: true }));
+    openCompose(buildReplyCompose(email, { to, draft, isAIComposed: true }));
     return true;
   });
 

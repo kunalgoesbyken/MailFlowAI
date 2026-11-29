@@ -1,14 +1,8 @@
-/**
- * Email address representation
- */
 export interface EmailAddress {
   name?: string;
   email: string;
 }
 
-/**
- * Email message model
- */
 export interface Email {
   id: string;
   threadId: string;
@@ -20,7 +14,7 @@ export interface Email {
   to: EmailAddress[];
   date: Date;
   body: string;
-  bodyIsHtml?: boolean; // True if body contains HTML that should be rendered
+  bodyIsHtml?: boolean;
   htmlBody?: string;
   attachments?: EmailAttachment[];
   isUnread: boolean;
@@ -41,9 +35,6 @@ export interface EmailAttachment {
   isInline: boolean;
 }
 
-/**
- * Filter state for email queries
- */
 export interface FilterState {
   query?: string;
   sender?: string;
@@ -52,9 +43,6 @@ export interface FilterState {
   isUnread?: boolean;
 }
 
-/**
- * View types in the app
- */
 export type ViewType =
   | 'inbox'
   | 'sent'
@@ -102,28 +90,25 @@ export interface GmailMessageBody {
   size?: number;
 }
 
-/**
- * Pagination status enum
- */
+export type Folder = 'inbox' | 'sent';
+
 export type PaginationStatus = 'idle' | 'loading' | 'error' | 'success';
 
-/**
- * Pagination state for a single folder (inbox or sent)
- */
 export interface FolderPaginationState {
-  pageToken: string | null;
   nextPageToken: string | null;
-  hasMore: boolean;
   status: PaginationStatus;
-  lastLoadedAt: number | null; // timestamp for cache-aware fetching
+  lastLoadedAt: number | null;
 }
 
-/**
- * Pagination state for both inbox and sent folders
- */
-export interface PaginationState {
-  inbox: FolderPaginationState;
-  sent: FolderPaginationState;
-}
+export type PaginationState = Record<Folder, FolderPaginationState>;
 
 export type SortOrder = 'newest' | 'oldest' | 'sender-asc' | 'subject-asc';
+
+export interface ComposeDraft {
+  to: string;
+  subject: string;
+  body: string;
+  cc: string;
+  bcc: string;
+  isAIComposed: boolean;
+}

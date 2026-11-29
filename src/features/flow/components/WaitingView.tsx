@@ -36,14 +36,7 @@ export function WaitingView() {
   }, []);
 
   const nudge = useCallback((entry: WaitingEntry) => {
-    useAppStore.getState().setCompose({
-      isOpen: true,
-      ...buildNudgeDraft(entry.reminder),
-      cc: '',
-      bcc: '',
-      isSending: false,
-      isAIComposed: false,
-    });
+    useAppStore.getState().openCompose(buildNudgeDraft(entry.reminder));
   }, []);
 
   const stop = useCallback(async (entry: WaitingEntry) => {
@@ -81,7 +74,7 @@ export function WaitingView() {
                     {entry.status === 'unknown' && ' - could not check for a reply'}
                   </p>
                 </div>
-                <span className={isDue ? 'shrink-0 text-xs font-medium text-amber-600' : 'shrink-0 text-xs text-neutral-500'}>
+                <span className={isDue ? 'shrink-0 text-xs font-medium text-warning' : 'shrink-0 text-xs text-neutral-500'}>
                   {isDue ? 'Follow-up due' : `Reminds ${dayjs(reminder.remindAt).fromNow()}`}
                 </span>
                 <Button variant="outline" size="sm" onClick={() => nudge(entry)}>

@@ -16,12 +16,16 @@ export const formatCount = (value: number): string => countFormat.format(value);
 export const formatAxis = (value: number): string =>
   value >= COMPACT_FROM ? compactFormat.format(value) : countFormat.format(value);
 
-const plural = (value: number, unit: string): string => `${value} ${unit}${value === 1 ? '' : 's'}`;
+const unitFormat = (unit: 'minute' | 'hour' | 'day') => new Intl.NumberFormat(undefined, { style: 'unit', unit, unitDisplay: 'long' });
+
+const minuteFormat = unitFormat('minute');
+const hourUnitFormat = unitFormat('hour');
+const dayUnitFormat = unitFormat('day');
 
 export const formatDuration = (ms: number): string => {
-  if (ms < HOUR_MS) return plural(Math.max(1, Math.round(ms / MINUTE_MS)), 'minute');
-  if (ms < DAY_MS) return plural(Math.round(ms / HOUR_MS), 'hour');
-  return plural(Math.round(ms / DAY_MS), 'day');
+  if (ms < HOUR_MS) return minuteFormat.format(Math.max(1, Math.round(ms / MINUTE_MS)));
+  if (ms < DAY_MS) return hourUnitFormat.format(Math.round(ms / HOUR_MS));
+  return dayUnitFormat.format(Math.round(ms / DAY_MS));
 };
 
 export const formatHour = (hour: number): string => hourFormat.format(new Date(2000, 0, 1, hour));

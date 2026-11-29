@@ -197,15 +197,7 @@ export const useCleanup = () => {
       }
 
       if (action.kind === 'mailto') {
-        useAppStore.getState().setCompose({
-          isOpen: true,
-          to: action.target.to,
-          subject: action.target.subject,
-          body: action.target.body,
-          cc: '',
-          isSending: false,
-          isAIComposed: false,
-        });
+        useAppStore.getState().openCompose(action.target);
         toast.info('Review the unsubscribe email and send it');
         return false;
       }

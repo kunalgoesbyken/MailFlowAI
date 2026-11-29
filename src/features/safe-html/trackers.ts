@@ -1,4 +1,4 @@
-export const TRACKER_HOSTS = [
+const TRACKER_HOSTS = [
   'mailtrack.io',
   'mltrk.io',
   'mailfoogae.appspot.com',
@@ -14,7 +14,7 @@ export const TRACKER_HOSTS = [
   'open.convertkit-mail2.com',
 ];
 
-export const TRACKER_PATH_MARKERS = ['/track/open', '/wf/open', '/open.php', '/open.gif', '/pixel.gif', '/e/o/', '/trk/open'];
+const TRACKER_PATH_MARKERS = ['/track/open', '/wf/open', '/open.php', '/open.gif', '/pixel.gif', '/e/o/', '/trk/open'];
 
 export const TRACKER_MAX_SIZE_PX = 2;
 

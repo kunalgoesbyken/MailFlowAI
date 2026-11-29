@@ -6,6 +6,7 @@ import { refreshToken, type TokenResponse } from '@/services/gmail/oauth';
 import { getOAuthConfig, initiateOAuth } from '@/services/auth';
 import { clearAllTokens, getTimestamp, getToken, setTimestamp, storeToken } from '@/lib/token-storage';
 import { hasPendingSends } from '@/features/flow/undo-send';
+import { clearInboxCache } from '@/features/offline/inbox-cache';
 
 export const MAX_ACCOUNTS = 3;
 
@@ -110,7 +111,7 @@ const freshen = async (account: StoredAccount): Promise<StoredAccount> => {
 
 const assertNothingUnsent = (): void => {
   if (hasPendingSends()) throw new Error('A message is still sending. Wait a few seconds, then try again.');
-  if (useAppStore.getState().compose.isOpen) throw new Error('Send or close the message you are writing first.');
+  if (useAppStore.getState().compose) throw new Error('Send or close the message you are writing first.');
 };
 
 const reloadMailbox = (): void => {
@@ -166,11 +167,12 @@ export const startAddAccount = (): void => {
   initiateOAuth(ADD_ACCOUNT_PROMPT);
 };
 
-export const signOutAll = (): void => {
+export const signOutAll = async (): Promise<void> => {
   assertNothingUnsent();
   clearSlot();
   writeParked([]);
   useAppStore.getState().logout();
+  await clearInboxCache();
   publish();
   reloadMailbox();
 };

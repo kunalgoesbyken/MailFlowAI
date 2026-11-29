@@ -1,6 +1,6 @@
 export const APP_NAME = 'MailFlowAI';
 export const APP_SHORT_NAME = 'MailFlow';
-export const APP_BACKGROUND_COLOR = '#181818';
+export const APP_DESCRIPTION = 'Free open-source Gmail client with an AI assistant.';
 export const THEME_COLOR_LIGHT = '#ffffff';
 export const THEME_COLOR_DARK = '#09090b';
 

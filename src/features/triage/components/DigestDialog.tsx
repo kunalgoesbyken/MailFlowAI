@@ -105,7 +105,7 @@ export function DigestDialog() {
               </div>
             )}
 
-            {state.status === 'error' && <p className="py-4 text-error">{state.message}</p>}
+            {state.status === 'error' && <p className="py-4 text-error-ink">{state.message}</p>}
 
             {state.status === 'ready' && !state.view.digest && (
               <p className="py-4 text-neutral-500">Nothing new, and nothing waiting on a reply.</p>

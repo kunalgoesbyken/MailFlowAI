@@ -1,26 +1,37 @@
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
-import dayjs from 'dayjs';
-import isToday from 'dayjs/plugin/isToday';
-import isYesterday from 'dayjs/plugin/isYesterday';
 
-dayjs.extend(isToday);
-dayjs.extend(isYesterday);
+const DAY_MS = 24 * 60 * 60 * 1000;
+const WEEKDAY_WINDOW_DAYS = 7;
+const ELLIPSIS = '...';
+const HIGH_SURROGATE_START = 0xd800;
+const HIGH_SURROGATE_END = 0xdbff;
+
+const timeFormat = new Intl.DateTimeFormat(undefined, { timeStyle: 'short' });
+const weekdayFormat = new Intl.DateTimeFormat(undefined, { weekday: 'short' });
+const monthDayFormat = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' });
+const fullDateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'long', timeStyle: 'short' });
+const relativeDayFormat = new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' });
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
-export function formatDate(date: Date): string {
-  const d = dayjs(date);
-  if (d.isToday()) return d.format('HH:mm');
-  if (d.isYesterday()) return 'Yesterday';
-  if (dayjs().diff(d, 'day') < 7) return d.format('ddd');
-  return d.format('MMM D');
+const startOfDay = (date: Date): number => new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
+
+const capitalize = (text: string): string => text.charAt(0).toLocaleUpperCase() + text.slice(1);
+
+export function formatDate(date: Date, now: Date = new Date()): string {
+  const value = new Date(date);
+  const daysAgo = Math.round((startOfDay(now) - startOfDay(value)) / DAY_MS);
+  if (daysAgo === 0) return timeFormat.format(value);
+  if (daysAgo === 1) return capitalize(relativeDayFormat.format(-1, 'day'));
+  if (daysAgo > 1 && daysAgo < WEEKDAY_WINDOW_DAYS) return weekdayFormat.format(value);
+  return monthDayFormat.format(value);
 }
 
 export function formatFullDate(date: Date): string {
-  return dayjs(date).format('MMMM D, YYYY [at] h:mm A');
+  return fullDateFormat.format(new Date(date));
 }
 
 export function base64UrlToBytes(str: string): Uint8Array<ArrayBuffer> {
@@ -53,69 +64,41 @@ export function extractName(address: string): string {
   return match ? match[1].replace(/^["']|["']$/g, '') : '';
 }
 
+const endsWithHighSurrogate = (text: string): boolean => {
+  const code = text.charCodeAt(text.length - 1);
+  return code >= HIGH_SURROGATE_START && code <= HIGH_SURROGATE_END;
+};
+
 export function truncate(text: string, maxLength: number): string {
-  return text.length <= maxLength ? text : text.slice(0, maxLength) + '...';
-}
-
-export function getInitials(name: string): string {
-  const parts = name.trim().split(/\s+/);
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
-}
-
-const AVATAR_COLORS = [
-  'bg-blue-600',
-  'bg-emerald-600',
-  'bg-orange-600',
-  'bg-rose-600',
-  'bg-indigo-600',
-  'bg-teal-600',
-  'bg-amber-600',
-  'bg-cyan-700',
-];
-
-export function getAvatarColor(email: string): string {
-  let hash = 0;
-  for (let i = 0; i < email.length; i++) {
-    hash = email.charCodeAt(i) + ((hash << 5) - hash);
-  }
-
-  return AVATAR_COLORS[Math.abs(hash) % AVATAR_COLORS.length];
-}
-
-export function isWithinLastDays(date: Date, days: number): boolean {
-  return dayjs().diff(dayjs(date), 'day') <= days && dayjs(date).diff(dayjs(), 'day') <= 0;
+  if (text.length <= maxLength) return text;
+  const cut = text.slice(0, maxLength);
+  return (endsWithHighSurrogate(cut) ? cut.slice(0, -1) : cut) + ELLIPSIS;
 }
 
 export function isWithinRange(date: Date, start?: Date, end?: Date): boolean {
-  const d = dayjs(date);
-  if (start && d.isBefore(dayjs(start))) return false;
-  if (end && d.isAfter(dayjs(end))) return false;
-  return true;
+  const time = new Date(date).getTime();
+  if (start && time < start.getTime()) return false;
+  return !(end && time > end.getTime());
 }
 
-export function debounce<T extends (...args: any[]) => any>(
-  func: T,
+export function debounce<Args extends unknown[]>(
+  func: (...args: Args) => void,
   wait: number
-): ((...args: Parameters<T>) => void) & { cancel: () => void } {
+): ((...args: Args) => void) & { cancel: () => void } {
   let timeoutId: ReturnType<typeof setTimeout> | null = null;
 
-  const debounced = (...args: Parameters<T>) => {
-    if (timeoutId !== null) {
-      clearTimeout(timeoutId);
-    }
+  const cancel = () => {
+    if (timeoutId !== null) clearTimeout(timeoutId);
+    timeoutId = null;
+  };
+
+  const debounced = (...args: Args) => {
+    cancel();
     timeoutId = setTimeout(() => {
-      func(...args);
       timeoutId = null;
+      func(...args);
     }, wait);
   };
 
-  debounced.cancel = () => {
-    if (timeoutId !== null) {
-      clearTimeout(timeoutId);
-      timeoutId = null;
-    }
-  };
-
-  return debounced;
+  return Object.assign(debounced, { cancel });
 }

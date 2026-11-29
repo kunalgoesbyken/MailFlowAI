@@ -32,7 +32,7 @@ export const buildHealthChecks = (insights: Insights): HealthCheck[] => {
       id: 'unread',
       status: byLevel(insights.inboxUnread, THRESHOLDS.unreadGood, THRESHOLDS.unreadWarning),
       title: `${formatCount(insights.inboxUnread)} unread in your inbox`,
-      detail: 'Counted by Gmail across your whole inbox, not only the sample.',
+      detail: 'Counted by Gmail across your whole inbox, not only the scanned messages.',
     },
   ];
 
@@ -41,7 +41,7 @@ export const buildHealthChecks = (insights: Insights): HealthCheck[] => {
     checks.push({
       id: 'stale',
       status: oldShare >= THRESHOLDS.oldUnreadSharePercent ? 'serious' : oldShare > 0 ? 'warning' : 'good',
-      title: `${oldShare}% of sampled unread mail is over a month old`,
+      title: `${oldShare}% of scanned unread mail is over a month old`,
       detail: 'Old unread mail is usually safe to archive or mark as read in bulk from Cleanup.',
     });
   }
@@ -57,7 +57,7 @@ export const buildHealthChecks = (insights: Insights): HealthCheck[] => {
             ? 'warning'
             : 'serious',
       title: `You open ${read}% of your newsletters`,
-      detail: `Newsletters are ${insights.newsletterShare ?? 0}% of the mail you received in the sample.`,
+      detail: `Newsletters are ${insights.newsletterShare ?? 0}% of the mail you received in the scan.`,
     });
   }
 
@@ -66,7 +66,7 @@ export const buildHealthChecks = (insights: Insights): HealthCheck[] => {
       id: 'reply',
       status: byLevel(insights.medianReplyMs, THRESHOLDS.replyGoodMs, THRESHOLDS.replyWarningMs),
       title: `You reply in ${formatDuration(insights.medianReplyMs)} (median)`,
-      detail: `Across ${formatCount(insights.replies)} replies found in the sample.`,
+      detail: `Across ${formatCount(insights.replies)} replies found in the scan.`,
     });
   }
 

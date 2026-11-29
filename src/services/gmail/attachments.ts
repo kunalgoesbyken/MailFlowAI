@@ -1,5 +1,5 @@
 import type { EmailAttachment, GmailMessagePayload } from '@/types/email';
-import { DEFAULT_MIME_TYPE } from './mime';
+import { cleanFilename, sanitizeMimeType } from './mime';
 
 const header = (part: GmailMessagePayload, name: string): string =>
   part.headers?.find((h) => h.name.toLowerCase() === name)?.value.trim().toLowerCase() ?? '';
@@ -27,8 +27,8 @@ export const collectAttachments = (messageId: string, payload?: GmailMessagePayl
       partId: part.partId ?? String(attachments.length),
       attachmentId,
       inlineData: attachmentId ? undefined : data,
-      filename,
-      mimeType: part.mimeType?.toLowerCase() || DEFAULT_MIME_TYPE,
+      filename: cleanFilename(filename),
+      mimeType: sanitizeMimeType(part.mimeType ?? ''),
       size: size ?? 0,
       isInline: isInlinePart(part),
     });

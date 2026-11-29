@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Check, ChevronsUpDown, LogOut, UserPlus } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAppStore } from '@/store';
-import { useGoogleAuth } from '@/hooks/useGoogleAuth';
+import { loginWithGoogle } from '@/features/auth/login';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -41,7 +41,6 @@ export function AccountSwitcher() {
   const userEmail = useAppStore((state) => state.user?.emailAddress);
   const active = useVaultStore((state) => state.active);
   const parked = useVaultStore((state) => state.parked);
-  const { login } = useGoogleAuth();
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -73,7 +72,7 @@ export function AccountSwitcher() {
   if (!isAuthenticated) {
     return (
       <div className="border-t border-neutral-200 pt-3 dark:border-neutral-800">
-        <Button variant="outline" className="w-full" onClick={() => login()}>
+        <Button variant="outline" className="w-full" onClick={loginWithGoogle}>
           Sign in with Google
         </Button>
       </div>

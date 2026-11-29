@@ -49,7 +49,7 @@ function LabelNameForm({ title, description, initialName = '', submitLabel, onSu
         aria-invalid={error ? true : undefined}
         placeholder="Label name, use / to nest"
       />
-      {error && <p role="alert" className="text-sm text-red-600 dark:text-red-400">{error}</p>}
+      {error && <p role="alert" className="text-sm text-error-ink">{error}</p>}
       <DialogFooter>
         <Button type="button" variant="ghost" onClick={onClose}>
           Cancel

@@ -26,6 +26,25 @@
   --color-accent-700: #1d4ed8;
 
   --color-error: #dc2626;
+  --color-error-ink: #dc2626;
+  --color-success: #15803d;
+  --color-warning: #b45309;
+  --color-warning-surface: #fffbeb;
+  --color-warning-line: #fde68a;
+  --color-warning-ink: #78350f;
+
+  --color-surface: #ffffff;
+  --color-surface-muted: #fafafa;
+  --color-surface-raised: #ffffff;
+  --color-paper: #ffffff;
+  --color-on-accent: #ffffff;
+  --color-scrim: rgb(0 0 0 / 0.4);
+
+  --color-chart-received: #257de0;
+  --color-chart-received-soft: #cce3fd;
+  --color-chart-sent: #d9541a;
+  --color-chart-grid: #e7e7e7;
+  --color-chart-baseline: #c2c2c2;
 }
 
 body {
@@ -38,9 +57,38 @@ body {
   color: var(--color-neutral-900);
 }
 
+.dark {
+  --color-neutral-500: #8a8a93;
+  --color-error-ink: #f87171;
+  --color-success: #4ade80;
+  --color-warning: #fbbf24;
+  --color-warning-surface: #2b1d08;
+  --color-warning-line: #4d3410;
+  --color-warning-ink: #fde68a;
+  --color-surface: #09090b;
+  --color-surface-muted: #09090b;
+  --color-surface-raised: #18181b;
+  --color-chart-received: #338ced;
+  --color-chart-received-soft: #0e3d7e;
+  --color-chart-sent: #e76624;
+  --color-chart-grid: #303030;
+  --color-chart-baseline: #474747;
+}
+
 .dark body {
   background: var(--color-neutral-950);
   color: var(--color-neutral-100);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 button:not(:disabled) {
