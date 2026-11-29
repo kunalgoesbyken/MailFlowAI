@@ -9,6 +9,7 @@ import { DigestDialog } from './DigestDialog';
 import { TriageNotice } from './TriageNotice';
 import { TriageProgress } from './TriageProgress';
 import { TriageSettings } from './TriageSettings';
+import { TAB_ICONS } from './tab-icons';
 
 type TabEntry = { tab: TriageTab; name: string; count: number | null };
 
@@ -47,13 +48,17 @@ export function TriageBar() {
     <div className="border-b border-neutral-200 bg-surface dark:border-neutral-800">
       {mode === 'unset' && <TriageNotice />}
       <div className="flex items-center gap-2 pr-3">
-        <div role="tablist" aria-label="Inbox categories" className="flex h-12 min-w-0 flex-1 overflow-x-auto">
-          {tabs.map(({ tab, name, count }) => (
-            <UnderlineTab key={tab} selected={activeTab === tab} onClick={() => selectTab(tab)}>
-              {name}
-              {count !== null && <span className="text-xs font-normal tabular-nums text-neutral-600 dark:text-neutral-400">{count}</span>}
-            </UnderlineTab>
-          ))}
+        <div role="tablist" aria-label="Inbox categories" className="flex min-w-0 flex-1 overflow-x-auto">
+          {tabs.map(({ tab, name, count }) => {
+            const Icon = TAB_ICONS[tab];
+            return (
+              <UnderlineTab key={tab} selected={activeTab === tab} onClick={() => selectTab(tab)} className="h-12 gap-3 md:h-14 md:min-w-32">
+                <Icon className="size-5 shrink-0" aria-hidden />
+                {name}
+                {count !== null && <span className="text-xs font-normal tabular-nums text-neutral-600 dark:text-neutral-400">{count}</span>}
+              </UnderlineTab>
+            );
+          })}
         </div>
         <TriageProgress pending={pending} onStop={stop} onRun={run} />
         <DigestDialog />

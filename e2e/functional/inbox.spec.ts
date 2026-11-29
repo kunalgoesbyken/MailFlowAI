@@ -120,6 +120,10 @@ test.describe('inbox list', () => {
     await openEmail(page, 'Re: Quote for a new ordering site?');
     const messages = main(page).getByRole('article');
     await expect(messages).toHaveCount(3);
+    await expect(messages.nth(0).getByRole('button', { expanded: false })).toContainText('Hannah Mercer');
+    await expect(messages.nth(1).getByRole('button', { expanded: false })).toContainText('Jordan Avery');
+    await expect(messages.nth(2).getByRole('button', { expanded: false })).toHaveCount(0);
+    await messages.nth(0).getByRole('button', { expanded: false }).click();
     await expect(messages.nth(0)).toContainText('Hannah Mercer');
     await expect(messages.nth(0)).toContainText('Could you give us a rough quote');
     await expect(messages.nth(1)).toContainText('Jordan Avery');

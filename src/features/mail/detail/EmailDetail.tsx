@@ -1,5 +1,5 @@
 import { useEffect, useRef, useMemo, memo, useState } from 'react';
-import { Forward, Loader2, Reply } from 'lucide-react';
+import { Forward, Loader2, Reply, ReplyAll } from 'lucide-react';
 import type { Email } from '@/types/email';
 import { useAppStore } from '@/store';
 import { Button } from '@/components/ui/button';
@@ -9,16 +9,17 @@ import { ReplyWithAI } from '@/features/voice/components/ReplyWithAI';
 import { SmartReplyChips } from '@/features/voice/components/SmartReplyChips';
 import { archiveEmail, deleteEmail, markAsRead, starEmail } from '../actions';
 import { startForward, startReply } from '../compose/start';
+import { replyAllCc, startReplyAll } from './reply-all';
 import { useThread } from './useThread';
 
-const SHOWN_LATEST = 2;
-const MIN_COLLAPSED = 2;
+const PILL = 'rounded-full px-4';
 
 export const EmailDetail = memo(function EmailDetail({ email }: { email: Email }) {
   const setSelectedEmailId = useAppStore((state) => state.setSelectedEmailId);
+  const userEmail = useAppStore((state) => state.user?.emailAddress);
   const { thread, isLoading } = useThread(email.threadId);
   const scrollRef = useRef<HTMLDivElement>(null);
-  const [isExpanded, setIsExpanded] = useState(false);
+  const [expandedIds, setExpandedIds] = useState<ReadonlySet<string>>(() => new Set([email.id]));
 
   const onBack = () => setSelectedEmailId(null);
 
@@ -31,10 +32,10 @@ export const EmailDetail = memo(function EmailDetail({ email }: { email: Email }
     [thread, email]
   );
 
-  const hiddenCount = isExpanded ? 0 : displayEmails.length - 1 - SHOWN_LATEST;
-  const isCollapsed = hiddenCount >= MIN_COLLAPSED;
-  const visibleEmails = isCollapsed ? [displayEmails[0], ...displayEmails.slice(-SHOWN_LATEST)] : displayEmails;
   const lastEmail = displayEmails[displayEmails.length - 1];
+  const canReplyAll = replyAllCc(lastEmail, userEmail) !== '';
+
+  const expand = (id: string): void => setExpandedIds((current) => new Set(current).add(id));
 
   const thenBack = (action: (id: string) => unknown) => (id: string) => {
     void action(id);
@@ -45,30 +46,25 @@ export const EmailDetail = memo(function EmailDetail({ email }: { email: Email }
     <div className="flex h-full flex-col bg-surface">
       <EmailDetailHeader
         email={email}
-        displayEmails={displayEmails}
         onBack={onBack}
-        onReply={startReply}
-        onForward={startForward}
         onStar={starEmail}
         onArchive={thenBack(archiveEmail)}
         onDelete={thenBack(deleteEmail)}
         onMarkUnread={thenBack((id) => markAsRead(id, false))}
       />
 
-      <div ref={scrollRef} className="flex-1 overflow-y-auto px-4">
-        <div className="mx-auto max-w-3xl">
-          {visibleEmails.map((msg, index) => (
-            <div key={msg.id}>
-              {isCollapsed && index === 1 && (
-                <Button variant="ghost" size="sm" className="my-2 w-full" onClick={() => setIsExpanded(true)}>
-                  Show {hiddenCount} earlier {hiddenCount === 1 ? 'message' : 'messages'}
-                </Button>
-              )}
-              <EmailMessageCard msg={msg} />
-            </div>
+      <div ref={scrollRef} className="flex-1 overflow-y-auto">
+        <div className="mx-auto max-w-4xl">
+          {displayEmails.map((msg) => (
+            <EmailMessageCard
+              key={msg.id}
+              msg={msg}
+              isExpanded={msg.id === lastEmail.id || expandedIds.has(msg.id)}
+              onExpand={() => expand(msg.id)}
+            />
           ))}
           {isLoading && (
-            <p className="flex items-center gap-2 py-3 text-xs text-neutral-500">
+            <p className="flex items-center gap-2 px-4 py-3 text-xs text-neutral-600 md:px-6 dark:text-neutral-400">
               <Loader2 className="h-3 w-3 animate-spin" />
               Loading conversation
             </p>
@@ -78,16 +74,22 @@ export const EmailDetail = memo(function EmailDetail({ email }: { email: Email }
 
       <SmartReplyChips thread={thread ? displayEmails : null} />
 
-      <footer className="flex shrink-0 gap-2 border-t border-neutral-200 px-4 py-3 dark:border-neutral-800">
-        <Button variant="outline" onClick={() => startReply(lastEmail.id)}>
+      <footer className="flex shrink-0 flex-wrap gap-2 px-4 py-3 md:px-6">
+        <Button variant="outline" className={PILL} onClick={() => startReply(lastEmail.id)}>
           <Reply />
           Reply
         </Button>
-        <ReplyWithAI thread={thread ? displayEmails : null} />
-        <Button variant="outline" onClick={() => startForward(lastEmail.id)}>
+        {canReplyAll && (
+          <Button variant="outline" className={PILL} onClick={() => startReplyAll(lastEmail.id)}>
+            <ReplyAll />
+            Reply all
+          </Button>
+        )}
+        <Button variant="outline" className={PILL} onClick={() => startForward(lastEmail.id)}>
           <Forward />
           Forward
         </Button>
+        <ReplyWithAI thread={thread ? displayEmails : null} />
       </footer>
     </div>
   );

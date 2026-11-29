@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { useAppStore } from '@/store';
 import { isFolder, type Folder } from '@/types/email';
 import { refreshFolder } from './mailbox';
+import { useFolderRefresh } from './useFolderRefresh';
 
 const MAILBOX_POLL_INTERVAL_MS = 30_000;
 
@@ -21,7 +22,6 @@ export function useMailboxSync(): { isSyncing: boolean; sync: () => Promise<void
   const isAuthenticated = useAppStore((state) => state.isAuthenticated);
   const view = useAppStore((state) => state.currentView);
   const folder = isFolder(view) ? view : null;
-  const [isSyncing, setIsSyncing] = useState(false);
 
   useEffect(() => {
     if (!isAuthenticated) return;
@@ -36,15 +36,7 @@ export function useMailboxSync(): { isSyncing: boolean; sync: () => Promise<void
 
   useRefillWhenEmptied(folder);
 
-  const sync = useCallback(async () => {
-    if (!folder) return;
-    setIsSyncing(true);
-    try {
-      await refreshFolder(folder);
-    } finally {
-      setIsSyncing(false);
-    }
-  }, [folder]);
+  const { isSyncing, refresh } = useFolderRefresh(folder);
 
-  return { isSyncing, sync };
+  return { isSyncing, sync: refresh };
 }

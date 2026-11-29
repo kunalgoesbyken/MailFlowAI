@@ -23,6 +23,8 @@ export const ALLOWED_CONSOLE_ERRORS: readonly RegExp[] = [
   /^Failed to load resource: net::ERR_INTERNET_DISCONNECTED/,
 ];
 
+export const SANDBOX_SCRIPT_BLOCKED = /^Blocked script execution in 'about:srcdoc' because the document's frame is sandboxed/;
+
 export type AiCall = {
   path: string;
   method: string;

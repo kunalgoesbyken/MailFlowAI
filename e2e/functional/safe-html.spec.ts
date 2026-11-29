@@ -1,9 +1,8 @@
 import type { Page, Request } from '@playwright/test';
-import { emailRow, expect, loadAllPages, openEmail, test, xssMarker } from '../fixtures';
+import { SANDBOX_SCRIPT_BLOCKED, emailRow, expect, loadAllPages, openEmail, test, xssMarker } from '../fixtures';
 
 const SUBJECT = 'Phishing sample';
 const SENDER = 'alerts@billing-cloudnest.example';
-const SANDBOX_SCRIPT_BLOCKED = /^Blocked script execution in 'about:srcdoc' because the document's frame is sandboxed/;
 const REMOTE_HOSTS = /^https?:\/\/([a-z0-9-]+\.)*billing-cloudnest\.example\//;
 
 const frameElement = (page: Page) => page.locator('#main-content iframe[title^="Message from"]');

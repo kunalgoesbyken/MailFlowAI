@@ -62,9 +62,9 @@ test.describe('reply', () => {
     await expect(page.getByRole('article').last()).toContainText('Roughly four weeks');
   });
 
-  test('the header Reply button and the footer Reply button open the same draft', async ({ demoPage: page }) => {
+  test('the message Reply button and the footer Reply button open the same draft', async ({ demoPage: page }) => {
     await openEmail(page, 'Saturday hike?');
-    await page.locator('#main-content header').getByRole('button', { name: 'Reply', exact: true }).click();
+    await page.locator('#main-content article').last().getByRole('button', { name: 'Reply', exact: true }).click();
     const fromHeader = await composer(page).getByPlaceholder('To').inputValue();
     await composer(page).getByRole('button', { name: 'Close', exact: true }).click();
     await footer(page).getByRole('button', { name: 'Reply', exact: true }).click();

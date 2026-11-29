@@ -1,19 +1,15 @@
-import { useEffect } from 'react';
-import { X } from 'lucide-react';
 import { toast } from 'sonner';
 import type { Email } from '@/types/email';
 import { changeLabels } from '@/features/bulk/ops';
-import { isEditableLabel, useLabelsStore } from '../store';
+import { appliedLabelsOf, useLabelsStore } from '../store';
+import { useEnsureLabels } from '../useEnsureLabels';
+import { LabelChip } from './LabelChip';
 
 export function LabelChips({ email }: { email: Email }) {
   const labels = useLabelsStore((state) => state.labels);
-  const load = useLabelsStore((state) => state.load);
+  useEnsureLabels();
 
-  useEffect(() => {
-    if (useLabelsStore.getState().status === 'idle') void load();
-  }, [load]);
-
-  const applied = labels.filter((label) => isEditableLabel(label) && email.labels.includes(label.id));
+  const applied = appliedLabelsOf(labels, email.labels);
   if (applied.length === 0) return null;
 
   const remove = (labelId: string, name: string): void => {
@@ -23,21 +19,10 @@ export function LabelChips({ email }: { email: Email }) {
   };
 
   return (
-    <ul aria-label="Labels on this message" className="mt-2 flex flex-wrap gap-1.5">
+    <ul aria-label="Labels on this message" className="flex max-h-16 min-w-0 flex-wrap items-center gap-1 overflow-y-auto">
       {applied.map((label) => (
-        <li
-          key={label.id}
-          className="flex items-center gap-1 rounded-full bg-neutral-100 py-0.5 pl-2.5 pr-1 text-xs text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300"
-        >
-          {label.name}
-          <button
-            type="button"
-            onClick={() => remove(label.id, label.name)}
-            aria-label={`Remove label ${label.name}`}
-            className="rounded-full p-0.5 hover:bg-neutral-200 dark:hover:bg-neutral-700"
-          >
-            <X className="h-3 w-3" />
-          </button>
+        <li key={label.id} className="flex min-w-0">
+          <LabelChip name={label.name} onRemove={() => remove(label.id, label.name)} />
         </li>
       ))}
     </ul>

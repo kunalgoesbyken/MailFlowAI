@@ -5,6 +5,7 @@ type MultiSelectState = {
   ids: ReadonlySet<string>;
   toggle: (id: string) => void;
   setMany: (ids: string[], selected: boolean) => void;
+  replace: (ids: string[]) => void;
   clear: () => void;
 };
 
@@ -27,6 +28,7 @@ export const useMultiSelect = create<MultiSelectState>((set) => ({
       }
       return { ids };
     }),
+  replace: (ids) => set({ ids: new Set(ids) }),
   clear: () => set((state) => (state.ids.size === 0 ? state : { ids: EMPTY })),
 }));
 
