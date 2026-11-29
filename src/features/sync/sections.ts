@@ -17,6 +17,7 @@ import {
   storedRuleSchema,
 } from '@/features/rules/db';
 import { useRulesStore } from '@/features/rules/store';
+import { reservedLabelProblem } from '@/features/rules/labels';
 import { TRIAGE_MODES, useTriageStore } from '@/features/triage/store';
 import { readStoredVoice, storedVoiceSchema, writeStoredVoice } from '@/features/voice/store';
 
@@ -134,7 +135,7 @@ export const SECTIONS: readonly SyncSection[] = [
     schema: z.array(ruleSchemas.rule),
     empty: [],
     read: async (account) => sortedBy((await listRules(account)).map(withoutAccount), idOf),
-    write: (account, rules) => replaceRules(account, owned(account, rules)),
+    write: (account, rules) => replaceRules(account, owned(account, rules.filter((item) => reservedLabelProblem(item.rule) === null))),
     merge: (local, incoming) => union(local, incoming, idOf),
     refresh: reloadRules,
   }),

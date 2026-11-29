@@ -31,7 +31,7 @@ import {
 import { createReplyDraft, type DraftVoice } from './draft';
 import { errorMessage } from './errors';
 import { applyLocalChange, findInInbox } from './inbox-sync';
-import { AI_DRAFT_LABEL } from './labels';
+import { AI_DRAFT_LABEL, reservedLabelProblem } from './labels';
 import { NO_FIRST_TIME_SENDERS, loadFirstTimeSenders } from './first-time';
 import { usesCategory, usesFirstTimeSender, type MatchContext } from './match';
 import {
@@ -217,7 +217,7 @@ export const execute = async ({ voice, onlyRuleId, allowDrafts }: RunOptions): P
   const now = Date.now();
 
   const sources: PlanSource[] = rules
-    .filter((rule) => (onlyRuleId ? rule.id === onlyRuleId : rule.enabled))
+    .filter((rule) => (onlyRuleId ? rule.id === onlyRuleId : rule.enabled) && reservedLabelProblem(rule.rule) === null)
     .map((rule) => ({ id: rule.id, name: rule.rule.name, rule: rule.rule, since: onlyRuleId ? null : rule.enabledAt ?? now }));
   if (!onlyRuleId && settings.autoDraft) {
     sources.push({ id: AUTO_DRAFT_ID, name: AUTO_DRAFT_NAME, rule: null, since: settings.autoDraftEnabledAt ?? now });

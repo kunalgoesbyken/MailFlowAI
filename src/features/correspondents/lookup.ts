@@ -7,7 +7,9 @@ import { correspondentKey, listCorrespondents, saveCorrespondents, type Correspo
 
 const QUOTE = '"';
 
-const isQueryable = (address: string): boolean => address.includes('@') && ![...address].some((char) => char === QUOTE || char.trim() === '');
+const STRICT_ADDRESS = /^[^\s@"()<>,;:[\]]+@[a-z0-9-]+(\.[a-z0-9-]+)+$/i;
+
+const isQueryable = (address: string): boolean => STRICT_ADDRESS.test(address);
 
 const sentQuery = (address: string): string => `in:sent to:${QUOTE}${address}${QUOTE}`;
 
