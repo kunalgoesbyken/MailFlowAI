@@ -10,6 +10,8 @@
     "start": "next start",
     "lint": "eslint src app",
     "eval": "vitest run --config evals/vitest.config.ts",
+    "eval:tokens": "vitest run --config evals/vitest.config.ts evals/tokens.eval.ts",
+    "test:unit": "vitest run --config evals/vitest.unit.config.ts",
     "test:e2e": "playwright test"
   },
   "dependencies": {
