@@ -36,7 +36,7 @@ function ScanProgressBar({ progress }: { progress: ScanProgress }) {
         aria-valuetext={progressText(progress)}
         className="h-1.5 w-full overflow-hidden rounded-full bg-chart-received-soft"
       >
-        <div className="h-full rounded-full bg-chart-received transition-[width]" style={{ width: `${value}%` }} />
+        <div className="h-full rounded-full bg-chart-received" style={{ width: `${value}%` }} />
       </div>
       <p className="text-xs text-neutral-500 dark:text-neutral-400">{progressText(progress)}</p>
     </div>
@@ -52,14 +52,14 @@ export function ScanBar({ oldestMs }: { oldestMs: number | null }) {
   return (
     <div className="flex flex-col gap-2 border-b border-neutral-200 px-4 py-3 dark:border-neutral-800">
       <div className="flex flex-wrap items-center gap-2">
-        <h2 className="flex-1 text-base font-semibold">Insights</h2>
+        <h2 className="flex-1 text-lg font-normal">Insights</h2>
         <label className="flex items-center gap-1.5 text-xs text-neutral-500 dark:text-neutral-400">
           Messages to read
           <select
             value={sampleSize}
             disabled={scanning}
             onChange={(event) => setSampleSize(Number(event.target.value))}
-            className="rounded-md border border-neutral-200 bg-surface px-1.5 py-1 text-xs text-neutral-900 dark:border-neutral-800 dark:text-neutral-100"
+            className="rounded border border-neutral-300 bg-surface px-1.5 py-1 text-xs text-neutral-900 dark:border-neutral-700 dark:text-neutral-100 pointer-coarse:min-h-11 pointer-coarse:text-base"
           >
             {SAMPLE_SIZES.map((size) => (
               <option key={size} value={size}>

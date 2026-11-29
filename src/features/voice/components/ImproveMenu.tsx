@@ -1,5 +1,5 @@
 import { useState, type RefObject } from 'react';
-import { Loader2, Undo2, WandSparkles } from 'lucide-react';
+import { Loader2, PenLine, Undo2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -39,9 +39,8 @@ export function ImproveMenu({ bodyRef, body, setBody }: ImproveMenuProps) {
       ) : (
         <Popover open={open} onOpenChange={setOpen}>
           <PopoverTrigger asChild>
-            <Button type="button" variant="ghost" size="sm">
-              <WandSparkles />
-              Improve
+            <Button type="button" variant="ghost" size="icon" aria-label="Improve with AI" title="Improve with AI">
+              <PenLine />
             </Button>
           </PopoverTrigger>
           <PopoverContent align="start" side="top" className="flex w-64 flex-col gap-2 p-3" onKeyDown={(e) => e.stopPropagation()}>

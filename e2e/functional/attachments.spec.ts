@@ -82,7 +82,7 @@ test.describe('attachments', () => {
   test('closing the composer clears its attachments', async ({ demoPage: page }) => {
     await openComposer(page);
     await fileInput(page).setInputFiles(textFile('gone.txt'));
-    await composer(page).getByRole('button', { name: 'Close compose' }).click();
+    await composer(page).getByRole('button', { name: 'Close', exact: true }).click();
     await openComposer(page);
     await expect(composer(page)).not.toContainText('gone.txt');
   });

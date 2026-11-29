@@ -117,7 +117,7 @@ export const openDemo = async (page: Page): Promise<void> => {
 
 export const composer = composeDialog;
 
-export const closeComposer = (page: Page): Promise<void> => composer(page).getByRole('button', { name: 'Close compose' }).click();
+export const closeComposer = (page: Page): Promise<void> => composer(page).getByRole('button', { name: 'Close', exact: true }).click();
 
 export const palette = paletteDialog;
 

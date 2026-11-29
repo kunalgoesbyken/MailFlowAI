@@ -49,7 +49,7 @@ export function SnoozedView() {
       ) : (
         <ul>
           {records.map((record) => (
-            <li key={record.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-neutral-100 px-4 py-3 text-sm dark:border-neutral-900">
+            <li key={record.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-neutral-100 px-4 py-3 text-sm hover:bg-neutral-50 dark:border-neutral-900 dark:hover:bg-neutral-900">
               <div className="min-w-0 basis-full sm:basis-0 sm:flex-1">
                 <p className="truncate font-medium">{record.subject || '(no subject)'}</p>
                 <p className="truncate text-xs text-neutral-500">From {record.from}</p>

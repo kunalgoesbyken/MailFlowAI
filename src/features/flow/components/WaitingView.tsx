@@ -62,7 +62,7 @@ export function WaitingView() {
             return (
               <li
                 key={reminder.threadId}
-                className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-neutral-100 px-4 py-3 text-sm dark:border-neutral-900"
+                className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-neutral-100 px-4 py-3 text-sm hover:bg-neutral-50 dark:border-neutral-900 dark:hover:bg-neutral-900"
               >
                 <div className="min-w-0 basis-full sm:basis-0 sm:flex-1">
                   <p className="truncate font-medium">{reminder.subject || '(no subject)'}</p>

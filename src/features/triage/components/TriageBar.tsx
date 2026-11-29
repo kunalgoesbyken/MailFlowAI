@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { cn } from '@/lib/utils';
+import { UnderlineTab } from '@/components/ui/underline-tab';
 import { useAppStore } from '@/store';
 import { TRIAGE_CATEGORIES, TRIAGE_META } from '../categories';
 import { countByCategory } from '../selectors';
@@ -46,25 +46,13 @@ export function TriageBar() {
   return (
     <div className="border-b border-neutral-200 bg-surface dark:border-neutral-800">
       {mode === 'unset' && <TriageNotice />}
-      <div className="flex items-center gap-2 px-3 py-1.5">
-        <div role="tablist" aria-label="Inbox categories" className="flex min-w-0 flex-1 gap-1 overflow-x-auto">
+      <div className="flex items-center gap-2 pr-3">
+        <div role="tablist" aria-label="Inbox categories" className="flex h-12 min-w-0 flex-1 overflow-x-auto">
           {tabs.map(({ tab, name, count }) => (
-            <button
-              key={tab}
-              role="tab"
-              type="button"
-              aria-selected={activeTab === tab}
-              onClick={() => selectTab(tab)}
-              className={cn(
-                'flex shrink-0 items-center gap-1.5 rounded-md px-2.5 py-1 text-sm',
-                activeTab === tab
-                  ? 'bg-neutral-100 font-medium dark:bg-neutral-800'
-                  : 'text-neutral-600 hover:bg-neutral-100 dark:text-neutral-400 dark:hover:bg-neutral-900'
-              )}
-            >
+            <UnderlineTab key={tab} selected={activeTab === tab} onClick={() => selectTab(tab)}>
               {name}
-              {count !== null && <span className="text-xs tabular-nums text-neutral-500">{count}</span>}
-            </button>
+              {count !== null && <span className="text-xs font-normal tabular-nums text-neutral-600 dark:text-neutral-400">{count}</span>}
+            </UnderlineTab>
           ))}
         </div>
         <TriageProgress onStop={stop} onResume={resume} />

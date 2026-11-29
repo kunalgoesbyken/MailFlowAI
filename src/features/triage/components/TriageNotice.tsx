@@ -6,7 +6,7 @@ export function TriageNotice() {
   const setMode = useTriageStore((state) => state.setMode);
 
   return (
-    <div className="flex flex-wrap items-center gap-3 border-b border-neutral-200 bg-accent-50 px-4 py-2.5 text-sm dark:border-neutral-800 dark:bg-accent-600/10">
+    <div className="flex flex-wrap items-center gap-3 border-b border-neutral-200 bg-surface-muted px-4 py-2.5 text-sm dark:border-neutral-800">
       <p className="min-w-0 flex-1 basis-80">
         <span className="font-medium">Sort your inbox with AI.</span> Each new email is classified into{' '}
         {CATEGORY_NAME_LIST}. The category is saved as a Gmail label named{' '}

@@ -1,4 +1,3 @@
-import { Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { senderLabel } from '@/features/safe-html/sender-label';
 import { COLD_SIGNALS } from '../data/cold-signals';
@@ -70,7 +69,7 @@ export function ColdPanel({
             onClick={onAskAi}
             title="Sends the sender, subject and a short snippet of these emails to the AI provider"
           >
-            <Sparkles /> Ask AI about {askAiCount} unsure
+            Ask AI about {askAiCount} unsure
           </Button>
         )}
         <label className="ml-auto flex items-center gap-1.5">
@@ -89,7 +88,7 @@ export function ColdPanel({
           rows.map((row) => (
             <label
               key={row.message.id}
-              className="flex items-start gap-3 border-b border-neutral-100 px-4 py-2 text-sm dark:border-neutral-900"
+              className="flex items-start gap-3 border-b border-neutral-100 px-4 py-2 text-sm hover:bg-neutral-50 dark:border-neutral-900 dark:hover:bg-neutral-900"
             >
               <input
                 type="checkbox"

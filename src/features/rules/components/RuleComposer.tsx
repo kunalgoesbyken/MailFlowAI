@@ -106,7 +106,7 @@ export function RuleComposer({ editing, onDone }: RuleComposerProps) {
               key={example}
               type="button"
               onClick={() => setText(example)}
-              className="rounded-full border border-neutral-200 px-2.5 py-0.5 text-xs text-neutral-600 hover:bg-neutral-100 dark:border-neutral-800 dark:text-neutral-400 dark:hover:bg-neutral-900"
+              className="rounded border border-neutral-200 px-2 py-0.5 text-xs text-neutral-600 hover:bg-neutral-100 dark:border-neutral-800 dark:text-neutral-400 dark:hover:bg-neutral-800"
             >
               {example}
             </button>
@@ -138,7 +138,7 @@ export function RuleComposer({ editing, onDone }: RuleComposerProps) {
         </p>
       )}
       {pending && (
-        <div className="grid gap-3 rounded-md bg-neutral-50 p-3 dark:bg-neutral-900">
+        <div className="grid gap-3 rounded bg-neutral-50 p-3 dark:bg-neutral-900">
           <p className="text-sm font-medium">{pending.rule.name}</p>
           <RuleSummary rule={pending.rule} />
           <RulePreview rule={pending.rule} />

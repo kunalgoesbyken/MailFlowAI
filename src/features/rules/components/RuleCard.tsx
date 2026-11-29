@@ -43,7 +43,7 @@ export function RuleCard({ rule }: { rule: StoredRule }) {
   };
 
   return (
-    <li className="grid gap-2 border-b border-neutral-100 px-4 py-3 dark:border-neutral-900">
+    <li className="grid gap-2 border-b border-neutral-100 px-4 py-3 hover:bg-neutral-50 dark:border-neutral-900 dark:hover:bg-neutral-900">
       <div className="flex items-start gap-3">
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-medium">{rule.rule.name}</p>

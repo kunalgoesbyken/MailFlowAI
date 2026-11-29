@@ -44,7 +44,7 @@ export function StatTile({ label, value, note }: StatTileProps) {
   return (
     <div className="flex min-w-0 flex-col gap-0.5 rounded-lg border border-neutral-200 p-3 dark:border-neutral-800">
       <dt className="text-xs text-neutral-500 dark:text-neutral-400">{label}</dt>
-      <dd className="m-0 text-xl font-semibold text-neutral-900 dark:text-neutral-100">{value}</dd>
+      <dd className="m-0 text-xl font-normal text-neutral-900 dark:text-neutral-100">{value}</dd>
       {note && <dd className="m-0 text-xs text-neutral-500 dark:text-neutral-400">{note}</dd>}
     </div>
   );
