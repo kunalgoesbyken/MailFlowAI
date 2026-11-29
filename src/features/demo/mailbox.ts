@@ -12,6 +12,7 @@ import {
   getAttachment,
   getLabel,
   getThread,
+  insertMessage,
   json,
   listDrafts,
   listMessages,
@@ -20,6 +21,7 @@ import {
   renameLabel,
   sendMessage,
   sendUpload,
+  trashMessage,
 } from './handlers';
 import { DEMO_ACCOUNT } from './is-demo';
 import { CATEGORY_LABEL } from './label-ids';
@@ -105,6 +107,7 @@ const route = async (mailbox: DemoMailbox, request: Request): Promise<Response> 
 
   if (resource === 'messages') {
     if (method === 'GET' && segments.length === 1) return listMessages(mailbox, params);
+    if (method === 'POST' && segments.length === 1) return insertMessage(mailbox, await readBody());
     if (method === 'POST' && id === 'send' && segments.length === 2) return sendMessage(mailbox, await readBody());
     if (method === 'POST' && id === 'batchModify' && segments.length === 2) return batchModify(mailbox, await readBody());
 
@@ -116,6 +119,7 @@ const route = async (mailbox: DemoMailbox, request: Request): Promise<Response> 
     if (method === 'POST' && action === 'modify' && segments.length === 3) {
       return modifyMessage(mailbox, message, await readBody());
     }
+    if (method === 'POST' && action === 'trash' && segments.length === 3) return trashMessage(mailbox, message);
     if (method === 'GET' && action === 'attachments' && segments.length === 4) return getAttachment(message, segments[3]);
   }
 

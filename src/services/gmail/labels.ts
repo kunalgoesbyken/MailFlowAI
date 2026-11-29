@@ -25,13 +25,19 @@ export type LabelMethods = {
   listLabels(): Promise<GmailLabel[]>;
   getLabelCounts(labelId: string, signal?: AbortSignal): Promise<GmailLabelCounts>;
   createLabel(name: string): Promise<GmailLabel>;
-  ensureLabel(name: string): Promise<string>;
+  findLabel(name: string): Promise<GmailLabel | undefined>;
+  ensureLabel(name: string, visibility?: LabelVisibility): Promise<string>;
   updateLabel(id: string, name: string): Promise<GmailLabel>;
   deleteLabel(id: string): Promise<void>;
   batchModifyMessages(ids: string[], addLabels: string[], removeLabels: string[]): Promise<void>;
 };
 
-const NEW_LABEL_VISIBILITY = { labelListVisibility: 'labelShow', messageListVisibility: 'show' } as const;
+const LABEL_VISIBILITY = {
+  shown: { labelListVisibility: 'labelShow', messageListVisibility: 'show' },
+  hidden: { labelListVisibility: 'labelHide', messageListVisibility: 'hide' },
+} as const;
+
+export type LabelVisibility = keyof typeof LABEL_VISIBILITY;
 
 const labelPath = (id: string): string => `users/me/labels/${encodeURIComponent(id)}`;
 
@@ -44,22 +50,24 @@ export const createLabelMethods = (token: string): LabelMethods => {
   const findLabel = async (name: string): Promise<GmailLabel | undefined> =>
     (await listLabels()).find((label) => sameLabelName(label.name, name));
 
-  const postLabel = (name: string): Promise<Response> =>
-    client.post('users/me/labels', { json: { name, ...NEW_LABEL_VISIBILITY } });
+  const postLabel = (name: string, visibility: LabelVisibility = 'shown'): Promise<Response> =>
+    client.post('users/me/labels', { json: { name, ...LABEL_VISIBILITY[visibility] } });
 
   return {
     listLabels,
+
+    findLabel,
 
     getLabelCounts: (labelId, signal) =>
       readJson('read label counts', client.get(labelPath(labelId), { signal }), labelCountsSchema),
 
     createLabel: (name) => readJson('create label', postLabel(name), labelSchema),
 
-    async ensureLabel(name) {
+    async ensureLabel(name, visibility) {
       const existing = await findLabel(name);
       if (existing) return existing.id;
 
-      const res = await postLabel(name);
+      const res = await postLabel(name, visibility);
       if (res.status === HTTP_STATUS.conflict) {
         const raced = await findLabel(name);
         if (raced) return raced.id;

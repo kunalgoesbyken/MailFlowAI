@@ -20,7 +20,7 @@ const FALLBACK_CHAR = '_';
 const UNSAFE_QUOTED_CHARS = new Set(['"', '\\']);
 const ATTR_CHARS = new Set('ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!#$&+-.^_`|~');
 
-const base64Lines = (bytes: Uint8Array): string[] => {
+export const base64Lines = (bytes: Uint8Array): string[] => {
   const chunks: string[] = [];
   for (let offset = 0; offset < bytes.length; offset += BASE64_CHUNK_BYTES) {
     const encoded = bytesToBase64(bytes.subarray(offset, offset + BASE64_CHUNK_BYTES));

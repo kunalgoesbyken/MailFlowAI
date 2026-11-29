@@ -58,8 +58,8 @@ type EmailPage = { emails: Email[]; nextPageToken: string | null };
 
 export type ApiMethods = {
   getUserProfile(): Promise<z.infer<typeof profileSchema>>;
-  listMessages(labelIds?: string[], maxResults?: number, pageToken?: string, signal?: AbortSignal): Promise<MessagePage>;
-  listEmails(labelIds: string[], maxResults: number, pageToken?: string): Promise<EmailPage>;
+  listMessages(labelIds?: string[], maxResults?: number, pageToken?: string, signal?: AbortSignal, query?: string): Promise<MessagePage>;
+  listEmails(labelIds: string[], maxResults: number, pageToken?: string, query?: string): Promise<EmailPage>;
   searchEmails(query: string, maxResults: number, pageToken?: string): Promise<EmailPage>;
   getMessage(id: string): Promise<GmailMessage>;
   getBatchMessages(ids: string[]): Promise<GmailMessage[]>;
@@ -70,6 +70,8 @@ export type ApiMethods = {
   listDrafts(pageToken?: string): Promise<DraftPage>;
   getAttachment(messageId: string, attachmentId: string): Promise<Uint8Array<ArrayBuffer>>;
   modifyMessage(id: string, addLabels?: string[], removeLabels?: string[]): Promise<void>;
+  insertMessage(raw: string, labelIds: string[]): Promise<MessageRef>;
+  trashMessage(id: string): Promise<void>;
 };
 
 const mapWithConcurrency = async <T, R>(
@@ -147,11 +149,13 @@ export const createApiMethods = (token: string): ApiMethods => {
     labelIds = ['INBOX'],
     maxResults = DEFAULT_LIST_SIZE,
     pageToken?: string,
-    signal?: AbortSignal
+    signal?: AbortSignal,
+    query?: string
   ): Promise<MessagePage> => {
     const searchParams = new URLSearchParams({ maxResults: String(maxResults) });
     for (const labelId of labelIds) searchParams.append('labelIds', labelId);
     if (pageToken) searchParams.set('pageToken', pageToken);
+    if (query) searchParams.set('q', query);
     return readJson('list messages', client.get('users/me/messages', { searchParams, signal }), messagePageSchema);
   };
 
@@ -196,7 +200,8 @@ export const createApiMethods = (token: string): ApiMethods => {
 
     listMessages,
 
-    listEmails: async (labelIds, maxResults, pageToken) => toEmailPage(await listMessages(labelIds, maxResults, pageToken)),
+    listEmails: async (labelIds, maxResults, pageToken, query) =>
+      toEmailPage(await listMessages(labelIds, maxResults, pageToken, undefined, query)),
 
     searchEmails: async (query, maxResults, pageToken) => {
       const searchParams = new URLSearchParams({ q: query, maxResults: String(maxResults) });
@@ -263,5 +268,13 @@ export const createApiMethods = (token: string): ApiMethods => {
     },
 
     modifyMessage,
+
+    insertMessage: (raw, labelIds) =>
+      readJson('save message', client.post('users/me/messages', { json: { raw, labelIds } }), messageRefSchema),
+
+    async trashMessage(id) {
+      const res = await client.post(`${messagePath(id)}/trash`);
+      if (res.status !== HTTP_STATUS.notFound) await ensureOk('trash message', res);
+    },
   };
 };
