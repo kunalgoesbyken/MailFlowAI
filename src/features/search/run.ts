@@ -1,7 +1,8 @@
 import { toast } from 'sonner';
 import { z } from 'zod';
 import { useAppStore } from '@/store';
-import { aiPost } from '@/lib/ai-client';
+import { aiPost, isAiBusy } from '@/lib/ai-client';
+import { describeAiError } from '@/lib/ai-error-message';
 import { toastError } from '@/lib/error-message';
 import { getCapabilities, getMailProvider } from '@/features/flow/mail-service';
 import { appendPage } from '@/store/folder-pages';
@@ -18,8 +19,12 @@ import type { Page } from '@/services/mail/types';
 import { activeLabelId, isSameScope, useSearchStore, type ActiveSearch, type SearchScope } from './store';
 
 const RESULT_PAGE_SIZE = 50;
-const aiUnavailable = (nativeSearch: boolean): string =>
-  `AI search is unavailable right now, so this ran as a plain ${nativeSearch ? 'Gmail ' : ''}search.`;
+const aiUnavailable = (nativeSearch: boolean, error: unknown): string => {
+  const plainSearch = `a plain ${nativeSearch ? 'Gmail ' : ''}search`;
+  return isAiBusy(error)
+    ? `${describeAiError(error)} This ran as ${plainSearch}.`
+    : `AI search is unavailable right now, so this ran as ${plainSearch}.`;
+};
 
 let latestRun = 0;
 let latestTranslation = 0;
@@ -172,9 +177,9 @@ export const translateSearch = async (rawText: string, labels: string[]): Promis
     const filters = normalizeFilters(result.filters, knownLabels);
     const isFallback = !hasFilters(filters);
     useSearchStore.getState().setDraft({ text, filters: isFallback ? wordsFilters(text) : filters, isFallback });
-  } catch {
+  } catch (error) {
     if (translation !== latestTranslation) return;
-    toast.info(aiUnavailable(nativeSearch));
+    toast.info(aiUnavailable(nativeSearch, error));
     await runQuery(text);
   } finally {
     if (translation === latestTranslation) useSearchStore.getState().setTranslating(null);

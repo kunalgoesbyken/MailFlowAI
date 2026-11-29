@@ -1,5 +1,6 @@
 export const AI_ERROR = {
-  rateLimited: 'rate_limited',
+  busy: 'ai_busy',
+  capacity: 'ai_capacity',
   unauthorized: 'unauthorized',
   failed: 'Assistant request failed',
   notConfigured: 'ai_not_configured',

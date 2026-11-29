@@ -237,6 +237,15 @@ test.describe('natural-language search', () => {
     });
   }
 
+  test('a busy AI is named as busy and the search still runs as a plain Gmail search', async ({ demoPage: page, aiCalls }) => {
+    await mockAi(page, aiCalls, '/api/ai/search', (route) => route.fulfill({ status: 429, json: { error: 'ai_busy' } }));
+    await page.getByRole('button', { name: 'Search with AI' }).click();
+    await aiSearchBox(page).fill('hike');
+    await aiSearchBox(page).press('Enter');
+    await expect(toast(page, 'AI is busy, try again in a minute. This ran as a plain Gmail search.')).toBeVisible();
+    await expect(emailRow(page, 'Saturday hike?')).toBeVisible();
+  });
+
   for (const status of [429, 403, 500]) {
     test(`an AI ${status} falls back to a plain Gmail search and tells the user`, async ({ demoPage: page, aiCalls }) => {
       await mockAi(page, aiCalls, '/api/ai/search', (route) => route.fulfill({ status, json: { error: 'nope' } }));

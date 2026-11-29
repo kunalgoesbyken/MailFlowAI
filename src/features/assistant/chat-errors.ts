@@ -11,7 +11,6 @@ export const chatFetch: typeof fetch = async (input, init) => {
 };
 
 const NOTICE_BY_CODE = new Map<string, string>([
-  [AI_ERROR.rateLimited, 'The assistant is rate limited right now. Wait a moment and try again.'],
   [AI_ERROR.unauthorized, 'The assistant could not authenticate with the AI provider. Try again later.'],
 ]);
 

@@ -1,4 +1,5 @@
 import { createGroq } from '@ai-sdk/groq';
+import { z } from 'zod';
 import { wrapLanguageModel, type LanguageModel, type LanguageModelMiddleware } from 'ai';
 import { HttpError } from '@/lib/errors';
 import { toErrorResponse } from '@/lib/http-error';
@@ -9,6 +10,7 @@ import { isUpstreamFailure, toAiHttpError } from '@/lib/ai-model';
 import { AI_MODEL } from '@/lib/groq';
 import { AI_ERROR } from '@/lib/ai-errors';
 import { MINUTE_MS } from '@/lib/time';
+import { AI_RUN_HEADER } from '@/lib/ai-credit-headers';
 import { createCreditLedger, creditHeaders, readDailyCredits, type CreditReservation } from '@/lib/ai-credits';
 import { isDemoRequest } from '@/features/demo/is-demo';
 import type { ProviderId } from '@/services/mail/provider-id';
@@ -77,6 +79,11 @@ const authorizeCaller = (caller: AiCaller): void => {
 
 const creditKey = (caller: AiCaller): string => (caller.kind === 'demo' ? `demo:${caller.client}` : caller.subject);
 
+const readRunId = (req: Request): string | null => {
+  const parsed = z.string().uuid().safeParse(req.headers.get(AI_RUN_HEADER));
+  return parsed.success ? parsed.data : null;
+};
+
 const readBody = async (req: Request, caller: AiCaller): Promise<Record<string, unknown>> => {
   const body = await readJsonBody(req, caller.kind === 'demo' ? DEMO_LIMITS.maxBodyBytes : AI_ROUTE_LIMITS.maxBodyBytes);
   if (!isRecord(body)) throw new HttpError(400, 'Invalid request body');
@@ -109,7 +116,9 @@ const failureResponse = (error: unknown, reservation: CreditReservation | null):
 
 const runWithCredits = async (reservation: CreditReservation, run: () => Promise<Response>): Promise<Response> => {
   try {
-    return withCredits(await run(), reservation);
+    const response = await run();
+    reservation.confirm();
+    return withCredits(response, reservation);
   } catch (error) {
     return failureResponse(error, reservation);
   }
@@ -124,7 +133,7 @@ export const aiRoute =
       const caller = await identifyCaller(req);
       authorizeCaller(caller);
       const body = await readBody(req, caller);
-      const reservation = creditLedger.reserve(creditKey(caller), readDailyCredits());
+      const reservation = creditLedger.reserve(creditKey(caller), readDailyCredits(), { runId: readRunId(req) });
       return await runWithCredits(reservation, () =>
         handler({ caller, body, model: createModel(caller, apiKey), refundCredit: reservation.refund })
       );

@@ -1,5 +1,6 @@
 import { getValidAccessToken } from '@/services/auth';
 import { z } from 'zod';
+import { AI_RUN_HEADER } from '@/lib/ai-credit-headers';
 import { AI_ERROR } from '@/lib/ai-errors';
 import { AiError } from '@/lib/errors';
 import { recordAiCredits } from '@/lib/ai-credits-store';
@@ -37,17 +38,24 @@ export const refreshAiCredits = async (): Promise<void> => {
 export const isCreditsExhausted = (error: unknown): boolean =>
   error instanceof AiError && error.message === AI_ERROR.creditsExhausted;
 
+export const isAiAtCapacity = (error: unknown): boolean => error instanceof AiError && error.message === AI_ERROR.capacity;
+
+export const isAiBusy = (error: unknown): boolean => error instanceof AiError && error.message === AI_ERROR.busy;
+
 const errorBodySchema = z.object({ error: z.string() });
+
+export const newAiRunId = (): string => crypto.randomUUID();
 
 export const aiPost = async <T>(
   path: string,
   body: unknown,
   signal?: AbortSignal,
-  schema?: z.ZodType<T, z.ZodTypeDef, unknown>
+  schema?: z.ZodType<T, z.ZodTypeDef, unknown>,
+  runId?: string
 ): Promise<T> => {
   const res = await aiFetch(path, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...(runId ? { [AI_RUN_HEADER]: runId } : {}) },
     body: JSON.stringify(body),
     signal,
   });
