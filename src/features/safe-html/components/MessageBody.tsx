@@ -18,7 +18,7 @@ const htmlToText = (html: string): string =>
 
 function QuoteToggle({ open, onToggle }: { open: boolean; onToggle: () => void }) {
   return (
-    <Button variant="ghost" size="sm" className="mt-1 px-2 text-neutral-600 dark:text-neutral-400" aria-expanded={open} onClick={onToggle}>
+    <Button variant="ghost" size="sm" className="mt-1 px-2" aria-expanded={open} onClick={onToggle}>
       {open ? 'Hide trimmed content' : 'Show trimmed content'}
     </Button>
   );
@@ -29,7 +29,7 @@ function TextBody({ text, note }: { text: string; note?: string }) {
   const { own, quoted } = useMemo(() => splitTextQuote(text), [text]);
   return (
     <div className="text-sm leading-relaxed">
-      {note && <p className="mb-2 text-xs text-neutral-600 dark:text-neutral-400">{note}</p>}
+      {note && <p className="mb-2 text-xs text-ink-muted">{note}</p>}
       <div dir="auto" className="whitespace-pre-wrap [overflow-wrap:anywhere]">{showQuote ? text : own}</div>
       {quoted && <QuoteToggle open={showQuote} onToggle={() => setShowQuote((value) => !value)} />}
     </div>
@@ -83,24 +83,24 @@ function HtmlBody({ html, sender, title, attachments }: HtmlBodyProps) {
   return (
     <div>
       {(sanitized.trackers > 0 || showImageChoice || senderAllowed) && (
-        <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg bg-neutral-100 px-3 py-1 text-xs text-neutral-700 dark:bg-neutral-900 dark:text-neutral-300">
+        <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg bg-surface-muted px-3 py-1 text-xs text-ink-muted">
           {sanitized.trackers > 0 && (
             <span className="flex items-center gap-1">
-              <ShieldCheck className="h-3.5 w-3.5" aria-hidden />
+              <ShieldCheck className="size-3.5" aria-hidden />
               {plural(sanitized.trackers, 'tracker')} blocked
             </span>
           )}
           {showImageChoice && (
             <>
               <span className="flex items-center gap-1">
-                <ImageOff className="h-3.5 w-3.5" aria-hidden />
+                <ImageOff className="size-3.5" aria-hidden />
                 {plural(sanitized.blockedImages, 'remote image')} hidden
               </span>
-              <Button variant="ghost" size="sm" className="h-7 px-2 text-accent-700 dark:text-accent-400" onClick={() => setLoadOnce(true)}>
+              <Button variant="ghost" size="sm" className="h-7 px-2 text-accent-700" onClick={() => setLoadOnce(true)}>
                 Load images
               </Button>
               {account && (
-                <Button variant="ghost" size="sm" className="h-7 px-2 text-accent-700 dark:text-accent-400" onClick={() => allow(account, sender)}>
+                <Button variant="ghost" size="sm" className="h-7 px-2 text-accent-700" onClick={() => allow(account, sender)}>
                   Always load from {sender}
                 </Button>
               )}

@@ -1,46 +1,27 @@
-import { useEffect, useRef, type ComponentProps } from "react"
-import { Check, Minus } from "lucide-react"
+import type { ComponentProps } from 'react';
+import { cn } from '@/lib/utils';
 
-import { cn } from "@/lib/utils"
+type CheckboxProps = Omit<ComponentProps<'input'>, 'type' | 'ref'> & {
+  indeterminate?: boolean;
+};
 
-type CheckboxProps = Omit<ComponentProps<"input">, "type" | "ref"> & {
-  indeterminate?: boolean
-}
+const BOX =
+  "relative shrink-0 cursor-pointer appearance-none rounded-full size-6 pointer-coarse:size-11 hover:bg-hover disabled:cursor-default disabled:opacity-50 " +
+  "before:absolute before:left-1/2 before:top-1/2 before:size-4.5 before:-translate-x-1/2 before:-translate-y-1/2 before:rounded-xs before:border-2 before:border-ink-muted before:content-[''] " +
+  "checked:before:border-accent-600 checked:before:bg-accent-600 indeterminate:before:border-accent-600 indeterminate:before:bg-accent-600 " +
+  "after:absolute after:left-1/2 after:top-1/2 after:hidden after:content-[''] after:border-on-accent " +
+  "checked:after:block checked:after:h-[10px] checked:after:w-[5px] checked:after:-translate-x-1/2 checked:after:-translate-y-[62%] checked:after:rotate-45 checked:after:border-b-2 checked:after:border-r-2 " +
+  "indeterminate:after:block indeterminate:after:h-0 indeterminate:after:w-[10px] indeterminate:after:-translate-x-1/2 indeterminate:after:-translate-y-1/2 indeterminate:after:border-b-2";
 
-export function Checkbox({ className, indeterminate = false, ...props }: CheckboxProps) {
-  const inputRef = useRef<HTMLInputElement>(null)
-
-  useEffect(() => {
-    if (inputRef.current) inputRef.current.indeterminate = indeterminate
-  }, [indeterminate])
-
+export function Checkbox({ indeterminate = false, className, ...props }: CheckboxProps) {
   return (
-    <span
-      className={cn(
-        "relative inline-flex size-10 shrink-0 items-center justify-center rounded-full hover:bg-hover pointer-coarse:size-11",
-        className
-      )}
-    >
-      <input
-        ref={inputRef}
-        type="checkbox"
-        className="peer absolute inset-0 size-full cursor-pointer opacity-0 disabled:cursor-default"
-        {...props}
-      />
-      <span
-        aria-hidden
-        className="pointer-events-none size-[18px] rounded-[2px] border-2 border-neutral-600 peer-checked:border-accent-600 peer-checked:bg-accent-600 peer-indeterminate:border-accent-600 peer-indeterminate:bg-accent-600 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ring peer-disabled:opacity-50 dark:border-neutral-500"
-      />
-      <Check
-        aria-hidden
-        strokeWidth={3}
-        className="pointer-events-none absolute size-3.5 text-on-accent opacity-0 peer-checked:opacity-100 peer-indeterminate:opacity-0"
-      />
-      <Minus
-        aria-hidden
-        strokeWidth={3}
-        className="pointer-events-none absolute size-3.5 text-on-accent opacity-0 peer-indeterminate:opacity-100"
-      />
-    </span>
-  )
+    <input
+      ref={(input) => {
+        if (input) input.indeterminate = indeterminate;
+      }}
+      type="checkbox"
+      className={cn(BOX, className)}
+      {...props}
+    />
+  );
 }

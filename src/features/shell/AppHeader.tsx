@@ -4,7 +4,7 @@ import { useTheme } from 'next-themes';
 import { cn } from '@/lib/utils';
 import { useFlowStore } from '@/features/flow/flow-store';
 import { FilterBar } from '@/features/mail/filter/FilterBar';
-import { IconButton } from './IconButton';
+import { IconButton } from '@/components/ui/icon-button';
 import { MenuButton } from './MenuButton';
 import type { NavView } from './nav';
 

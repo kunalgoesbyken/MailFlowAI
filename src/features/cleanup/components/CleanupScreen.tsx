@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { UnderlineTab } from '@/components/ui/underline-tab';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import type { BulkActionKind } from '../actions';
 import type { CleanupTab } from '../store';
 import type { Plan } from '../plan';
@@ -25,19 +25,26 @@ export function CleanupScreen() {
 
   const openPlan = (next: Plan | null) => next && setPlan(next);
 
+  const selectTab = (value: string) => {
+    const tab = TABS.find((entry) => entry.id === value);
+    if (tab) cleanup.patch({ tab: tab.id });
+  };
+
   const followUpCount = cleanup.followUp ? (cleanup.sendersByKey.get(cleanup.followUp.key)?.count ?? 0) : 0;
 
   return (
     <div className="flex h-full flex-col">
       <div className="flex flex-wrap items-center gap-x-6 border-b border-neutral-200 px-4 dark:border-neutral-800">
         <h2 className="py-3 text-lg font-normal">Inbox cleanup</h2>
-        <div role="tablist" className="flex self-stretch">
-          {TABS.map((tab) => (
-            <UnderlineTab key={tab.id} selected={cleanup.tab === tab.id} onClick={() => cleanup.patch({ tab: tab.id })}>
-              {tab.label}
-            </UnderlineTab>
-          ))}
-        </div>
+        <Tabs value={cleanup.tab} onValueChange={selectTab} className="flex self-stretch">
+          <TabsList>
+            {TABS.map((tab) => (
+              <TabsTrigger key={tab.id} value={tab.id}>
+                {tab.label}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </Tabs>
         <div className="ml-auto flex items-center gap-2 py-2 text-sm">
           <label className="flex items-center gap-1.5">
             Last

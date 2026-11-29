@@ -19,26 +19,26 @@ const IS_DEVELOPMENT = process.env.NODE_ENV === 'development';
 
 function PageErrorFallback({ error, componentName, reset }: FallbackProps) {
   return (
-    <main className="flex min-h-dvh items-center justify-center bg-neutral-50 p-4 dark:bg-neutral-950">
-      <div role="alert" className="w-full max-w-lg overflow-hidden rounded-lg border border-neutral-200 bg-surface-raised dark:border-neutral-800">
-        <div className="border-b border-neutral-200 px-6 py-8 text-center dark:border-neutral-800">
-          <AlertTriangle aria-hidden className="mx-auto mb-4 h-8 w-8 text-error-ink" />
-          <h1 className="text-xl font-semibold text-neutral-900 dark:text-neutral-50">Something went wrong</h1>
-          <p className="mt-2 text-sm text-neutral-600 dark:text-neutral-400">
+    <main className="flex min-h-dvh items-center justify-center bg-canvas p-4">
+      <div role="alert" className="w-full max-w-lg overflow-hidden rounded-lg border border-line bg-surface-raised">
+        <div className="border-b border-line px-6 py-8 text-center">
+          <AlertTriangle aria-hidden className="mx-auto mb-4 size-8 text-error" />
+          <h1 className="text-xl font-semibold text-ink">Something went wrong</h1>
+          <p className="mt-2 text-sm text-ink-muted">
             {componentName ? `An error occurred in ${componentName}.` : 'An unexpected error occurred while rendering this page.'}
           </p>
         </div>
 
         {IS_DEVELOPMENT && (
-          <details className="border-b border-neutral-200 bg-neutral-100 px-6 py-4 text-xs dark:border-neutral-800 dark:bg-neutral-950">
-            <summary className="flex cursor-pointer items-center gap-2 font-medium text-neutral-700 dark:text-neutral-300">
-              <Bug aria-hidden className="h-3.5 w-3.5" />
+          <details className="border-b border-line bg-surface-muted px-6 py-4 text-xs">
+            <summary className="flex cursor-pointer items-center gap-2 font-medium text-ink-muted">
+              <Bug aria-hidden className="size-3.5" />
               View error details (development)
             </summary>
-            <p className="mt-3 break-words font-mono text-error-ink">
+            <p className="mt-3 break-words font-mono text-error">
               {error.name}: {error.message}
             </p>
-            {error.stack && <pre className="mt-2 max-h-32 overflow-auto font-mono text-neutral-600 dark:text-neutral-400">{error.stack}</pre>}
+            {error.stack && <pre className="mt-2 max-h-32 overflow-auto font-mono text-ink-muted">{error.stack}</pre>}
           </details>
         )}
 
@@ -52,7 +52,7 @@ function PageErrorFallback({ error, componentName, reset }: FallbackProps) {
             Go home
           </Button>
         </div>
-        <p className="px-6 pb-6 text-center text-xs text-neutral-500">If this keeps happening, refresh the page.</p>
+        <p className="px-6 pb-6 text-center text-xs text-ink-muted">If this keeps happening, refresh the page.</p>
       </div>
     </main>
   );
@@ -61,8 +61,8 @@ function PageErrorFallback({ error, componentName, reset }: FallbackProps) {
 function InlineErrorFallback({ componentName, reset }: FallbackProps) {
   return (
     <div role="alert" className="flex flex-col items-center gap-2 p-6 text-center">
-      <AlertTriangle aria-hidden className="h-5 w-5 text-error-ink" />
-      <p className="text-sm font-medium text-neutral-900 dark:text-neutral-50">
+      <AlertTriangle aria-hidden className="size-5 text-error" />
+      <p className="text-sm font-medium text-ink">
         {componentName ? `${componentName} failed to load` : 'Something went wrong'}
       </p>
       <Button onClick={reset} variant="outline" size="sm">
