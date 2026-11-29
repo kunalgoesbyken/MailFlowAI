@@ -4,6 +4,7 @@ import { useAppStore } from '@/store';
 import { aiPost, isAiBusy } from '@/lib/ai-client';
 import { describeAiError } from '@/lib/ai-error-message';
 import { toastError } from '@/lib/error-message';
+import { isDemoMode } from '@/features/demo/is-demo';
 import { getCapabilities, getMailProvider } from '@/features/flow/mail-service';
 import { appendPage } from '@/store/folder-pages';
 import { isFolder, type Email, type FolderPage } from '@/types/email';
@@ -169,7 +170,7 @@ export const translateSearch = async (rawText: string, labels: string[]): Promis
   try {
     const result = await aiPost(
       '/api/ai/search',
-      { text, today: today(), labels: knownLabels, searchFields, categories },
+      { text, today: today(), ...(isDemoMode() ? { labels: knownLabels } : {}), searchFields, categories },
       undefined,
       translationSchema
     );

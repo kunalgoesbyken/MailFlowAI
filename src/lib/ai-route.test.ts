@@ -1,16 +1,19 @@
-import { beforeAll, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { AI_CREDIT_HEADERS, AI_RUN_HEADER } from './ai-credit-headers';
 import { HttpError } from './errors';
+import { AI_ERROR } from './ai-errors';
 import { aiRoute } from './ai-route';
 
 const DAILY_CREDITS = 5;
 const RUN_CALLS = 3;
+const TYPED_FIELDS = ['text'];
 const FORGED_RUN = '3f0c1d52-6a53-4b8e-9d52-0a9d5f6b7c11';
 
 let nextClient = 0;
 
 const ok = aiRoute(async () => Response.json({ ok: true }));
 const batched = aiRoute(async () => Response.json({ ok: true }), { maxRunCalls: RUN_CALLS });
+const typed = aiRoute(async ({ body }) => Response.json({ received: Object.keys(body) }), { typedFields: TYPED_FIELDS });
 const failing = aiRoute(
   async () => {
     throw new HttpError(502, 'The AI returned an unusable answer');
@@ -33,6 +36,17 @@ const call = (route: typeof ok, client: string, run?: string): Promise<Response>
       body: '{}',
     })
   );
+
+const callAsUser = (route: typeof ok, client: string, body: Record<string, unknown> = {}): Promise<Response> =>
+  route(
+    new Request('http://localhost/api/ai/x', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-forwarded-for': client, authorization: 'Bearer ya29.not-ours' },
+      body: JSON.stringify(body),
+    })
+  );
+
+const errorOf = async (response: Response): Promise<string> => ((await response.json()) as { error: string }).error;
 
 const left = (response: Response): number => Number(response.headers.get(AI_CREDIT_HEADERS.remaining));
 
@@ -91,5 +105,59 @@ describe('aiRoute credits', () => {
     expect(response.status).toBe(502);
     expect(left(response)).toBe(DAILY_CREDITS);
     expect(response.headers.get(AI_RUN_HEADER)).toBeNull();
+  });
+});
+
+describe('aiRoute callers without a demo header', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('never contacts Google and ignores any bearer token it is sent', async () => {
+    const fetchSpy = vi.fn();
+    vi.stubGlobal('fetch', fetchSpy);
+    const response = await callAsUser(typed, newClient(), { text: 'star hikes' });
+    expect(response.status).toBe(200);
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it('turns away a route that was not opened to typed text', async () => {
+    const response = await callAsUser(ok, newClient());
+    expect(response.status).toBe(403);
+    expect(await errorOf(response)).toBe(AI_ERROR.deviceOnly);
+  });
+
+  it('accepts only the listed fields on a typed route', async () => {
+    const response = await callAsUser(typed, newClient(), { text: 'star hikes' });
+    expect(await response.json()).toStrictEqual({ received: ['text'] });
+  });
+
+  it.each([
+    { text: 'star hikes', labels: ['Private client work'] },
+    { text: 'star hikes', emails: [{ from: 'a@b.c', subject: 'hi', snippet: 'secret' }] },
+    { threadNewestFirst: [] },
+  ])('rejects mail fields on a typed route: %j', async (body) => {
+    const response = await callAsUser(typed, newClient(), body);
+    expect(response.status).toBe(400);
+    expect(await errorOf(response)).toBe(AI_ERROR.mailRejected);
+  });
+
+  it('still lets demo callers send everything the route understands', async () => {
+    const response = await call(typed, newClient());
+    expect(response.status).toBe(200);
+  });
+
+  it('counts one allowance per client address for signed-in callers and demo visitors together', async () => {
+    const client = newClient();
+    await callAsUser(typed, client, { text: 'a' });
+    const demo = await call(typed, client);
+    expect(left(demo)).toBe(DAILY_CREDITS - 2);
+    expect(left(await callAsUser(typed, newClient(), { text: 'a' }))).toBe(DAILY_CREDITS - 1);
+  });
+
+  it('answers 429 once the address has used its credits', async () => {
+    const client = newClient();
+    for (let used = 0; used < DAILY_CREDITS; used++) await callAsUser(typed, client, { text: 'a' });
+    const response = await callAsUser(typed, client, { text: 'a' });
+    expect(response.status).toBe(429);
+    expect(await errorOf(response)).toBe(AI_ERROR.creditsExhausted);
   });
 });

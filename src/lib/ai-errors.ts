@@ -7,4 +7,6 @@ export const AI_ERROR = {
   creditsExhausted: 'credits_exhausted',
   creditsMisconfigured: 'AI credits are misconfigured on this server',
   demoOff: 'The demo assistant is turned off on this server.',
+  deviceOnly: 'device_only',
+  mailRejected: 'mail_rejected',
 } as const;
