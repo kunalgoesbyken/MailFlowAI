@@ -969,7 +969,11 @@ export type TabWalk = { stops: FocusState[]; wrapped: boolean };
 
 export async function resetFocus(page: Page): Promise<void> {
   await page.evaluate(() => {
-    (document.activeElement as HTMLElement | null)?.blur();
+    const anchor = document.createElement('span');
+    anchor.tabIndex = -1;
+    document.body.prepend(anchor);
+    anchor.focus();
+    anchor.remove();
     window.getSelection()?.removeAllRanges();
   });
 }

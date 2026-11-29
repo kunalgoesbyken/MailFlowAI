@@ -47,7 +47,7 @@ export function CleanupScreen() {
             </TabsTrigger>
           ))}
         </TabsList>
-        <div className="ml-auto flex items-center gap-2 py-2 text-sm">
+        <div className="ml-auto flex flex-wrap items-center gap-2 py-2 text-sm">
           <span>Last</span>
           <Select
             aria-label="Number of emails to scan"

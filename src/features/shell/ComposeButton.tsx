@@ -14,8 +14,8 @@ export function ComposeButton({ isCompact, className }: ComposeButtonProps) {
       onClick={startCompose}
       aria-label="Compose"
       className={cn(
-        'flex h-14 shrink-0 items-center justify-center gap-3 rounded-2xl bg-compose text-sm font-medium text-on-compose hover:bg-compose/80',
-        isCompact ? 'w-14' : 'px-6',
+        'flex h-fab shrink-0 items-center justify-center gap-3 rounded-2xl bg-compose text-sm font-medium text-on-compose hover:bg-compose/80',
+        isCompact ? 'w-fab' : 'px-6',
         className
       )}
     >

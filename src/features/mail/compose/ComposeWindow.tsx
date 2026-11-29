@@ -112,10 +112,10 @@ export function ComposeWindow({ draft }: { draft: ComposeDraft }) {
       onKeyDown={handleKeyDown}
       {...dropHandlers}
       className={cn(
-        'fixed inset-x-0 bottom-0 top-12 z-50 flex flex-col border-line bg-surface pb-[env(safe-area-inset-bottom)]',
-        'sm:inset-x-auto sm:right-4 sm:top-auto sm:h-compose-height sm:w-compose-width sm:max-w-[calc(100vw-2rem)] sm:rounded-t-lg sm:border sm:border-b-0 sm:pb-0 sm:shadow-menu',
+        'fixed inset-x-0 bottom-0 top-app-header z-50 flex flex-col border-line bg-surface pb-[env(safe-area-inset-bottom)]',
+        'sm:inset-x-auto sm:right-4 sm:top-auto sm:h-compose-height sm:max-h-[calc(100dvh-var(--spacing-app-header))] sm:w-compose-width sm:max-w-[calc(100vw-2rem)] sm:rounded-t-lg sm:border sm:border-b-0 sm:pb-0 sm:shadow-menu',
         isMinimized && 'sm:h-auto sm:w-60',
-        isFullScreen && !isMinimized && 'sm:inset-x-[10%] sm:bottom-[5%] sm:top-[5%] sm:h-auto sm:w-auto sm:max-w-none sm:rounded-lg sm:border-b'
+        isFullScreen && !isMinimized && 'sm:inset-x-[10%] sm:bottom-[5%] sm:top-[5%] sm:h-auto sm:max-h-none sm:w-auto sm:max-w-none sm:rounded-lg sm:border-b'
       )}
     >
       {isDragging && <DropOverlay />}
@@ -150,7 +150,7 @@ export function ComposeWindow({ draft }: { draft: ComposeDraft }) {
         <IconButton type="button" icon={X} label="Close" onClick={close} />
       </div>
 
-      <form onSubmit={submit} noValidate className={cn('flex min-h-0 flex-1 flex-col max-sm:overflow-y-auto', isMinimized && 'sm:hidden')}>
+      <form onSubmit={submit} noValidate className={cn('flex min-h-0 flex-1 flex-col overflow-y-auto', isMinimized && 'sm:hidden')}>
         <RecipientField
           name="to"
           label="To"
@@ -197,7 +197,7 @@ export function ComposeWindow({ draft }: { draft: ComposeDraft }) {
           aria-label="Message"
           aria-invalid={!!errors.body}
           aria-describedby={errors.body ? 'compose-body-error' : undefined}
-          className="min-h-0 flex-1 resize-none rounded-none border-0 bg-transparent px-4 py-3 pointer-coarse:text-base max-sm:min-h-24"
+          className="min-h-24 flex-1 resize-none rounded-none border-0 bg-transparent px-4 py-3 pointer-coarse:text-base"
         />
         <FieldError id="compose-body-error" message={errors.body?.message} />
 

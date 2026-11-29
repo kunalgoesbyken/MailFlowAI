@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { ReactNode, RefObject } from 'react';
 import { CircleHelp, MessageSquareText, Moon, Sun } from 'lucide-react';
 import { useTheme } from 'next-themes';
 import { cn } from '@/lib/utils';
@@ -11,6 +11,7 @@ import { MenuButton } from './MenuButton';
 import type { NavView } from './nav';
 
 type AppHeaderProps = {
+  headerRef: RefObject<HTMLElement | null>;
   view: NavView;
   isMobile: boolean;
   isCopilotOpen: boolean;
@@ -19,14 +20,14 @@ type AppHeaderProps = {
   onToggleMenu: () => void;
 };
 
-export function AppHeader({ view, isMobile, isCopilotOpen, account, onToggleCopilot, onToggleMenu }: AppHeaderProps) {
+export function AppHeader({ headerRef, view, isMobile, isCopilotOpen, account, onToggleCopilot, onToggleMenu }: AppHeaderProps) {
   const { resolvedTheme, setTheme } = useTheme();
   const openOverlay = useFlowStore((state) => state.openOverlay);
   const isDark = resolvedTheme === 'dark';
   const leading = isMobile && <MenuButton onClick={onToggleMenu} />;
 
   return (
-    <header className="shrink-0">
+    <header ref={headerRef} className="shrink-0">
       <DemoBanner />
       <OfflineNotice />
       <div className="flex items-center gap-2 px-3 py-2 md:h-16 md:px-4 md:py-0">

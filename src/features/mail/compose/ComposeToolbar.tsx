@@ -24,7 +24,7 @@ export function ComposeToolbar({ bodyRef, body, onBodyChange, onDiscard, isSubmi
   const showCounter = body.length > MAX_BODY_LENGTH * COUNTER_THRESHOLD;
 
   return (
-    <div className="flex shrink-0 flex-wrap items-center gap-1 px-3 py-2 max-sm:sticky max-sm:top-0 max-sm:z-10 max-sm:order-first max-sm:border-b max-sm:border-line max-sm:bg-surface">
+    <div className="sticky z-10 flex shrink-0 flex-wrap items-center gap-1 bg-surface px-3 py-2 max-sm:top-0 max-sm:order-first max-sm:border-b max-sm:border-line sm:bottom-0">
       <Tooltip label="Send (Ctrl+Enter)">
         <Button type="submit" loading={isSubmitting} className="mr-2 px-6">
           Send

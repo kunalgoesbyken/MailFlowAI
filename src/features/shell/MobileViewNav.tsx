@@ -1,8 +1,13 @@
+import type { FocusEvent } from 'react';
 import { Search } from 'lucide-react';
 import { useAppStore } from '@/store';
 import { Button } from '@/components/ui/button';
 import { useFlowStore } from '@/features/flow/flow-store';
 import { NAV_VIEWS } from './nav';
+
+const revealFocused = (event: FocusEvent<HTMLElement>): void => {
+  event.target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+};
 
 export function MobileViewNav() {
   const currentView = useAppStore((state) => state.currentView);
@@ -10,7 +15,7 @@ export function MobileViewNav() {
   const openOverlay = useFlowStore((state) => state.openOverlay);
 
   return (
-    <nav aria-label="Views" className="flex shrink-0 gap-2 overflow-x-auto px-3 pb-2">
+    <nav aria-label="Views" onFocus={revealFocused} className="flex shrink-0 scroll-px-3 gap-2 overflow-x-auto px-3 pb-2">
       {NAV_VIEWS.map(({ id, label, icon: Icon }) => (
         <Button
           key={id}

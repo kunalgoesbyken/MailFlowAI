@@ -21,6 +21,7 @@ import { Sidebar } from './Sidebar';
 import { ViewRouter } from './ViewRouter';
 import { navView } from './nav';
 import { useAppHotkeys } from './useAppHotkeys';
+import { useAppHeaderOffset } from './useAppHeaderOffset';
 import { useCopilotPanel } from './useCopilotPanel';
 import { useIsScrolled } from './useIsScrolled';
 import { useShellNav } from './useShellNav';
@@ -34,7 +35,10 @@ export function AppShell() {
   const copilot = useCopilotPanel();
   const nav = useShellNav();
   const viewPanelProps = useTriagePanelProps();
+  const shellRef = useRef<HTMLDivElement>(null);
+  const headerRef = useRef<HTMLElement>(null);
   const mainRef = useRef<HTMLElement>(null);
+  useAppHeaderOffset(shellRef, headerRef);
   const isScrolled = useIsScrolled(mainRef);
   useMailboxSync();
   useAppHotkeys(visibleEmails);
@@ -46,7 +50,7 @@ export function AppShell() {
   const account = isDemoMode() ? null : <AccountSwitcher />;
 
   return (
-    <div className="flex h-dvh overflow-hidden bg-canvas">
+    <div ref={shellRef} className="flex h-dvh overflow-hidden bg-canvas [container:shell/size]">
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-surface focus:px-4 focus:py-2 focus:text-sm focus:shadow-menu"
@@ -70,6 +74,7 @@ export function AppShell() {
 
       <div inert={nav.placement === 'overlay'} className="flex min-w-0 flex-1 flex-col overflow-y-auto">
         <AppHeader
+          headerRef={headerRef}
           view={view}
           isMobile={isMobile}
           isCopilotOpen={copilot.isOpen}
@@ -79,7 +84,7 @@ export function AppShell() {
         />
         {isMobile && !hasOpenThread && <MobileViewNav />}
 
-        <div className="flex min-h-main-min flex-1 md:pb-4 md:pr-4">
+        <div className={cn('flex min-h-main-min flex-1 md:pb-4 md:pr-4', showComposeFab && 'max-md:tall:pb-fab-clearance')}>
           <main ref={mainRef} id="main-content" tabIndex={-1} className="flex min-w-0 flex-1 flex-col overflow-x-hidden overflow-y-auto bg-surface md:rounded-2xl">
             {!hasOpenThread && <h1 className="sr-only">MailFlowAI</h1>}
             <TriageBar />
@@ -102,7 +107,7 @@ export function AppShell() {
         {showComposeFab && (
           <ComposeButton
             isCompact={isScrolled}
-            className="fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] right-4 z-30 px-4 max-narrow:w-14 max-narrow:px-0 max-narrow:[&>span]:sr-only md:hidden [@media(max-height:20rem)]:hidden"
+            className="fixed bottom-[calc(var(--spacing-fab-gap)+env(safe-area-inset-bottom))] right-fab-gap z-30 hidden px-4 max-narrow:w-fab max-narrow:px-0 max-narrow:[&>span]:sr-only max-md:tall:flex"
           />
         )}
       </div>

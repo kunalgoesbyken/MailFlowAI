@@ -51,8 +51,8 @@ for (const [name, size] of [['mobile', CORE_SIZES.mobile], ['laptop', CORE_SIZES
     });
 
     test('palette over assistant over page, with a live toast, keeps z-order and focus', async ({ page }) => {
-      await openAssistant(page);
       const toast = await archiveWithToast(page);
+      await openAssistant(page);
       await openPalette(page);
       const palette = paletteDialog(page);
       const center = await centerOf(palette);

@@ -4,7 +4,7 @@ import { useEffect } from 'react';
 import { Toaster, type ToastClassnames } from 'sonner';
 import { activeHtmlElement, isFocusIdle } from '@/lib/focus';
 
-const FAB_CLEARANCE_PX = 88;
+const FAB_CLEARANCE = 'var(--spacing-fab-clearance)';
 const TOASTER_SELECTOR = '[data-sonner-toaster]';
 const TOAST_SELECTOR = '[data-sonner-toast]';
 const FOCUS_EVENTS = ['focusin', 'focusout'] as const;
@@ -46,5 +46,5 @@ export function ThemedToaster() {
     };
   }, []);
 
-  return <Toaster position="bottom-left" mobileOffset={{ bottom: FAB_CLEARANCE_PX }} toastOptions={{ unstyled: true, classNames: TOAST_CLASSES }} />;
+  return <Toaster position="bottom-left" mobileOffset={{ bottom: FAB_CLEARANCE }} toastOptions={{ unstyled: true, classNames: TOAST_CLASSES }} />;
 }
