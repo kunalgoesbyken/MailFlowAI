@@ -6,7 +6,9 @@ import { normalizeTrigger, type Snippet, type SnippetDraft } from './snippets';
 
 const STORAGE_KEY = 'mailflow-snippets';
 
-const storedSnippetsSchema = z.array(z.object({ id: z.string(), trigger: z.string(), body: z.string() }));
+export const snippetSchema = z.object({ id: z.string(), trigger: z.string(), body: z.string() });
+
+const storedSnippetsSchema = z.array(snippetSchema);
 
 type SnippetsState = {
   snippets: Snippet[];

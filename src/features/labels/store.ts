@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { useAppStore } from '@/store';
 import { getMailProvider } from '@/features/flow/mail-service';
 import { FOLDER_META } from '@/features/mail/folders';
+import { isSyncLabelName } from '@/services/mail/label-name';
 import { systemLabelName } from '@/services/mail/system-labels';
 import { LABEL_PREFIX } from '@/features/triage/categories';
 
@@ -52,7 +53,7 @@ export const useLabelsStore = create<LabelsState>((set) => ({
     try {
       const provider = await getMailProvider();
       const labels = (await provider.labels.list())
-        .filter((label) => typeof label.id === 'string' && typeof label.name === 'string')
+        .filter((label) => typeof label.id === 'string' && typeof label.name === 'string' && !isSyncLabelName(label.name))
         .map(({ id, name, system }): MailLabel => ({ id, name: system ? systemLabelName(id) : name, type: system ? 'system' : 'user' }))
         .sort(byName);
       if (load === latestLoad) set({ labels, status: 'ready' });

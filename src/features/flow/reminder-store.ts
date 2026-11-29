@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { STORES, idbDelete, idbGetAll, idbPut } from './idb';
 
-const reminderSchema = z.object({
+export const reminderSchema = z.object({
   threadId: z.string(),
   account: z.string(),
   to: z.string(),
@@ -21,3 +21,8 @@ export const listReminders = async (account: string): Promise<Reminder[]> => {
 export const saveReminder = (reminder: Reminder): Promise<void> => idbPut(STORES.reminders.name, reminder);
 
 export const removeReminder = (threadId: string): Promise<void> => idbDelete(STORES.reminders.name, threadId);
+
+export const replaceReminders = async (account: string, reminders: Reminder[]): Promise<void> => {
+  for (const { threadId } of await listReminders(account)) await removeReminder(threadId);
+  for (const reminder of reminders) await saveReminder(reminder);
+};

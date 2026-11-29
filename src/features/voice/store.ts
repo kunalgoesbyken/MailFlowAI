@@ -8,18 +8,18 @@ import { accountScopedStorage, rehydrateOnAccountChange } from '@/features/accou
 
 const STORAGE_KEY = 'mailflow-voice-profile';
 
-const storedSchema = z.object({
+export const storedVoiceSchema = z.object({
   owner: z.string(),
   profile: styleProfileShape,
   trainedAt: z.number(),
   sampleCount: z.number(),
 });
 
-type StoredVoice = z.infer<typeof storedSchema>;
+type StoredVoice = z.infer<typeof storedVoiceSchema>;
 
 const legacyOwner = (raw: string): string | null => {
   try {
-    const parsed = storedSchema.safeParse(JSON.parse(raw)?.state?.voice);
+    const parsed = storedVoiceSchema.safeParse(JSON.parse(raw)?.state?.voice);
     return parsed.success ? parsed.data.owner : null;
   } catch {
     return null;
@@ -32,7 +32,7 @@ type VoiceState = {
   clearVoice: () => void;
 };
 
-const useVoiceStore = create<VoiceState>()(
+export const useVoiceStore = create<VoiceState>()(
   persist(
     (set) => ({
       voice: null,
@@ -45,7 +45,7 @@ const useVoiceStore = create<VoiceState>()(
       skipHydration: true,
       partialize: (state) => ({ voice: state.voice }),
       merge: (persisted, current) => {
-        const parsed = storedSchema.safeParse((persisted as { voice?: unknown } | undefined)?.voice);
+        const parsed = storedVoiceSchema.safeParse((persisted as { voice?: unknown } | undefined)?.voice);
         return { ...current, voice: parsed.success ? parsed.data : null };
       },
     }
@@ -53,6 +53,15 @@ const useVoiceStore = create<VoiceState>()(
 );
 
 rehydrateOnAccountChange(() => useVoiceStore.persist.rehydrate());
+
+export const readStoredVoice = async (): Promise<StoredVoice | null> => {
+  await useVoiceStore.persist.rehydrate();
+  return useVoiceStore.getState().voice;
+};
+
+export const writeStoredVoice = (voice: StoredVoice | null): void => {
+  useVoiceStore.setState({ voice });
+};
 
 let hydrated = false;
 

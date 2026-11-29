@@ -13,6 +13,7 @@ import { clearAccountData, sweepAccountData } from '@/lib/account-data';
 import { UserFacingError } from '@/lib/errors';
 import { session } from '@/lib/safe-storage';
 import { storageAccountOfKey } from '@/features/flow/account';
+import { flushBeforeSignOut } from '@/features/sync/engine';
 
 export const MAX_ACCOUNTS = 3;
 
@@ -148,6 +149,7 @@ export const signOutAccount = async (key: AccountKey): Promise<void> => {
   }
 
   assertNothingUnsent();
+  await flushBeforeSignOut();
   const remaining = readParked();
   clearSlot();
   useAppStore.getState().logout();
@@ -178,6 +180,7 @@ const signedInAccounts = (): AccountKey[] =>
 
 export const signOutAll = async (): Promise<void> => {
   assertNothingUnsent();
+  await flushBeforeSignOut();
   const accounts = signedInAccounts();
   clearSlot();
   writeParked([]);
