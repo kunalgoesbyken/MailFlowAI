@@ -6,10 +6,12 @@ import { InlineErrorBoundary } from '@/components/ErrorBoundary';
 import { AccountSwitcher } from '@/features/accounts/components/AccountSwitcher';
 import { CopilotSidebar } from '@/features/assistant/CopilotSidebar';
 import { isDemoMode } from '@/features/demo/is-demo';
+import { CatchUpRoot } from '@/features/catch-up/CatchUpRoot';
 import { FlowRoot } from '@/features/flow/components/FlowRoot';
 import { Compose } from '@/features/mail/compose/Compose';
 import { useMailboxSync } from '@/features/mail/useMailboxSync';
 import { useVisibleEmails } from '@/features/mail/list/useVisibleEmails';
+import { ReplyTrackingNotice } from '@/features/replies/components/ReplyTrackingNotice';
 import { RulesRoot } from '@/features/rules/components/RulesRoot';
 import { SearchModeBar } from '@/features/search/components/SearchModeBar';
 import { TriageBar } from '@/features/triage/components/TriageBar';
@@ -87,6 +89,7 @@ export function AppShell() {
         <div className={cn('flex min-h-main-min flex-1 md:pb-4 md:pr-4', showComposeFab && 'max-md:tall:pb-fab-clearance')}>
           <main ref={mainRef} id="main-content" tabIndex={-1} className="flex min-w-0 flex-1 flex-col overflow-x-hidden overflow-y-auto bg-surface md:rounded-2xl">
             {!hasOpenThread && <h1 className="sr-only">MailFlowAI</h1>}
+            <ReplyTrackingNotice />
             <TriageBar />
             <SearchModeBar />
             <div className="min-h-list-min flex-1" {...viewPanelProps}>
@@ -114,6 +117,7 @@ export function AppShell() {
 
       <FlowRoot onOpenAssistant={copilot.open} />
       <RulesRoot />
+      <CatchUpRoot />
     </div>
   );
 }

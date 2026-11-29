@@ -1,9 +1,12 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { formatFromNow } from '@/lib/format';
 import { cn } from '@/lib/utils';
+import { AWAITING_REPLY_LABEL, NEEDS_REPLY_LABEL } from '@/features/replies/constants';
+import { TrackedReplies } from '@/features/replies/components/TrackedReplies';
+import { useTrackedReplies } from '@/features/replies/useTrackedReplies';
 import { useAppStore } from '@/store';
 import { useFlowStore } from '../flow-store';
 import { buildNudgeDraft, countDueReminders, loadWaiting, stopWaiting, type WaitingEntry } from '../reminders';
@@ -12,9 +15,17 @@ import { FlowRow, FlowViewShell } from './FlowViewShell';
 const NOTE =
   'Reminders are saved in this browser only and are checked while MailFlow is open. A thread leaves this list when someone else replies.';
 
+const TRACKED_NOTE = ` Needs your reply and No reply yet come from the Gmail labels ${NEEDS_REPLY_LABEL} and ${AWAITING_REPLY_LABEL}.`;
+
 export function WaitingView() {
   const [entries, setEntries] = useState<WaitingEntry[] | null>(null);
   const [failed, setFailed] = useState(false);
+  const tracked = useTrackedReplies();
+  const reminderThreads = useMemo(() => new Set(entries?.map((entry) => entry.reminder.threadId)), [entries]);
+  const awaiting = useMemo(
+    () => tracked.awaiting.filter((email) => !reminderThreads.has(email.threadId)),
+    [tracked.awaiting, reminderThreads]
+  );
 
   useEffect(() => {
     let cancelled = false;
@@ -51,37 +62,42 @@ export function WaitingView() {
   if (!entries) return <div aria-busy="true" className="p-4 text-sm text-ink-muted">Checking your sent conversations...</div>;
 
   return (
-    <FlowViewShell title="Waiting on reply" note={NOTE}>
-      {entries.length === 0 ? (
+    <FlowViewShell title="Waiting on reply" note={tracked.mode === 'on' ? `${NOTE}${TRACKED_NOTE}` : NOTE}>
+      {entries.length === 0 && awaiting.length === 0 && tracked.needs.length === 0 ? (
         <EmptyState title="Nothing waiting on a reply">
           Choose a reminder when you send a message, or open a sent message and run Follow up if no reply from the command palette.
         </EmptyState>
       ) : (
-        <ul>
-          {entries.map((entry) => {
-            const { reminder } = entry;
-            const isDue = reminder.remindAt <= Date.now();
-            return (
-              <FlowRow
-                key={reminder.threadId}
-                title={reminder.subject}
-                detail={`To ${reminder.to} - sent ${formatFromNow(reminder.sentAt)}${entry.status === 'unknown' ? ' - could not check for a reply' : ''}`}
-                status={
-                  <span className={cn('shrink-0 text-xs', isDue ? 'font-medium text-warning' : 'text-ink-muted')}>
-                    {isDue ? 'Follow-up due' : `Reminds ${formatFromNow(reminder.remindAt)}`}
-                  </span>
-                }
-              >
-                <Button variant="outline" size="sm" onClick={() => nudge(entry)}>
-                  Nudge
-                </Button>
-                <Button variant="ghost" size="sm" onClick={() => void stop(entry)}>
-                  Stop watching
-                </Button>
-              </FlowRow>
-            );
-          })}
-        </ul>
+        <>
+          {entries.length > 0 && (
+            <ul>
+              {entries.map((entry) => {
+                const { reminder } = entry;
+                const isDue = reminder.remindAt <= Date.now();
+                return (
+                  <FlowRow
+                    key={reminder.threadId}
+                    title={reminder.subject}
+                    detail={`To ${reminder.to} - sent ${formatFromNow(reminder.sentAt)}${entry.status === 'unknown' ? ' - could not check for a reply' : ''}`}
+                    status={
+                      <span className={cn('shrink-0 text-xs', isDue ? 'font-medium text-warning' : 'text-ink-muted')}>
+                        {isDue ? 'Follow-up due' : `Reminds ${formatFromNow(reminder.remindAt)}`}
+                      </span>
+                    }
+                  >
+                    <Button variant="outline" size="sm" onClick={() => nudge(entry)}>
+                      Nudge
+                    </Button>
+                    <Button variant="ghost" size="sm" onClick={() => void stop(entry)}>
+                      Stop watching
+                    </Button>
+                  </FlowRow>
+                );
+              })}
+            </ul>
+          )}
+          <TrackedReplies needs={tracked.needs} awaiting={awaiting} />
+        </>
       )}
     </FlowViewShell>
   );

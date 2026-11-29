@@ -772,6 +772,18 @@ Jordan`,
     labels: [SENT],
   },
   {
+    id: 'demo-cc-release-notes',
+    ago: 6 * HOUR_MS,
+    from: MINA,
+    to: THEO,
+    cc: ME,
+    subject: 'Release notes draft for review',
+    body: `Theo, here is the first draft of the release notes. Jordan is on copy so he can sanity check the payment section.
+
+Mina`,
+    labels: [PERSONAL],
+  },
+  {
     id: 'demo-draft-gareth',
     ago: 6 * HOUR_MS,
     from: ME,

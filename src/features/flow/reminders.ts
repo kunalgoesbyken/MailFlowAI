@@ -67,7 +67,7 @@ export const notifyDueReminders = async (): Promise<number> => {
   return waiting.length;
 };
 
-export const buildNudgeDraft = (reminder: Reminder): { to: string; subject: string; body: string } => ({
+export const buildNudgeDraft = (reminder: Pick<Reminder, 'to' | 'subject'>): { to: string; subject: string; body: string } => ({
   to: reminder.to,
   subject: replySubject(reminder.subject),
   body: 'Hi,\n\nJust following up on my last message. Do you have an update?\n\nThanks',

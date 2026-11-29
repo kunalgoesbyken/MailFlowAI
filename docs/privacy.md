@@ -25,7 +25,10 @@ MailFlowAI has no database and no analytics. This page lists what is kept where 
 | Insights scan | Browser IndexedDB (`mailflow-insights`) | Per scanned message: id, thread id, date, sender address and name, and read, sent, inbox and newsletter flags. No subjects or bodies. Per account. |
 | Triage categories | Gmail labels `MailFlow/<category>` | Visible in Gmail. Delete the labels to remove them. |
 | Snoozed state | Gmail label `MailFlow/Snoozed` | Message is moved out of the inbox under this label. |
-| Cold outreach flag | Gmail label `MailFlow/Cold` | Visible in Gmail. |
+| Cold outreach flag | Gmail label `MailFlow/Cold` | Visible in Gmail. Added by the cold outreach cleanup and by a first-time sender rule when you turn one on. |
+| Reply tracking labels | Gmail labels `MailFlow/Needs reply` and `MailFlow/Awaiting reply` | Only after you turn on Track replies. Visible in Gmail on every device. `MailFlow/Needs reply` is the same label the AI inbox sort uses. MailFlowAI removes them from a conversation once it moves on. Delete the labels to remove them. |
+| Reply tracking setting and checkpoint | Browser `localStorage` (`mailflow-replies:<account>`) | On or off, and the time of the last reply check, one per account. The checkpoint is how MailFlowAI knows which mail changed since the last check. |
+| People you have written to | Browser IndexedDB (`mailflow-correspondents`) | Per address: whether a sent message to it exists and when that was checked. Used only by the first-time sender rule condition. Per account. |
 | Saved inbox for offline reading | Browser IndexedDB (`mailflow-offline`) | Up to 100 recent inbox messages per account, including their bodies. |
 | Labels added by automations | Gmail labels you name, created under `MailFlow/` | Visible in Gmail. |
 | Reply drafts from automations | Gmail drafts | Saved, never sent. Undo in the run history deletes them. |
@@ -42,7 +45,20 @@ Because the browser holds snoozes, reminders and rules, clearing site data or sw
 - **Unsubscribe:** the server posts to the unsubscribe URL taken from a message header. It does not send mail content.
 - **Logs:** the AI and unsubscribe route handlers log only an error name, not request bodies, mail content or keys. Your hosting platform may keep its own request logs.
 
-Everything else, including inbox listing, labeling, sending, attachments, snooze, automations, Insights and cleanup scanning, goes from your browser straight to the Gmail API.
+Everything else, including inbox listing, labeling, sending, attachments, snooze, automations, reply tracking, Insights and cleanup scanning, goes from your browser straight to the Gmail API.
+
+## Reply tracking and the catch-up on open
+
+MailFlowAI has no background worker, so nothing runs while the app is closed. Reply tracking is off until you answer the one-time prompt with Track replies (or turn it on in Automations). When it is on, one check runs when the app opens, when you turn it on, from the Catch up now command, and right after you send a message.
+
+- **What it reads:** the headers (`From`, `To`, `Cc`, `List-Id`, `List-Unsubscribe`, `Precedence`, `Auto-Submitted`, `In-Reply-To`, `References`), the dates and Gmail's own labels of messages that changed since the last check, and the threads they belong to. No message text is analysed and nothing is sent to Groq or any other service.
+- **What it writes:** the Gmail labels `MailFlow/Needs reply` and `MailFlow/Awaiting reply`, added to and removed from your messages with the Gmail batch label call. It never sends, forwards, archives or deletes mail. The toast after a check says what changed and has an Undo.
+- **Needs reply:** the newest message in a conversation is from someone else, your address is in `To` (not only `Cc`), it has no mailing list or automation headers, it is not in Gmail's Promotions, Social, Updates or Forums categories, and you have not answered it.
+- **Awaiting reply:** the newest message is yours, it went to real people, and it is at least 3 days old with no answer. A thread you already follow with a reminder is shown once, under its reminder.
+- **First-time sender (rule condition):** MailFlowAI asks Gmail whether you ever sent mail to the sender's address (a search of your Sent mail, one address at a time, remembered in `mailflow-correspondents`) and requires that the message is not a reply and has no mailing list headers. At most 25 addresses are looked up per run.
+- **Quota:** a check reads at most 80 conversations, uses one label request per direction and never loops over your whole mailbox.
+
+Turning reply tracking off stops the checks. Labels already added stay until you delete them.
 
 ## What goes to Groq
 
@@ -77,7 +93,7 @@ The server counts credits in memory under your verified Google address (the same
 
 ## Revoking and deleting
 
-- Sign out in the app to clear tokens from `sessionStorage` and the data this browser saved for that account: saved inbox, snoozes, reminders, rules, insights, triage and style settings, snippets, and remote image choices.
+- Sign out in the app to clear tokens from `sessionStorage` and the data this browser saved for that account: saved inbox, snoozes, reminders, rules, insights, triage and style settings, reply tracking setting, the list of people you have written to, snippets, and remote image choices.
 - Revoke access at https://myaccount.google.com/permissions.
 - Remove local data by clearing site data for the app's origin.
 - Remove labels by deleting `MailFlow/*` in Gmail settings.
