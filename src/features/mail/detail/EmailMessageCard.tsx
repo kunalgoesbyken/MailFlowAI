@@ -1,7 +1,8 @@
 import { Forward, Reply } from 'lucide-react';
-import { cn, formatDate, formatFullDate } from '@/lib/utils';
+import { cn } from '@/lib/utils';
+import { formatDate, formatDateTime } from '@/lib/format';
 import type { Email, EmailAddress } from '@/types/email';
-import { Button } from '@/components/ui/button';
+import { IconButton } from '@/components/ui/icon-button';
 import { MessageBody } from '@/features/safe-html/components/MessageBody';
 import { AttachmentList } from '@/features/attachments/components/AttachmentList';
 import { SenderAvatar } from '../avatar/SenderAvatar';
@@ -29,7 +30,7 @@ type EmailMessageCardProps = {
   onExpand: () => void;
 };
 
-const ARTICLE = 'border-b border-neutral-200 last:border-b-0 dark:border-neutral-800';
+const ARTICLE = 'border-b border-line last:border-b-0';
 
 function CollapsedMessage({ msg, onExpand }: Pick<EmailMessageCardProps, 'msg' | 'onExpand'>) {
   return (
@@ -38,16 +39,16 @@ function CollapsedMessage({ msg, onExpand }: Pick<EmailMessageCardProps, 'msg' |
         type="button"
         aria-expanded={false}
         onClick={onExpand}
-        className="flex w-full items-center gap-3 px-4 py-2 text-start hover:bg-neutral-100 md:px-6 dark:hover:bg-neutral-900"
+        className="flex w-full items-center gap-3 px-4 py-2 text-start hover:bg-hover md:px-6"
       >
         <SenderAvatar sender={msg.from} />
         <span dir="auto" className="w-32 shrink-0 truncate text-sm font-semibold max-sm:w-24 md:w-48">
           {displayName(msg.from)}
         </span>
-        <span dir="auto" className="min-w-0 flex-1 truncate text-sm text-neutral-600 dark:text-neutral-400">
+        <span dir="auto" className="min-w-0 flex-1 truncate text-sm text-ink-muted">
           {msg.snippet}
         </span>
-        <time dateTime={isoDate(msg.date)} className="shrink-0 text-xs tabular-nums text-neutral-600 dark:text-neutral-400">
+        <time dateTime={isoDate(msg.date)} className="shrink-0 text-xs tabular-nums text-ink-muted">
           {formatDate(msg.date)}
         </time>
       </button>
@@ -64,19 +65,15 @@ function ExpandedMessage({ msg }: { msg: Email }) {
           <div className="flex items-center gap-x-2">
             <p className="min-w-0 flex-1 truncate text-sm font-semibold">
               <bdi>{displayName(msg.from)}</bdi>
-              {hasDistinctName(msg.from) && <span className="font-normal text-neutral-600 dark:text-neutral-400"> &lt;{msg.from.email}&gt;</span>}
+              {hasDistinctName(msg.from) && <span className="font-normal text-ink-muted"> &lt;{msg.from.email}&gt;</span>}
             </p>
-            <time dateTime={isoDate(msg.date)} className="shrink-0 text-xs tabular-nums text-neutral-600 dark:text-neutral-400">
-              {formatFullDate(msg.date)}
+            <time dateTime={isoDate(msg.date)} className="shrink-0 text-xs tabular-nums text-ink-muted">
+              {formatDateTime(msg.date)}
             </time>
-            <Button variant="ghost" size="icon" title="Reply" aria-label="Reply" onClick={() => startReply(msg.id)}>
-              <Reply />
-            </Button>
-            <Button variant="ghost" size="icon" title="Forward" aria-label="Forward" onClick={() => startForward(msg.id)}>
-              <Forward />
-            </Button>
+            <IconButton icon={Reply} label="Reply" onClick={() => startReply(msg.id)} />
+            <IconButton icon={Forward} label="Forward" onClick={() => startForward(msg.id)} />
           </div>
-          <p className="truncate text-xs text-neutral-600 dark:text-neutral-400">
+          <p className="truncate text-xs text-ink-muted">
             to <bdi>{recipientLabels(msg.to)}</bdi>
             {!!msg.cc?.length && (
               <>

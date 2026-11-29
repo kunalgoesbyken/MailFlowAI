@@ -1,6 +1,6 @@
 import { type CSSProperties, useState, useCallback, useEffect, type KeyboardEvent, type PointerEvent } from 'react';
 import { X } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { IconButton } from '@/components/ui/icon-button';
 import { useIsSignedIn } from '@/features/auth/useIsSignedIn';
 import { AssistantChat } from './AssistantChat';
 import { AiCreditsMeter } from './AiCreditsMeter';
@@ -57,7 +57,7 @@ export function CopilotSidebar({ isOpen, onClose, width, onWidthChange }: Copilo
 
   return (
     <aside
-      className="fixed inset-y-0 right-0 z-40 flex w-[var(--assistant-width)] max-w-full flex-col bg-surface lg:static lg:h-full lg:w-full lg:bg-transparent"
+      className="fixed inset-y-0 right-0 z-40 flex w-[var(--assistant-width)] max-w-full flex-col bg-surface lg:relative lg:z-auto lg:h-full lg:w-full lg:bg-transparent"
       style={{ '--assistant-width': `${width}px` } as CSSProperties}
       aria-label="Assistant"
     >
@@ -71,25 +71,23 @@ export function CopilotSidebar({ isOpen, onClose, width, onWidthChange }: Copilo
         tabIndex={0}
         onPointerDown={startResize}
         onKeyDown={resizeWithKeys}
-        className="absolute inset-y-0 left-0 hidden w-1 cursor-ew-resize hover:bg-accent-500 focus-visible:bg-accent-500 lg:block"
+        className="absolute inset-y-0 -left-4 z-10 hidden w-6 cursor-ew-resize before:absolute before:inset-y-0 before:left-1/2 before:w-0.5 before:-translate-x-1/2 hover:before:bg-accent-600 focus-visible:before:bg-accent-600 lg:block"
       />
 
-      <div className="flex min-h-0 flex-1 flex-col bg-surface lg:rounded-2xl lg:border lg:border-neutral-200 lg:dark:border-neutral-800">
+      <div className="flex min-h-0 flex-1 flex-col bg-surface lg:rounded-2xl lg:border lg:border-line">
         <div className="flex shrink-0 items-center justify-between px-4 py-2">
           <div className="min-w-0">
             <h2 className="text-base font-normal">Assistant</h2>
             {isSignedIn && <AiCreditsMeter />}
           </div>
-          <Button variant="ghost" size="icon" onClick={onClose} aria-label="Close assistant">
-            <X />
-          </Button>
+          <IconButton icon={X} label="Close assistant" onClick={onClose} />
         </div>
 
         <div className="min-h-0 flex-1">
           {isSignedIn ? (
             <AssistantChat />
           ) : (
-            <p className="p-6 text-center text-sm text-neutral-500">Sign in with Google to use the assistant.</p>
+            <p className="p-6 text-center text-sm text-ink-muted">Sign in with Google to use the assistant.</p>
           )}
         </div>
       </div>

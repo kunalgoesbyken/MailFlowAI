@@ -1,6 +1,7 @@
 import { Archive, Mail, MailOpen, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import type { Email } from '@/types/email';
+import { toastError } from '@/lib/error-message';
 import { plural } from '@/lib/plural';
 import { archiveEmails, setRead, trashEmails } from './ops';
 
@@ -48,13 +49,16 @@ export const MARK_UNREAD: BulkAction = {
 
 export const BULK_ACTIONS: BulkAction[] = [ARCHIVE, TRASH, MARK_READ, MARK_UNREAD];
 
-export const runBulkAction = async (action: BulkAction, emails: Email[]): Promise<boolean> => {
+export const runAction = async (run: () => Promise<void>, done: string, failure: string): Promise<boolean> => {
   try {
-    await action.run(emails);
-    toast.success(action.done(emails.length));
+    await run();
+    toast.success(done);
     return true;
   } catch (error) {
-    toast.error(error instanceof Error ? error.message : `${action.label} failed`);
+    toastError(error, failure);
     return false;
   }
 };
+
+export const runBulkAction = (action: BulkAction, emails: Email[]): Promise<boolean> =>
+  runAction(() => action.run(emails), action.done(emails.length), `${action.label} failed`);

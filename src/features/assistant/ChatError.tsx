@@ -1,3 +1,4 @@
+import { Notice } from '@/components/ui/notice';
 import { describeChatError } from './chat-errors';
 
 type ChatErrorProps = {
@@ -5,7 +6,7 @@ type ChatErrorProps = {
 };
 
 export const ChatError = ({ error }: ChatErrorProps) => (
-  <p role="alert" className="text-xs text-error-ink">
+  <Notice variant="error" className="rounded-lg px-3 py-1 text-xs">
     {describeChatError(error.message)}
-  </p>
+  </Notice>
 );

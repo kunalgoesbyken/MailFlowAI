@@ -2,7 +2,6 @@ import { clsx, type ClassValue } from "clsx";
 import { extendTailwindMerge } from "tailwind-merge";
 
 export { formatDate, formatDateTime as formatFullDate } from "./format";
-export { base64UrlToBytes } from "./base64";
 
 const ELLIPSIS = "...";
 const HIGH_SURROGATE_START = 0xd800;

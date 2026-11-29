@@ -13,6 +13,3 @@ const hueOf = (address: string): number => {
 
 export const avatarColor = ({ email }: EmailAddress): string =>
   `hsl(${hueOf(email)} ${SATURATION_PERCENT}% ${LIGHTNESS_PERCENT}%)`;
-
-export const avatarInitial = ({ name, email }: EmailAddress): string =>
-  (Array.from((name || email).trim())[0] ?? '').toLocaleUpperCase();

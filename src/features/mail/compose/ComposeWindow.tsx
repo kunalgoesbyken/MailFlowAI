@@ -7,7 +7,8 @@ import type { ComposeDraft, ComposeExit } from '@/store/types';
 import { cn } from '@/lib/utils';
 import { useReturnFocus } from '@/lib/focus';
 import { showSendError } from '@/features/flow/send-toasts';
-import { Button } from '@/components/ui/button';
+import { Chip } from '@/components/ui/chip';
+import { IconButton } from '@/components/ui/icon-button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { expandSnippetOnKey, setActiveComposer } from '@/features/flow/composer-bridge';
@@ -21,8 +22,7 @@ import { FIELD_CLASS, FieldError, FieldRow, RecipientField } from './RecipientFi
 import { normalizeRecipients } from './recipients';
 
 const DEFAULT_TITLE = 'New Message';
-const HEADER_ICON_CLASS = 'hover:bg-black/10 dark:hover:bg-white/10';
-const HEADER_ACTION_CLASS = `max-sm:hidden ${HEADER_ICON_CLASS}`;
+const HEADER_ACTION_CLASS = 'max-sm:hidden';
 
 const formValues = ({ to, subject, body, cc, bcc }: ComposeDraft): EmailForm => ({ to, subject, body, cc, bcc });
 
@@ -112,52 +112,42 @@ export function ComposeWindow({ draft }: { draft: ComposeDraft }) {
       onKeyDown={handleKeyDown}
       {...dropHandlers}
       className={cn(
-        'fixed inset-x-0 bottom-0 top-12 z-50 flex flex-col border-neutral-200 bg-surface pb-[env(safe-area-inset-bottom)] dark:border-neutral-800',
-        'sm:inset-x-auto sm:right-4 sm:top-auto sm:h-[520px] sm:w-[540px] sm:max-w-[calc(100vw-2rem)] sm:rounded-t-lg sm:border sm:border-b-0 sm:pb-0 sm:shadow-md',
+        'fixed inset-x-0 bottom-0 top-12 z-50 flex flex-col border-line bg-surface pb-[env(safe-area-inset-bottom)]',
+        'sm:inset-x-auto sm:right-4 sm:top-auto sm:h-compose-height sm:w-compose-width sm:max-w-[calc(100vw-2rem)] sm:rounded-t-lg sm:border sm:border-b-0 sm:pb-0 sm:shadow-menu',
         isMinimized && 'sm:h-auto sm:w-60',
         isFullScreen && !isMinimized && 'sm:inset-x-[10%] sm:bottom-[5%] sm:top-[5%] sm:h-auto sm:w-auto sm:max-w-none sm:rounded-lg sm:border-b'
       )}
     >
       {isDragging && <DropOverlay />}
-      <div className="flex min-h-10 shrink-0 items-center gap-1 bg-[var(--gmail-compose-header,#f2f6fc)] py-0.5 pl-4 pr-2 dark:bg-[var(--gmail-compose-header-dark,#404040)] sm:rounded-t-lg">
+      <div className="flex min-h-10 shrink-0 items-center gap-1 bg-compose-header py-0.5 pl-4 pr-2 sm:rounded-t-lg">
         <div
           dir="auto"
           onClick={isMinimized ? () => setIsMinimized(false) : undefined}
-          className="min-w-0 flex-1 truncate text-sm font-medium text-neutral-900 dark:text-neutral-100"
+          className="min-w-0 flex-1 truncate text-sm font-medium text-ink"
         >
           {currentSubject.trim() || DEFAULT_TITLE}
           {draft.isAIComposed && !isDirty && (
-            <span className="ml-2 text-xs font-normal text-neutral-600 dark:text-neutral-400">drafted by assistant</span>
+            <span className="ml-2 text-xs font-normal text-ink-muted">drafted by assistant</span>
           )}
         </div>
-        <Button
+        <IconButton
           type="button"
-          variant="ghost"
-          size="icon"
+          icon={Minus}
+          label={isMinimized ? 'Restore' : 'Minimize'}
           className={HEADER_ACTION_CLASS}
           onClick={() => setIsMinimized((value) => !value)}
-          aria-label={isMinimized ? 'Restore' : 'Minimize'}
-          title={isMinimized ? 'Restore' : 'Minimize'}
-        >
-          <Minus />
-        </Button>
-        <Button
+        />
+        <IconButton
           type="button"
-          variant="ghost"
-          size="icon"
+          icon={isFullScreen ? Minimize2 : Maximize2}
+          label={isFullScreen ? 'Exit full screen' : 'Full screen'}
           className={HEADER_ACTION_CLASS}
           onClick={() => {
             setIsMinimized(false);
             setIsFullScreen((value) => !value);
           }}
-          aria-label={isFullScreen ? 'Exit full screen' : 'Full screen'}
-          title={isFullScreen ? 'Exit full screen' : 'Full screen'}
-        >
-          {isFullScreen ? <Minimize2 /> : <Maximize2 />}
-        </Button>
-        <Button type="button" variant="ghost" size="icon" className={HEADER_ICON_CLASS} onClick={close} aria-label="Close" title="Save and close">
-          <X />
-        </Button>
+        />
+        <IconButton type="button" icon={X} label="Close" onClick={close} />
       </div>
 
       <form onSubmit={submit} noValidate className={cn('flex min-h-0 flex-1 flex-col max-sm:overflow-y-auto', isMinimized && 'sm:hidden')}>
@@ -168,12 +158,12 @@ export function ComposeWindow({ draft }: { draft: ComposeDraft }) {
           error={errors.to?.message}
           trailing={
             <>
-              <Button type="button" variant="ghost" size="sm" aria-pressed={showCc} onClick={() => setShowCc((value) => !value)}>
+              <Chip pressed={showCc} onClick={() => setShowCc((value) => !value)}>
                 Cc
-              </Button>
-              <Button type="button" variant="ghost" size="sm" aria-pressed={showBcc} onClick={() => setShowBcc((value) => !value)}>
+              </Chip>
+              <Chip pressed={showBcc} onClick={() => setShowBcc((value) => !value)}>
                 Bcc
-              </Button>
+              </Chip>
             </>
           }
         />

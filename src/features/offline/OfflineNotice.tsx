@@ -20,7 +20,7 @@ export function OfflineNotice() {
 
   return (
     <Notice className="gap-2">
-      <WifiOff className="h-3.5 w-3.5 shrink-0" aria-hidden />
+      <WifiOff className="size-3.5 shrink-0" aria-hidden />
       You are offline. Mail saved on this device is still readable; sending and refreshing need a connection.
     </Notice>
   );

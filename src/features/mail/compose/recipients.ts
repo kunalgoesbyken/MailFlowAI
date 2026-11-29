@@ -1,4 +1,4 @@
-import { parseAddressList, type ParsedAddress } from '@/services/gmail/address';
+import { parseAddressList, type ParsedAddress } from '@/lib/address';
 
 const JOINER = ', ';
 const AT = '@';

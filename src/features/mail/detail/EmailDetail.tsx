@@ -1,8 +1,9 @@
 import { useEffect, useRef, useMemo, memo, useState } from 'react';
-import { Forward, Loader2, Reply, ReplyAll } from 'lucide-react';
+import { Forward, Reply, ReplyAll } from 'lucide-react';
 import type { Email } from '@/types/email';
 import { useAppStore } from '@/store';
 import { Button } from '@/components/ui/button';
+import { Spinner } from '@/components/ui/spinner';
 import { EmailDetailHeader } from './EmailDetailHeader';
 import { EmailMessageCard } from './EmailMessageCard';
 import { ReplyWithAI } from '@/features/voice/components/ReplyWithAI';
@@ -64,8 +65,8 @@ export const EmailDetail = memo(function EmailDetail({ email }: { email: Email }
             />
           ))}
           {isLoading && (
-            <p className="flex items-center gap-2 px-4 py-3 text-xs text-neutral-600 md:px-6 dark:text-neutral-400">
-              <Loader2 className="h-3 w-3 animate-spin" />
+            <p className="flex items-center gap-2 px-4 py-3 text-xs text-ink-muted md:px-6">
+              <Spinner size="xs" />
               Loading conversation
             </p>
           )}

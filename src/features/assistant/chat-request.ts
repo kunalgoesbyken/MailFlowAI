@@ -1,5 +1,5 @@
 import { convertToModelMessages, type ModelMessage, type UIMessage } from 'ai';
-import { HttpError } from '@/lib/http-error';
+import { HttpError } from '@/lib/errors';
 import { isRecord } from '@/lib/json-body';
 import { clean } from '@/lib/prompt';
 import { VIEWS, type ViewType } from '@/types/email';

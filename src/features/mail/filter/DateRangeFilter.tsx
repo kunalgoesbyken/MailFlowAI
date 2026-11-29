@@ -1,11 +1,10 @@
 import { useState } from 'react';
 import { cn } from '@/lib/utils';
+import { formatDay } from '@/lib/format';
 import type { FilterState } from '@/types/email';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
-
-const pickerDateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' });
 
 const PRESETS = [
   { label: 'Today', days: 0 },
@@ -32,8 +31,8 @@ function DatePicker({ label, value, onSelect, disabled }: DatePickerProps) {
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <Button variant="outline" aria-label={value ? `${label}: ${pickerDateFormat.format(value)}` : label} className={cn('flex-1 font-normal', !value && 'text-neutral-500')}>
-          {value ? pickerDateFormat.format(value) : label}
+        <Button variant="outline" aria-label={value ? `${label}: ${formatDay(value)}` : label} className={cn('flex-1 font-normal', !value && 'text-ink-muted')}>
+          {value ? formatDay(value) : label}
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-auto p-2" align="start">
@@ -68,7 +67,7 @@ export function DateRangeFilter({ filters, onDateChange }: DateRangeFilterProps)
 
   return (
     <div className="flex flex-col gap-2">
-      <span className="text-xs font-medium text-neutral-500">Date</span>
+      <span className="text-xs font-medium text-ink-muted">Date</span>
       <div className="flex flex-wrap gap-1.5">
         {PRESETS.map((preset) => (
           <Button key={preset.label} variant="outline" size="sm" onClick={() => applyPreset(preset.days)}>
@@ -90,13 +89,9 @@ export function DateRangeFilter({ filters, onDateChange }: DateRangeFilterProps)
         />
       </div>
       {(filters.dateFrom || filters.dateTo) && (
-        <button
-          onClick={() => onDateChange(undefined, undefined)}
-          type="button"
-          className="self-start text-xs text-neutral-500 hover:text-neutral-900 pointer-coarse:min-h-11 dark:hover:text-neutral-200"
-        >
+        <Button variant="link" size="inline" className="self-start text-xs" onClick={() => onDateChange(undefined, undefined)}>
           Clear dates
-        </button>
+        </Button>
       )}
     </div>
   );

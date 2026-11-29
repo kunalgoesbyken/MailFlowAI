@@ -1,9 +1,9 @@
 import type { KeyboardEvent, MouseEvent } from 'react';
-import type { EmailAddress } from '@/types/email';
 import { Check } from 'lucide-react';
+import type { EmailAddress } from '@/types/email';
+import { Checkbox } from '@/components/ui/checkbox';
 import { SenderAvatar } from '@/features/mail/avatar/SenderAvatar';
 import { useMultiSelect } from '../multi-select';
-import { SelectBox } from './SelectBox';
 
 const ROW_KEYS = new Set(['Enter', ' ']);
 
@@ -24,7 +24,7 @@ export function RowCheckbox({ emailId, subject, sender }: RowCheckboxProps) {
 
   return (
     <span className="relative z-10 flex shrink-0 items-center justify-center max-md:size-11">
-      <SelectBox
+      <Checkbox
         checked={checked}
         onChange={() => toggle(emailId)}
         onClick={keepInside}

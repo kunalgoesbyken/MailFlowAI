@@ -1,11 +1,13 @@
-import { memo, type MouseEvent, type Ref } from 'react';
+import { memo, type MouseEvent } from 'react';
 import { Paperclip, Star } from 'lucide-react';
-import { cn, formatDate, truncate } from '@/lib/utils';
+import { cn, truncate } from '@/lib/utils';
+import { formatDate } from '@/lib/format';
+import { senderLabel } from '@/lib/sender';
 import type { Email } from '@/types/email';
+import { IconButton } from '@/components/ui/icon-button';
 import { CategoryMenu } from '@/features/triage/components/CategoryMenu';
 import { RowCheckbox } from '@/features/bulk/components/RowCheckbox';
 import { useMultiSelect } from '@/features/bulk/multi-select';
-import { senderLabel } from '@/features/safe-html/sender-label';
 import { starEmail } from '../actions';
 import { isStarred } from '../email-state';
 import { rowOpenerProps } from '../row-focus';
@@ -18,21 +20,20 @@ import { useLongPress } from './useLongPress';
 type EmailRowProps = {
   email: Email;
   isSelected: boolean;
-  measureRef?: Ref<HTMLDivElement>;
 };
 
 const SNIPPET_CHARS = 200;
 const ABOVE_OVERLAY = 'relative z-10';
 
 const ROW_SHAPE =
-  'group relative flex items-center gap-1 border-b border-neutral-200/70 px-2 text-sm max-md:h-[72px] md:h-10 md:px-4 pointer-coarse:md:min-h-12 dark:border-neutral-800/70';
-const ROW_ELEVATION =
-  'pointer-fine:[&:is(:hover,:focus-within)]:z-[1] pointer-fine:[&:is(:hover,:focus-within)]:[box-shadow:var(--row-hover-shadow,0_1px_2px_0_rgb(0_0_0/0.3),0_1px_3px_1px_rgb(0_0_0/0.15))]';
+  'group relative flex items-center gap-1 border-b border-line/70 px-2 text-sm max-md:h-row-tall md:h-row md:px-4 pointer-coarse:md:min-h-12';
+const ROW_ELEVATION = 'pointer-fine:[&:is(:hover,:focus-within)]:z-[1] pointer-fine:[&:is(:hover,:focus-within)]:shadow-row-hover';
 const ROW_TINT = {
-  selected: 'bg-[var(--row-selected,var(--color-accent-100))] dark:bg-[var(--row-selected,var(--color-accent-700))]',
+  selected: 'bg-row-selected',
   unread: 'bg-surface font-semibold',
-  read: 'bg-[var(--row-read,var(--color-surface-muted))]',
+  read: 'bg-surface-muted',
 };
+const SENDER_COLUMN = 'md:w-sender-min md:shrink-0 md:@xl:w-32 md:@3xl:w-40 md:@5xl:w-sender-max';
 
 const isFollowUpClick = (event: MouseEvent): boolean => event.detail > 1;
 
@@ -51,7 +52,7 @@ const tintOf = (email: Email, isChecked: boolean): string => {
   return email.isUnread ? ROW_TINT.unread : ROW_TINT.read;
 };
 
-export const EmailRow = memo(function EmailRow({ email, isSelected, measureRef }: EmailRowProps) {
+export const EmailRow = memo(function EmailRow({ email, isSelected }: EmailRowProps) {
   const starred = isStarred(email);
   const { starred: canStar } = useProviderCapabilities();
   const isChecked = useMultiSelect((state) => state.ids.has(email.id));
@@ -64,23 +65,22 @@ export const EmailRow = memo(function EmailRow({ email, isSelected, measureRef }
   };
 
   return (
-    <div ref={measureRef} data-testid="email-row" {...handlers} className={cn(ROW_SHAPE, ROW_ELEVATION, tintOf(email, isChecked))}>
+    <div data-testid="email-row" {...handlers} className={cn(ROW_SHAPE, ROW_ELEVATION, tintOf(email, isChecked))}>
       <RowCheckbox emailId={email.id} subject={email.subject} sender={email.from} />
 
       {canStar && (
-        <button
-          type="button"
-          onClick={always(() => starEmail(email.id))}
-          aria-label={rowActionName(starred ? 'Unstar' : 'Star', email)}
+        <IconButton
+          size="sm"
+          icon={Star}
+          label={rowActionName(starred ? 'Unstar' : 'Star', email)}
           aria-pressed={starred}
+          onClick={always(() => starEmail(email.id))}
           className={cn(
             ABOVE_OVERLAY,
-            'flex size-6 shrink-0 items-center justify-center rounded-full pointer-coarse:size-11 max-md:absolute max-md:bottom-0.5 max-md:end-1',
-            starred ? 'text-warning' : 'text-neutral-600 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-neutral-100'
+            'max-md:absolute max-md:bottom-0.5 max-md:end-1 [&_svg]:size-5',
+            starred ? 'text-warning [&_svg]:fill-current' : 'text-ink-muted hover:text-ink'
           )}
-        >
-          <Star className={cn('size-5', starred && 'fill-current')} />
-        </button>
+        />
       )}
 
       <button
@@ -90,7 +90,7 @@ export const EmailRow = memo(function EmailRow({ email, isSelected, measureRef }
         {...rowOpenerProps(email.id)}
         className="flex h-full min-w-0 flex-1 text-start after:absolute after:inset-0 max-md:flex-col max-md:justify-center max-md:ps-2 max-md:pe-16 md:items-center md:gap-3 md:ps-2"
       >
-        <span dir="auto" className="truncate md:w-[clamp(var(--spacing-sender-min),25%,var(--spacing-sender-max))] md:shrink-0">
+        <span dir="auto" className={cn('truncate', SENDER_COLUMN)}>
           {senderLabel(email.from)}
         </span>
         <span dir="auto" className="min-w-0 max-md:flex max-md:flex-col md:flex-1 md:truncate">
@@ -98,7 +98,7 @@ export const EmailRow = memo(function EmailRow({ email, isSelected, measureRef }
           <span aria-hidden className="max-md:hidden">
             {' – '}
           </span>
-          <span className="font-normal text-neutral-600 max-md:truncate dark:text-neutral-400">
+          <span className="font-normal text-ink-muted max-md:truncate">
             {truncate(email.snippet || email.body, SNIPPET_CHARS)}
           </span>
         </span>
@@ -108,7 +108,7 @@ export const EmailRow = memo(function EmailRow({ email, isSelected, measureRef }
 
       {!!email.attachments?.length && (
         <Paperclip
-          className="size-4 shrink-0 text-neutral-600 max-md:absolute max-md:bottom-3.5 max-md:end-12 dark:text-neutral-400"
+          className="size-4 shrink-0 text-ink-muted max-md:absolute max-md:bottom-3.5 max-md:end-12"
           role="img"
           aria-label="Has attachments"
         />
@@ -121,7 +121,7 @@ export const EmailRow = memo(function EmailRow({ email, isSelected, measureRef }
       <span
         className={cn(
           'min-w-16 shrink-0 whitespace-nowrap text-end text-xs tabular-nums max-md:absolute max-md:end-4 max-md:top-2 max-md:min-w-0',
-          !email.isUnread && 'text-neutral-600 dark:text-neutral-400'
+          !email.isUnread && 'text-ink-muted'
         )}
       >
         {formatDate(email.date)}

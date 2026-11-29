@@ -45,13 +45,9 @@ export function AdvancedFilterPopover({ filters, onFiltersChange }: AdvancedFilt
         </div>
         <SenderFilter value={sender.value} onChange={sender.change} />
         <DateRangeFilter filters={filters} onDateChange={setDates} />
-        <button
-          onClick={clearAll}
-          type="button"
-          className="self-start text-xs text-neutral-600 hover:text-neutral-900 pointer-coarse:min-h-11 dark:text-neutral-500 dark:hover:text-neutral-200"
-        >
+        <Button variant="link" size="inline" className="self-start text-xs" onClick={clearAll}>
           Clear all filters
-        </button>
+        </Button>
       </PopoverContent>
     </Popover>
   );

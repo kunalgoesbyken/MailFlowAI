@@ -1,10 +1,10 @@
 import { useCallback, useRef, useState, type ClipboardEvent, type DragEvent } from 'react';
 import { Paperclip, X } from 'lucide-react';
 import { toast } from 'sonner';
-import { Button } from '@/components/ui/button';
+import { formatBytes } from '@/lib/format';
+import { IconButton } from '@/components/ui/icon-button';
 import { addComposeFiles, maxSendBytes, useComposeAttachments } from '../compose-store';
 import { fileIcon } from '../file-icon';
-import { formatBytes } from '../limits';
 
 const FILES_TYPE = 'Files';
 const IMAGE_PREFIX = 'image/';
@@ -32,16 +32,12 @@ export function AttachButton() {
   const inputRef = useRef<HTMLInputElement>(null);
   return (
     <>
-      <Button
+      <IconButton
         type="button"
-        variant="ghost"
-        size="icon"
-        aria-label="Attach files"
-        title={`Attach files (up to ${formatBytes(maxSendBytes())} total)`}
+        icon={Paperclip}
+        label="Attach files"
         onClick={() => inputRef.current?.click()}
-      >
-        <Paperclip />
-      </Button>
+      />
       <input
         ref={inputRef}
         type="file"
@@ -64,31 +60,22 @@ export function ComposeAttachmentChips() {
   const total = items.reduce((sum, item) => sum + item.size, 0);
 
   return (
-    <div className="flex max-h-28 flex-wrap gap-1.5 overflow-y-auto border-t border-neutral-200 px-3 py-2 dark:border-neutral-800">
+    <div className="flex max-h-28 flex-wrap gap-1.5 overflow-y-auto border-t border-line px-3 py-2">
       {items.map((item) => {
         const Icon = fileIcon(item.mimeType);
         return (
           <span
             key={item.id}
-            className="flex max-w-full items-center gap-1.5 rounded-md border border-neutral-200 py-0.5 pl-2 text-xs dark:border-neutral-800"
+            className="flex max-w-full items-center gap-1.5 rounded-md border border-line py-0.5 pl-2 text-xs"
           >
-            <Icon className="h-3.5 w-3.5 shrink-0 text-neutral-500" aria-hidden />
+            <Icon className="size-3.5 shrink-0 text-ink-muted" aria-hidden />
             <span className="max-w-48 truncate" title={item.filename}>{item.filename}</span>
-            <span className="shrink-0 text-neutral-500">{formatBytes(item.size)}</span>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              className="h-6 w-6"
-              aria-label={`Remove ${item.filename}`}
-              onClick={() => remove(item.id)}
-            >
-              <X />
-            </Button>
+            <span className="shrink-0 text-ink-muted">{formatBytes(item.size)}</span>
+            <IconButton type="button" size="sm" icon={X} label={`Remove ${item.filename}`} onClick={() => remove(item.id)} />
           </span>
         );
       })}
-      <span className="self-center text-xs tabular-nums text-neutral-500">
+      <span className="self-center text-xs tabular-nums text-ink-muted">
         {formatBytes(total)} of {formatBytes(maxSendBytes())}
       </span>
     </div>
@@ -128,7 +115,7 @@ export function useAttachmentDrop() {
 
 export function DropOverlay() {
   return (
-    <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center border-2 border-dashed border-accent-500 bg-surface/90 text-sm font-medium text-accent-600 dark:text-accent-400">
+    <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center border-2 border-dashed border-accent-600 bg-surface/90 text-sm font-medium text-accent-600">
       Drop files to attach
     </div>
   );

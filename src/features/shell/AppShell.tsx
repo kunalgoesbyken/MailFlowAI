@@ -5,19 +5,18 @@ import { cn } from '@/lib/utils';
 import { InlineErrorBoundary } from '@/components/ErrorBoundary';
 import { AccountSwitcher } from '@/features/accounts/components/AccountSwitcher';
 import { CopilotSidebar } from '@/features/assistant/CopilotSidebar';
-import { DemoBanner } from '@/features/demo/components/DemoBanner';
 import { isDemoMode } from '@/features/demo/is-demo';
 import { FlowRoot } from '@/features/flow/components/FlowRoot';
 import { Compose } from '@/features/mail/compose/Compose';
 import { useMailboxSync } from '@/features/mail/useMailboxSync';
 import { useVisibleEmails } from '@/features/mail/list/useVisibleEmails';
-import { OfflineNotice } from '@/features/offline/OfflineNotice';
 import { RulesRoot } from '@/features/rules/components/RulesRoot';
 import { SearchModeBar } from '@/features/search/components/SearchModeBar';
 import { TriageBar } from '@/features/triage/components/TriageBar';
 import { useTriagePanelProps } from '@/features/triage/useTriagePanel';
 import { AppHeader } from './AppHeader';
 import { ComposeButton } from './ComposeButton';
+import { MobileViewNav } from './MobileViewNav';
 import { Sidebar } from './Sidebar';
 import { ViewRouter } from './ViewRouter';
 import { navView } from './nav';
@@ -55,7 +54,9 @@ export function AppShell() {
         Skip to mail
       </a>
 
-      <div className={cn('shrink-0', nav.tier === 'tablet' && 'w-[72px]')}>
+      <Compose />
+
+      <div className={cn('shrink-0', nav.tier === 'tablet' && 'w-rail')}>
         {nav.placement === 'overlay' && <div aria-hidden onClick={nav.closeOverlay} className="fixed inset-0 z-40 bg-scrim" />}
         <Sidebar
           placement={nav.placement}
@@ -68,8 +69,6 @@ export function AppShell() {
       </div>
 
       <div inert={nav.placement === 'overlay'} className="flex min-w-0 flex-1 flex-col overflow-y-auto">
-        <DemoBanner />
-        <OfflineNotice />
         <AppHeader
           view={view}
           isMobile={isMobile}
@@ -78,6 +77,7 @@ export function AppShell() {
           onToggleCopilot={copilot.toggle}
           onToggleMenu={nav.toggleMenu}
         />
+        {isMobile && !hasOpenThread && <MobileViewNav />}
 
         <div className="flex min-h-main-min flex-1 md:pb-4 md:pr-4">
           <main ref={mainRef} id="main-content" tabIndex={-1} className="flex min-w-0 flex-1 flex-col overflow-x-hidden overflow-y-auto bg-surface md:rounded-2xl">
@@ -102,12 +102,11 @@ export function AppShell() {
         {showComposeFab && (
           <ComposeButton
             isCompact={isScrolled}
-            className="fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] right-4 z-30 px-4 max-narrow:w-14 max-narrow:px-0 max-narrow:[&>span]:sr-only md:hidden"
+            className="fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] right-4 z-30 px-4 max-narrow:w-14 max-narrow:px-0 max-narrow:[&>span]:sr-only md:hidden [@media(max-height:20rem)]:hidden"
           />
         )}
       </div>
 
-      <Compose />
       <FlowRoot onOpenAssistant={copilot.open} />
       <RulesRoot />
     </div>

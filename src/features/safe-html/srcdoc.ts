@@ -2,13 +2,6 @@ import { QUOTE_ATTR } from './sanitize';
 
 export type FrameTheme = 'light' | 'dark';
 
-type Palette = { text: string; muted: string; link: string; border: string; code: string };
-
-const PALETTES: Record<FrameTheme, Palette> = {
-  light: { text: '#1f1f1f', muted: '#4a4e51', link: '#0b57d0', border: '#dadce0', code: '#f1f3f4' },
-  dark: { text: '#e3e3e3', muted: '#c4c7c5', link: '#a8c7fa', border: '#444746', code: '#282a2c' },
-};
-
 const contentSecurityPolicy = (allowRemoteImages: boolean): string =>
   [
     "default-src 'none'",
@@ -19,22 +12,19 @@ const contentSecurityPolicy = (allowRemoteImages: boolean): string =>
     "form-action 'none'",
   ].join('; ');
 
-const baseCss = (theme: FrameTheme, showQuotes: boolean): string => {
-  const palette = PALETTES[theme];
-  return `
+const baseCss = (theme: FrameTheme, showQuotes: boolean): string => `
 :root { color-scheme: ${theme}; }
 html, body { margin: 0; padding: 0; background: transparent; }
-body { display: flow-root; color: ${palette.text}; font: 14px/1.6 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; overflow-wrap: anywhere; overflow-x: auto; }
-a { color: ${palette.link}; }
+body { display: flow-root; color: CanvasText; font: 14px/1.6 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; overflow-wrap: anywhere; overflow-x: auto; }
+a { color: LinkText; }
 img { max-width: 100%; height: auto; }
 table { max-width: 100%; }
 pre { white-space: pre-wrap; }
-pre, code { background: ${palette.code}; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.9em; }
-blockquote { margin: 0 0 0 0.8ex; padding-left: 1ex; border-left: 2px solid ${palette.border}; color: ${palette.muted}; }
+pre, code { background: color-mix(in srgb, CanvasText 8%, transparent); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.9em; }
+blockquote { margin: 0 0 0 0.8ex; padding-left: 1ex; border-left: 2px solid color-mix(in srgb, CanvasText 25%, transparent); color: color-mix(in srgb, CanvasText 70%, transparent); }
 blockquote blockquote blockquote { margin-left: 0; padding-left: 0; border-left: 0; }
 ${showQuotes ? '' : `[${QUOTE_ATTR}] { display: none !important; }`}
 `;
-};
 
 export const buildSrcdoc = ({
   body,

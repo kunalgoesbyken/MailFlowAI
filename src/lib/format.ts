@@ -22,6 +22,7 @@ const relativeFormat = new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' 
 
 const timeFormat = new Intl.DateTimeFormat(undefined, { timeStyle: 'short' });
 const shortDateFormat = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' });
+const dayFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' });
 const numericDateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'short' });
 const whenFormat = new Intl.DateTimeFormat(undefined, {
   weekday: 'short',
@@ -57,6 +58,8 @@ export const formatCount = (value: number): string => countFormat.format(value);
 export const formatTime = dateFormatter(timeFormat);
 
 export const formatShortDate = dateFormatter(shortDateFormat);
+
+export const formatDay = dateFormatter(dayFormat);
 
 export const formatWhen = dateFormatter(whenFormat);
 

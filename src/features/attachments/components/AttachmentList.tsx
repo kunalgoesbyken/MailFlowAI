@@ -1,13 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Download, Eye, Loader2, Paperclip } from 'lucide-react';
-import { toast } from 'sonner';
+import { Download, Eye, Paperclip } from 'lucide-react';
 import type { EmailAttachment } from '@/types/email';
-import { Button } from '@/components/ui/button';
+import { messageOf, toastError } from '@/lib/error-message';
+import { formatBytes } from '@/lib/format';
 import { plural } from '@/lib/plural';
+import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
+import { IconButton } from '@/components/ui/icon-button';
+import { Spinner } from '@/components/ui/spinner';
 import { fetchAttachmentBytes, saveBytes } from '../fetch';
 import { fileIcon } from '../file-icon';
-import { MAX_PREVIEW_BYTES, PDF_TYPE, PREVIEWABLE_IMAGE_TYPES, formatBytes } from '../limits';
+import { MAX_PREVIEW_BYTES, PDF_TYPE, PREVIEWABLE_IMAGE_TYPES } from '../limits';
 
 type PreviewKind = 'image' | 'pdf';
 
@@ -28,8 +31,7 @@ const previewKind = (attachment: EmailAttachment): PreviewKind | null => {
 const isPdf = (bytes: Uint8Array): boolean =>
   new TextDecoder().decode(bytes.subarray(0, PDF_MAGIC.length)) === PDF_MAGIC;
 
-const errorMessage = (error: unknown): string =>
-  error instanceof Error && error.message ? error.message : 'Could not load this attachment';
+const LOAD_FAILED = 'Could not load this attachment';
 
 export function AttachmentList({ attachments }: { attachments?: EmailAttachment[] }) {
   const [preview, setPreview] = useState<Preview | null>(null);
@@ -51,7 +53,7 @@ export function AttachmentList({ attachments }: { attachments?: EmailAttachment[
     try {
       saveBytes(await fetchAttachmentBytes(attachment), attachment.filename);
     } catch (error) {
-      toast.error(errorMessage(error));
+      toastError(error, LOAD_FAILED);
     } finally {
       setDownloading(null);
     }
@@ -70,7 +72,7 @@ export function AttachmentList({ attachments }: { attachments?: EmailAttachment[
       const url = URL.createObjectURL(new Blob([bytes], { type: attachment.mimeType }));
       setPreview({ attachment, status: 'ready', url, kind });
     } catch (error) {
-      if (request === requestRef.current) setPreview({ attachment, status: 'error', message: errorMessage(error) });
+      if (request === requestRef.current) setPreview({ attachment, status: 'error', message: messageOf(error, LOAD_FAILED) });
     }
   }, []);
 
@@ -82,9 +84,9 @@ export function AttachmentList({ attachments }: { attachments?: EmailAttachment[
   if (!attachments?.length) return null;
 
   return (
-    <section aria-label="Attachments" className="mt-4 border-t border-neutral-200 pt-3 dark:border-neutral-800">
-      <p className="mb-2 flex items-center gap-1.5 text-xs text-neutral-600 dark:text-neutral-400">
-        <Paperclip aria-hidden className="h-3.5 w-3.5" />
+    <section aria-label="Attachments" className="mt-4 border-t border-line pt-3">
+      <p className="mb-2 flex items-center gap-1.5 text-xs text-ink-muted">
+        <Paperclip aria-hidden className="size-3.5" />
         {plural(attachments.length, 'attachment')}
       </p>
       <ul className="flex flex-wrap gap-2">
@@ -95,9 +97,9 @@ export function AttachmentList({ attachments }: { attachments?: EmailAttachment[
           return (
             <li
               key={attachment.partId}
-              className="flex min-h-11 w-full min-w-0 items-center gap-2 rounded-lg border border-neutral-300 px-3 py-1 sm:w-64 dark:border-neutral-700"
+              className="flex min-h-11 w-full min-w-0 items-center gap-2 rounded-lg border border-line px-3 py-1 sm:w-64"
             >
-              <Icon className="h-5 w-5 shrink-0 text-neutral-600 dark:text-neutral-400" aria-hidden />
+              <Icon className="size-5 shrink-0 text-ink-muted" aria-hidden />
               <button
                 type="button"
                 className="min-w-0 flex-1 text-left"
@@ -105,26 +107,19 @@ export function AttachmentList({ attachments }: { attachments?: EmailAttachment[
                 title={attachment.filename}
               >
                 <bdi className="block truncate text-sm">{attachment.filename}</bdi>
-                <span className="block text-xs text-neutral-600 dark:text-neutral-400">{formatBytes(attachment.size)}</span>
+                <span className="block text-xs text-ink-muted">{formatBytes(attachment.size)}</span>
               </button>
               {kind && (
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  aria-label={`Preview ${attachment.filename}`}
-                  onClick={() => openPreview(attachment, kind)}
-                >
-                  <Eye />
-                </Button>
+                <IconButton icon={Eye} label={`Preview ${attachment.filename}`} onClick={() => openPreview(attachment, kind)} />
               )}
               <Button
                 variant="ghost"
                 size="icon"
                 aria-label={`Download ${attachment.filename}`}
-                disabled={isDownloading}
+                loading={isDownloading}
                 onClick={() => download(attachment)}
               >
-                {isDownloading ? <Loader2 className="animate-spin" /> : <Download />}
+                {!isDownloading && <Download aria-hidden />}
               </Button>
             </li>
           );
@@ -132,11 +127,11 @@ export function AttachmentList({ attachments }: { attachments?: EmailAttachment[
       </ul>
 
       <Dialog open={!!preview} onOpenChange={(open) => !open && closePreview()}>
-        <DialogContent className="flex h-[90dvh] max-w-4xl flex-col gap-3 p-4">
+        <DialogContent className="flex h-screen max-h-dialog max-w-4xl flex-col gap-3 p-4">
           <DialogTitle className="truncate pr-8 text-sm font-medium">{preview?.attachment.filename}</DialogTitle>
-          <div className="flex min-h-0 flex-1 items-center justify-center overflow-auto rounded bg-neutral-100 dark:bg-neutral-900">
-            {preview?.status === 'loading' && <Loader2 className="h-5 w-5 animate-spin text-neutral-600 dark:text-neutral-400" />}
-            {preview?.status === 'error' && <p className="p-6 text-center text-sm text-neutral-600 dark:text-neutral-400">{preview.message}</p>}
+          <div className="flex min-h-0 flex-1 items-center justify-center overflow-auto rounded bg-surface-muted">
+            {preview?.status === 'loading' && <Spinner size="md" className="text-ink-muted" />}
+            {preview?.status === 'error' && <p className="p-6 text-center text-sm text-ink-muted">{preview.message}</p>}
             {preview?.status === 'ready' && preview.kind === 'image' && (
               <img src={preview.url} alt={preview.attachment.filename} className="max-h-full max-w-full object-contain" />
             )}

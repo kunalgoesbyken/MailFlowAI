@@ -10,9 +10,12 @@ export const rememberOpenedRow = (emailId: string): void => {
   lastOpenedId = emailId;
 };
 
-export const focusOpenedRow = (): void => {
+export const takeOpenedRowId = (): string | null => {
   const emailId = lastOpenedId;
   lastOpenedId = null;
-  if (emailId === null || !isFocusIdle()) return;
+  return emailId !== null && isFocusIdle() ? emailId : null;
+};
+
+export const focusRowOpener = (emailId: string): void => {
   document.querySelector<HTMLElement>(`[${ROW_OPENER_ATTRIBUTE}="${CSS.escape(emailId)}"]`)?.focus();
 };
