@@ -7,10 +7,10 @@ import { ActivityList } from './ActivityList';
 import { ProposalCard } from './ProposalCard';
 
 export function LocalAssistant() {
-  const { status } = useLocalAi();
+  const { status, justDownloaded, acknowledgeReady } = useLocalAi();
   const agent = useLocalAgent();
   const isReady = status === 'ready';
-  const showPanel = status !== 'ready';
+  const showPanel = !isReady || justDownloaded;
 
   return (
     <ChatLayout
@@ -37,7 +37,10 @@ export function LocalAssistant() {
         </>
       }
       canClear={agent.entries.length > 0}
-      onSend={(text) => void agent.send(text)}
+      onSend={(text) => {
+        acknowledgeReady();
+        void agent.send(text);
+      }}
       onStop={agent.stop}
       onClear={agent.reset}
     >

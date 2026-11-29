@@ -24,6 +24,16 @@ export class UserFacingError extends Error {
   name = 'UserFacingError';
 }
 
+const SESSION_EXPIRED_MESSAGE = 'Your Google session expired. Use Continue to reconnect.';
+
+export class SessionExpiredError extends UserFacingError {
+  name = 'SessionExpiredError';
+
+  constructor() {
+    super(SESSION_EXPIRED_MESSAGE);
+  }
+}
+
 export class HttpError extends Error {
   name = 'HttpError';
 
@@ -80,6 +90,7 @@ export const createGmailApiError = errorIn('gmail_api');
 export const createEmailFetchError = errorIn('email_fetch');
 
 export const logError = (error: AppError): void => {
+  if (error.originalError instanceof SessionExpiredError) return;
   const report = process.env.NODE_ENV === 'development' ? console.warn : console.error;
   report(`[${error.domain}] ${error.userMessage}`, error.originalError ?? error.message);
 };

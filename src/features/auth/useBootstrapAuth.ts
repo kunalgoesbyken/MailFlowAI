@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useAppStore } from '@/store';
-import { SessionExpiredError, getValidAccessToken, hasStoredSession } from '@/services/auth';
+import { SessionExpiredError } from '@/lib/errors';
+import { getValidAccessToken, hasStoredSession } from '@/services/auth';
 import { activeProviderId, recordedActiveAccount } from '@/services/active-account';
 import { isDemoMode } from '@/features/demo/is-demo';
 import { sweepSignedOutAccounts } from '@/features/accounts/vault';

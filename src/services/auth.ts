@@ -1,6 +1,6 @@
 import { DEMO_TOKEN, isDemoMode } from '@/features/demo/is-demo';
 import { clearReauthRequired, isReauthRequired, markReauthRequired } from '@/features/auth/reauth-store';
-import { UserFacingError } from '@/lib/errors';
+import { SessionExpiredError } from '@/lib/errors';
 import { MINUTE_MS, SECOND_MS } from '@/lib/time';
 import { getTimestamp, getToken, setTimestamp, storeToken } from '@/lib/token-storage';
 import { recordedActiveAccount } from './active-account';
@@ -9,16 +9,6 @@ import { requestAccessToken } from './gmail/oauth';
 const ACCESS_TOKEN_LIFETIME_MS = 55 * MINUTE_MS;
 const SILENT_RENEWAL_TIMEOUT_MS = 10 * SECOND_MS;
 const EXPIRED_TIMESTAMP = 0;
-const SESSION_EXPIRED_MESSAGE = 'Your Google session expired. Use Continue to reconnect.';
-
-export class SessionExpiredError extends UserFacingError {
-  name = 'SessionExpiredError';
-
-  constructor() {
-    super(SESSION_EXPIRED_MESSAGE);
-  }
-}
-
 export const isTokenFresh = (issuedAt: number | null): boolean =>
   issuedAt !== null && Number.isFinite(issuedAt) && Date.now() - issuedAt <= ACCESS_TOKEN_LIFETIME_MS;
 

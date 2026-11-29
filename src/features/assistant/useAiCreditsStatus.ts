@@ -18,7 +18,7 @@ const refreshOnce = (): void => {
 export const useAiCreditsStatus = (): CreditsStatus => {
   const remaining = useAiCredits((state) => state.remaining);
   const limit = useAiCredits((state) => state.limit);
-  const usesCredits = useUsesCredits(true);
+  const usesCredits = useUsesCredits();
 
   useEffect(() => {
     if (usesCredits) refreshOnce();

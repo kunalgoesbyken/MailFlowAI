@@ -12,6 +12,7 @@ type LocalAiState = {
   progress: number | null;
   error: string | null;
   setupOpen: boolean;
+  justDownloaded: boolean;
 };
 
 const STATUS_BY_AVAILABILITY: Record<LocalAvailability, LocalAiStatus> = {
@@ -23,7 +24,7 @@ const STATUS_BY_AVAILABILITY: Record<LocalAvailability, LocalAiStatus> = {
 
 const SETUP_SYSTEM = 'Reply with the word ready.';
 
-export const useLocalAiStore = create<LocalAiState>()(() => ({ status: 'checking', progress: null, error: null, setupOpen: false }));
+export const useLocalAiStore = create<LocalAiState>()(() => ({ status: 'checking', progress: null, error: null, setupOpen: false, justDownloaded: false }));
 
 let checking: Promise<LocalAiStatus> | null = null;
 let downloading: Promise<void> | null = null;
@@ -73,12 +74,14 @@ const trackDownload = async (): Promise<void> => {
 export const downloadLocalAi = (): Promise<void> => {
   downloading ??= trackDownload()
     .then(() => refreshLocalAi())
-    .then(() => undefined)
+    .then((status) => useLocalAiStore.setState({ justDownloaded: status === 'ready' }))
     .finally(() => {
       downloading = null;
     });
   return downloading;
 };
+
+export const acknowledgeLocalAiReady = (): void => useLocalAiStore.setState({ justDownloaded: false });
 
 export const openLocalAiSetup = (): void => useLocalAiStore.setState({ setupOpen: true });
 
