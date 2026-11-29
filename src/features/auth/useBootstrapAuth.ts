@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useAppStore } from '@/store';
 import { getValidAccessToken, hasStoredSession } from '@/services/auth';
 import { isRevokedGrant } from '@/services/gmail/oauth';
-import { activeProviderId, sweepSignedOutAccounts } from '@/features/accounts/vault';
+import { activeProviderId, recordedActiveAccount, sweepSignedOutAccounts } from '@/features/accounts/vault';
 import { createMailProvider } from '@/services/mail/registry';
 import type { ProviderId } from '@/services/mail/provider-id';
 import { createAuthError, logError } from '@/lib/errors';
@@ -15,8 +15,7 @@ export type BootstrapResult = BootstrapState & { retry: () => void };
 
 const SIGNED_OUT: RestoredSession = { kind: 'signed-out' };
 
-const restoreSession = async (): Promise<RestoredSession> => {
-  if (!hasStoredSession()) return SIGNED_OUT;
+const restoreOnline = async (): Promise<RestoredSession> => {
   const token = await getValidAccessToken().catch((error: unknown) => {
     if (isRevokedGrant(error)) return null;
     throw error;
@@ -25,6 +24,22 @@ const restoreSession = async (): Promise<RestoredSession> => {
   const provider = activeProviderId();
   const { emailAddress } = await createMailProvider(provider, token).reader.profile();
   return { kind: 'signed-in', emailAddress, provider };
+};
+
+const restoreOffline = (): RestoredSession | null => {
+  const recorded = navigator.onLine ? null : recordedActiveAccount();
+  return recorded ? { kind: 'signed-in', emailAddress: recorded.address, provider: recorded.provider } : null;
+};
+
+const restoreSession = async (): Promise<RestoredSession> => {
+  if (!hasStoredSession()) return SIGNED_OUT;
+  try {
+    return await restoreOnline();
+  } catch (error) {
+    const offline = restoreOffline();
+    if (offline) return offline;
+    throw error;
+  }
 };
 
 export function useBootstrapAuth(): BootstrapResult {

@@ -78,10 +78,12 @@ const getActiveAccount = (): AccountKey | null => {
   return recorded ? canonicalKey(recorded) : keyOfUser(useAppStore.getState().user);
 };
 
-export const activeProviderId = (): ProviderId => {
+export const recordedActiveAccount = (): { provider: ProviderId; address: string } | null => {
   const recorded = session.get(ACTIVE_KEY);
-  return recorded ? parseAccountKey(recorded).provider : DEFAULT_PROVIDER_ID;
+  return recorded ? parseAccountKey(recorded) : null;
 };
+
+export const activeProviderId = (): ProviderId => recordedActiveAccount()?.provider ?? DEFAULT_PROVIDER_ID;
 
 const clearSlot = (): void => {
   clearAllTokens();

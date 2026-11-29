@@ -1,6 +1,6 @@
 import type { MetadataRoute } from 'next';
 import { APP_PATH, HOME_PATH } from '@/lib/routes';
-import { APP_DESCRIPTION, APP_ICONS, APP_NAME, APP_SHORT_NAME, THEME_COLOR_DARK } from '@/features/pwa/app-meta';
+import { APP_DESCRIPTION, APP_ICONS, APP_NAME, APP_SHORTCUTS, APP_SHORT_NAME, THEME_COLOR_DARK } from '@/features/pwa/app-meta';
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
@@ -18,7 +18,9 @@ export default function manifest(): MetadataRoute.Manifest {
     icons: [
       { src: APP_ICONS.small, sizes: '192x192', type: 'image/png', purpose: 'any' },
       { src: APP_ICONS.large, sizes: '512x512', type: 'image/png', purpose: 'any' },
+      { src: APP_ICONS.small, sizes: '192x192', type: 'image/png', purpose: 'maskable' },
       { src: APP_ICONS.large, sizes: '512x512', type: 'image/png', purpose: 'maskable' },
     ],
+    shortcuts: APP_SHORTCUTS,
   };
 }

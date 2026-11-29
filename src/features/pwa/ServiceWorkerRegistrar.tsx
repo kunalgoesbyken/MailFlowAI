@@ -1,7 +1,15 @@
 'use client';
 
 import { useEffect } from 'react';
-import { SERVICE_WORKER_URL, STATIC_ASSET_PREFIX, WARM_CACHE_MESSAGE } from './app-meta';
+import { toast } from 'sonner';
+import {
+  SERVICE_WORKER_URL,
+  STATIC_ASSET_PREFIX,
+  UPDATE_READY_ACTION,
+  UPDATE_READY_MESSAGE,
+  UPDATE_READY_TOAST_MS,
+  WARM_CACHE_MESSAGE,
+} from './app-meta';
 
 const IS_PRODUCTION = process.env.NODE_ENV === 'production';
 
@@ -22,15 +30,43 @@ const warmCache = (registration: ServiceWorkerRegistration): void => {
   worker?.postMessage({ type: WARM_CACHE_MESSAGE, urls: loadedStaticAssets() });
 };
 
+const announceUpdate = (): void => {
+  toast(UPDATE_READY_MESSAGE, {
+    duration: UPDATE_READY_TOAST_MS,
+    action: { label: UPDATE_READY_ACTION, onClick: () => window.location.reload() },
+  });
+};
+
 export function ServiceWorkerRegistrar() {
   useEffect(() => {
     if (!IS_PRODUCTION || !('serviceWorker' in navigator)) return;
-    navigator.serviceWorker
-      .register(SERVICE_WORKER_URL)
-      .then(warmCache)
+    const { serviceWorker } = navigator;
+    const wasControlled = Boolean(serviceWorker.controller);
+    let registration: ServiceWorkerRegistration | undefined;
+
+    const checkForUpdate = (): void => {
+      if (document.visibilityState === 'visible') registration?.update().catch(() => undefined);
+    };
+    const onControllerChange = (): void => {
+      if (wasControlled) announceUpdate();
+    };
+
+    serviceWorker
+      .register(SERVICE_WORKER_URL, { updateViaCache: 'none' })
+      .then((registered) => {
+        registration = registered;
+        warmCache(registered);
+      })
       .catch((error) => {
         console.warn('Service worker registration failed', error);
       });
+
+    serviceWorker.addEventListener('controllerchange', onControllerChange);
+    document.addEventListener('visibilitychange', checkForUpdate);
+    return () => {
+      serviceWorker.removeEventListener('controllerchange', onControllerChange);
+      document.removeEventListener('visibilitychange', checkForUpdate);
+    };
   }, []);
 
   return null;

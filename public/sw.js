@@ -1,4 +1,4 @@
-const VERSION = 'v2';
+const VERSION = 'v3';
 const SHELL_CACHE = `mailflow-shell-${VERSION}`;
 const STATIC_CACHE = `mailflow-static-${VERSION}`;
 const APP_URL = '/app';
@@ -6,6 +6,7 @@ const SHELL_PAGES = ['/', APP_URL];
 const SHELL_ASSETS = [...SHELL_PAGES, '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png', '/icons/apple-touch-icon.png'];
 const STATIC_PREFIX = '/_next/static/';
 const MAX_STATIC_ENTRIES = 250;
+const NAVIGATION_TIMEOUT_MS = 4000;
 const CURRENT_CACHES = new Set([SHELL_CACHE, STATIC_CACHE]);
 const WARM_CACHE_MESSAGE = 'warm-static-cache';
 
@@ -61,17 +62,25 @@ self.addEventListener('message', (event) => {
 
 const isShellPage = (url) => SHELL_PAGES.includes(url.pathname) && !url.search;
 
+const withTimeout = (promise, ms) =>
+  Promise.race([promise, new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), ms))]);
+
+const cachedShell = async (url) => (await caches.match(url.pathname)) ?? (await caches.match(APP_URL));
+
 const networkFirstShell = async (request) => {
   const url = new URL(request.url);
+  const cached = await cachedShell(url);
+  const canFallBackEarly = Boolean(cached) && SHELL_PAGES.includes(url.pathname);
   try {
-    const response = await fetch(request);
+    const pending = fetch(request);
+    const response = await (canFallBackEarly ? withTimeout(pending, NAVIGATION_TIMEOUT_MS) : pending);
     if (response.ok && isShellPage(url)) {
       const cache = await caches.open(SHELL_CACHE);
       await cache.put(url.pathname, response.clone());
     }
     return response;
   } catch {
-    return (await caches.match(url.pathname)) ?? (await caches.match(APP_URL)) ?? Response.error();
+    return cached ?? Response.error();
   }
 };
 
