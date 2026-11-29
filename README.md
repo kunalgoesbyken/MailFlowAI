@@ -154,7 +154,7 @@ Open http://localhost:3000/app?demo=1 for the demo mailbox. To sign in with Goog
 | `npm run lint` | ESLint |
 | `npx tsc --noEmit` | Type check |
 | `npm run eval` | Assistant tool-calling eval, needs a Groq key |
-| `npx playwright test` | End-to-end specs in `e2e/` against the demo mailbox, after `npm run build` |
+| `npx playwright test` | End-to-end specs in `e2e/` against the demo mailbox, after `npm run build:e2e` (builds with the dummy settings in `e2e/e2e.env`) |
 
 CI runs type check, lint and a production build on every pull request, then the Playwright specs against `next start` when `playwright.config.ts` is present.
 

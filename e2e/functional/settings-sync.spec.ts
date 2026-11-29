@@ -303,8 +303,8 @@ test.describe('writing to Gmail', () => {
   test('a change is written once, as a hidden labelled message without tokens, and an unchanged state is not rewritten', async ({ page }) => {
     await page.clock.install();
     const mailbox = liveMailbox([], false);
-    const seen = await capture(page, mailbox);
     await openLiveMailbox(page, mailbox);
+    const seen = await capture(page, mailbox);
     await addSnippet(page, 'sig', 'Best, Jordan');
     await page.keyboard.press('Escape');
     await page.clock.fastForward(WRITE_WAIT);

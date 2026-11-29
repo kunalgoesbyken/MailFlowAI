@@ -25,7 +25,7 @@ npm run lint
 
 `npm run build` is also run in CI. It is heavy, so run it locally only if your change touches build configuration.
 
-Tests are end-to-end specs in `e2e/`. They drive the demo mailbox with Playwright. CI runs them against `next start`. To run them locally, build once, then run `npx playwright test`. Use roles and labels (`getByRole`, `getByLabel`) in specs, and keep accessible names stable in the UI because the specs rely on them.
+Tests are end-to-end specs in `e2e/`. They drive the demo mailbox with Playwright. CI runs them against `next start`. To run them locally, build once with `npm run build:e2e`, then run `npx playwright test`. `build:e2e` loads the dummy settings in `e2e/e2e.env`; the sign in specs need `NEXT_PUBLIC_GMAIL_CLIENT_ID` inlined in the browser bundle, so a plain `npm run build` without it fails them. Use roles and labels (`getByRole`, `getByLabel`) in specs, and keep accessible names stable in the UI because the specs rely on them.
 
 ## Code conventions
 
