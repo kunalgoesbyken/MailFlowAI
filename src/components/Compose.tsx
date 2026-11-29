@@ -34,7 +34,6 @@ interface ComposeProps {
   onClose: () => void;
   onSend: (data: { to: string; subject: string; body: string; cc?: string; bcc?: string; attachments?: ComposeAttachment[] }) => Promise<void>;
   initialData?: Partial<EmailForm> & {
-    isSending?: boolean;
     isAIComposed?: boolean;
   };
 }
@@ -110,7 +109,7 @@ export const Compose = memo(function Compose({ isOpen, onClose, onSend, initialD
 
   if (!isOpen) return null;
 
-  const isBusy = isSubmitting || !!initialData?.isSending;
+  const isBusy = isSubmitting;
   const bodyLength = watch('body')?.length ?? 0;
   const showCounter = bodyLength > MAX_BODY_LENGTH * COUNTER_THRESHOLD;
   const showAIBadge = initialData?.isAIComposed && !isDirty;

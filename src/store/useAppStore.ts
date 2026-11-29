@@ -1,194 +1,106 @@
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
-import type { AppStore } from '@/types/store';
-import type { FilterState } from '@/types/email';
-import { demoScopedKey } from '@/features/demo/is-demo';
+import type { AppStore, ComposeState, SearchState } from '@/types/store';
+import { isFolder, type Email, type FilterState, type FolderPaginationState } from '@/types/email';
 
-const createInitialPaginationState = () => ({
-  pageToken: null as string | null,
-  nextPageToken: null as string | null,
-  hasMore: true,
-  status: 'idle' as const,
-  lastLoadedAt: null as number | null,
-});
+const initialPagination = (): FolderPaginationState => ({ status: 'idle', nextPageToken: null, lastLoadedAt: null });
 
-const initialComposeState: AppStore['compose'] = {
+const initialCompose: ComposeState = {
   isOpen: false,
   to: '',
   subject: '',
   body: '',
   cc: '',
   bcc: '',
-  isSending: false,
   isAIComposed: false,
 };
 
-export const useAppStore = create<AppStore>()(
-  persist(
-    (set) => {
+const initialSearch: SearchState = { results: [], query: '', timestamp: null, isSearchMode: false };
+
+const patchList = (list: Email[], id: string, updates: Partial<Email>): Email[] =>
+  list.some((email) => email.id === id) ? list.map((email) => (email.id === id ? { ...email, ...updates } : email)) : list;
+
+export const useAppStore = create<AppStore>()((set, get) => ({
+  user: null,
+  isAuthenticated: false,
+
+  currentView: 'inbox',
+  selectedEmailId: null,
+  activeThread: null,
+  isThreadLoading: false,
+
+  emails: { inbox: [], sent: [] },
+  filters: { inbox: {}, sent: {} },
+  pagination: { inbox: initialPagination(), sent: initialPagination() },
+
+  search: initialSearch,
+  compose: initialCompose,
+  sortOrder: 'newest',
+
+  setUser: (user) => set({ user, isAuthenticated: user !== null }),
+
+  logout: () =>
+    set({
+      user: null,
+      isAuthenticated: false,
+      emails: { inbox: [], sent: [] },
+      pagination: { inbox: initialPagination(), sent: initialPagination() },
+    }),
+
+  setCurrentView: (view) => set({ currentView: view, selectedEmailId: null }),
+  setSelectedEmailId: (id) => set({ selectedEmailId: id }),
+  setActiveThread: (thread) => set({ activeThread: thread }),
+  setIsThreadLoading: (loading) => set({ isThreadLoading: loading }),
+
+  setEmails: (folder, emails) => set((state) => ({ emails: { ...state.emails, [folder]: emails } })),
+
+  updateEmail: (id, updates) =>
+    set((state) => {
+      const inbox = patchList(state.emails.inbox, id, updates);
+      const sent = patchList(state.emails.sent, id, updates);
+      const results = patchList(state.search.results, id, updates);
+
+      if (inbox === state.emails.inbox && sent === state.emails.sent && results === state.search.results) {
+        return state;
+      }
+
       return {
-        user: null,
-        isAuthenticated: false,
-        accessToken: null,
-
-        currentView: 'inbox',
-        selectedEmailId: null,
-        activeThread: null,
-
-        emails: {
-          inbox: [],
-          sent: [],
-        },
-        filters: {
-          inbox: {},
-          sent: {},
-        },
-
-        pagination: {
-          inbox: createInitialPaginationState(),
-          sent: createInitialPaginationState(),
-        },
-
-        search: {
-          results: [],
-          query: '',
-          timestamp: null,
-          isSearchMode: false,
-        },
-
-        isLoading: false,
-        isSending: false,
-
-        compose: initialComposeState,
-
-        lastSyncTime: null,
-
-        sortOrder: 'newest',
-
-        setUser: (user: AppStore['user']) => set({ user, isAuthenticated: !!user }),
-        setAccessToken: (token: string | null) => set({ accessToken: token }),
-        setIsAuthenticated: (isAuthenticated: boolean) => set({ isAuthenticated }),
-
-        logout: () => set({
-          user: null,
-          isAuthenticated: false,
-          accessToken: null,
-          emails: { inbox: [], sent: [] },
-        }),
-
-        setCurrentView: (view: AppStore['currentView']) => set({ currentView: view, selectedEmailId: null }),
-        setSelectedEmailId: (id: string | null) => set({ selectedEmailId: id }),
-        setActiveThread: (thread: AppStore['activeThread']) => set({ activeThread: thread }),
-
-        setEmails: (type: 'inbox' | 'sent', emails: AppStore['emails']['inbox']) =>
-          set((state) => ({
-            emails: { ...state.emails, [type]: emails },
-          })),
-
-        updateEmail: (id: string, updates: Partial<AppStore['emails']['inbox'][0]>) =>
-          set((state) => {
-            const patch = (list: AppStore['emails']['inbox']) =>
-              list.some((e) => e.id === id) ? list.map((e) => (e.id === id ? { ...e, ...updates } : e)) : list;
-            const inbox = patch(state.emails.inbox);
-            const sent = patch(state.emails.sent);
-            const results = patch(state.search.results);
-
-            if (inbox === state.emails.inbox && sent === state.emails.sent && results === state.search.results) {
-              return state;
-            }
-
-            return {
-              emails: { inbox, sent },
-              search: results === state.search.results ? state.search : { ...state.search, results },
-            };
-          }),
-
-        getCurrentFilters: (): FilterState => {
-          const state = useAppStore.getState();
-          const view = state.currentView;
-          if (view === 'inbox') return state.filters.inbox;
-          if (view === 'sent') return state.filters.sent;
-          return {};
-        },
-
-        setFilters: (filters: FilterState) =>
-          set((state) => {
-            const view = state.currentView;
-            if (view === 'inbox') {
-              return { filters: { ...state.filters, inbox: filters } };
-            }
-            if (view === 'sent') {
-              return { filters: { ...state.filters, sent: filters } };
-            }
-            return { filters: state.filters };
-          }),
-
-        clearFilters: () =>
-          set((state) => {
-            const view = state.currentView;
-            if (view === 'inbox') {
-              return { filters: { ...state.filters, inbox: {} } };
-            }
-            if (view === 'sent') {
-              return { filters: { ...state.filters, sent: {} } };
-            }
-            return state;
-          }),
-
-        setSearchResults: (results: AppStore['emails']['inbox'], query: string) =>
-          set({
-            search: {
-              results,
-              query,
-              timestamp: Date.now(),
-              isSearchMode: true,
-            },
-          }),
-
-        clearSearch: () =>
-          set({
-            search: {
-              results: [],
-              query: '',
-              timestamp: null,
-              isSearchMode: false,
-            },
-          }),
-
-        setIsLoading: (loading: boolean) => set({ isLoading: loading }),
-        setIsSending: (sending: boolean) => set({ isSending: sending }),
-
-        setLastSyncTime: (time: Date) => set({ lastSyncTime: time }),
-
-        setSortOrder: (order: AppStore['sortOrder']) => set({ sortOrder: order }),
-
-        setCompose: (compose: AppStore['compose']) => set({ compose }),
-        resetCompose: () => set({ compose: initialComposeState }),
-
-        setPagination: (type: 'inbox' | 'sent', updates: Partial<AppStore['pagination']['inbox']>) =>
-          set((state) => ({
-            pagination: {
-              ...state.pagination,
-              [type]: { ...state.pagination[type], ...updates },
-            },
-          })),
-
-        resetAllPagination: () =>
-          set({
-            pagination: {
-              inbox: createInitialPaginationState(),
-              sent: createInitialPaginationState(),
-            },
-          }),
+        emails: { inbox, sent },
+        search: results === state.search.results ? state.search : { ...state.search, results },
       };
-    },
-    {
-      name: demoScopedKey('ai-mail-app-storage'),
-      partialize: (state) => ({
-        user: state.user,
-        isAuthenticated: state.isAuthenticated,
-      }),
-      skipHydration: true,
-    }
-  )
-);
+    }),
+
+  setFolderStatus: (folder, status) =>
+    set((state) => ({ pagination: { ...state.pagination, [folder]: { ...state.pagination[folder], status } } })),
+
+  setFolderPage: (folder, page) =>
+    set((state) => ({
+      emails: { ...state.emails, [folder]: page.emails },
+      pagination: {
+        ...state.pagination,
+        [folder]: { status: 'success', nextPageToken: page.nextPageToken, lastLoadedAt: Date.now() },
+      },
+    })),
+
+  getCurrentFilters: (): FilterState => {
+    const { currentView, filters } = get();
+    return isFolder(currentView) ? filters[currentView] : {};
+  },
+
+  setFilters: (filters) =>
+    set((state) =>
+      isFolder(state.currentView)
+        ? { filters: { ...state.filters, [state.currentView]: filters } }
+        : state
+    ),
+
+  clearFilters: () => get().setFilters({}),
+
+  setSearchResults: (results, query) => set({ search: { results, query, timestamp: Date.now(), isSearchMode: true } }),
+  clearSearch: () => set({ search: initialSearch }),
+
+  setSortOrder: (order) => set({ sortOrder: order }),
+
+  setCompose: (compose) => set({ compose }),
+  openCompose: (draft) => set({ compose: { ...initialCompose, ...draft, isOpen: true } }),
+  resetCompose: () => set({ compose: initialCompose }),
+}));

@@ -13,8 +13,7 @@ const AI_BATCH_SIZE = 20;
 const DEMO_UNSUBSCRIBE_RESULT: UnsubscribeResult = { ok: true, status: 200 };
 
 const openApi = async (): Promise<CleanupApi> => {
-  const token = await getValidAccessToken();
-  return createCleanupApi(() => token);
+  return createCleanupApi(await getValidAccessToken());
 };
 
 const listIds = async (api: CleanupApi, labelId: string, limit: number, signal: AbortSignal): Promise<string[]> => {

@@ -34,7 +34,10 @@ graph TD
 | Tokens | `sessionStorage` |
 | UI state, profile, voice profile, snippets, triage settings, Groq key | `localStorage` |
 | Snoozed records and follow-up reminders | IndexedDB (`src/features/flow/idb.ts`) |
+| Saved inbox for offline reading, rules, insights | IndexedDB, through the shared helper in `src/lib/idb.ts` |
 | Rate-limit counters, verified-token cache | Server memory, per instance |
+
+Every feature that keeps data per account registers a cleanup with `registerAccountCleanup()` in `src/lib/account-data.ts`. Signing out of an account awaits all of them before the page reloads, and a startup sweep retries any cleanup that did not finish.
 
 Exact keys and what is sent to Groq are in [docs/privacy.md](docs/privacy.md).
 
@@ -110,5 +113,4 @@ There is no server job runner. `useFlowBackground` checks for due snoozes and re
 - Gmail only, behind a restricted OAuth scope. See [docs/self-hosting.md](docs/self-hosting.md) for the verification caveats.
 - Snooze, reminders and triage state are per browser. Another browser does not see them.
 - Rate limiters are in memory, so they are per server instance.
-- Message parsing splits address lists on commas, so a quoted display name that contains a comma, such as `"Doe, Jane" <jane@example.com>`, is mis-parsed in `To` and `Cc`.
 - No attachment handling and no offline mode.

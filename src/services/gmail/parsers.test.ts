@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { GmailMessage, GmailMessagePayload } from '@/types/email';
-import { extractBodyFromParts, parseMessage } from './parsers';
+import { extractBodyFromParts, parseMessage, splitAddressList } from './parsers';
 
 const b64url = (text: string): string => Buffer.from(text, 'utf8').toString('base64url');
 
@@ -57,6 +57,27 @@ describe('parseMessage headers', () => {
   it('uses a bare address as its own display name', () => {
     const email = parseMessage(message({ payload: { headers: [header('From', 'solo@example.com')] } }));
     expect(email.from).toEqual({ email: 'solo@example.com', name: 'solo@example.com' });
+  });
+
+  it('keeps a comma inside a quoted display name', () => {
+    const email = parseMessage(
+      message({
+        payload: { headers: [header('To', '"Doe, Jane" <jane@example.com>, "Müller, Jürgen" <j@example.de>, 李雷 <li@example.cn>')] },
+      })
+    );
+    expect(email.to).toEqual([
+      { email: 'jane@example.com', name: 'Doe, Jane' },
+      { email: 'j@example.de', name: 'Müller, Jürgen' },
+      { email: 'li@example.cn', name: '李雷' },
+    ]);
+  });
+
+  it('falls back to the received time when the Date header is unusable', () => {
+    const received = Date.UTC(2026, 2, 3, 10);
+    const email = parseMessage(
+      message({ internalDate: String(received), payload: { headers: [header('Date', 'not a date')] } })
+    );
+    expect(email.date.getTime()).toBe(received);
   });
 
   it('maps labels and the unread flag', () => {
@@ -121,6 +142,18 @@ describe('parseMessage bodies', () => {
     );
     expect(Number.isNaN(email.date.getTime())).toBe(true);
     expect(email.body).toBe('%%%not base64%%%');
+  });
+});
+
+describe('splitAddressList', () => {
+  it.each([
+    ['a@x.io, b@x.io', ['a@x.io', 'b@x.io']],
+    ['"Doe, Jane" <j@x.io>', ['"Doe, Jane" <j@x.io>']],
+    ['"Say \\"hi, there\\"" <q@x.io>, c@x.io', ['"Say \\"hi, there\\"" <q@x.io>', 'c@x.io']],
+    [' , ,a@x.io,', ['a@x.io']],
+    ['', []],
+  ])('splits %j', (input, expected) => {
+    expect(splitAddressList(input)).toEqual(expected);
   });
 });
 

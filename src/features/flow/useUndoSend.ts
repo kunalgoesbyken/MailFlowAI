@@ -17,7 +17,6 @@ const restoreDraft = (email: OutgoingEmail, options: SendOptions): void => {
     body: email.body,
     cc: email.cc ?? '',
     bcc: email.bcc ?? '',
-    isSending: false,
     isAIComposed: false,
   });
   const flow = useFlowStore.getState();

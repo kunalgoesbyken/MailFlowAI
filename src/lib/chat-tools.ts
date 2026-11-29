@@ -1,6 +1,7 @@
 import { tool, type InferUITools } from 'ai';
 import { z } from 'zod';
 import type { ReadTools } from '@/features/assistant/read-tools';
+import { FOLDERS } from '@/types/email';
 
 const acknowledge = async () => ({ ok: true });
 
@@ -12,7 +13,7 @@ export const chatTools = {
   }),
   navigateView: tool({
     description: 'Switch the mailbox view.',
-    inputSchema: z.object({ view: z.enum(['inbox', 'sent', 'drafts']) }),
+    inputSchema: z.object({ view: z.enum(FOLDERS) }),
     execute: acknowledge,
   }),
   composeEmail: tool({

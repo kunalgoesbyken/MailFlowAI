@@ -1,14 +1,14 @@
-import { Inbox, Send, LogOut, PenSquare, Eraser, Hourglass, Clock, Search, BarChart3, Workflow } from 'lucide-react';
+import { LogOut, PenSquare, Search } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useAppStore } from '@/store';
-import { useGoogleAuth } from '@/hooks/useGoogleAuth';
 import { useFlowStore } from '@/features/flow/flow-store';
 import { getModifierKey } from '@/features/flow/shortcuts';
 import type { ViewType } from '@/types/email';
 import { Button } from '@/components/ui/button';
-import { isDemoMode } from '@/features/demo/is-demo';
+import { exitDemo, isDemoMode } from '@/features/demo/is-demo';
 import { LabelsSection } from '@/features/labels/components/LabelsSection';
 import { AccountSwitcher } from '@/features/accounts/components/AccountSwitcher';
+import { NAV_ITEMS } from './nav-items';
 
 interface SidebarProps {
   currentView: ViewType;
@@ -18,21 +18,10 @@ interface SidebarProps {
   isAuthenticated: boolean;
 }
 
-const navItems = [
-  { id: 'inbox', label: 'Inbox', icon: Inbox },
-  { id: 'sent', label: 'Sent', icon: Send },
-  { id: 'cleanup', label: 'Cleanup', icon: Eraser },
-  { id: 'waiting', label: 'Waiting on reply', icon: Hourglass },
-  { id: 'snoozed', label: 'Snoozed', icon: Clock },
-  { id: 'insights', label: 'Insights', icon: BarChart3 },
-  { id: 'automations', label: 'Automations', icon: Workflow },
-] as const;
-
 export function Sidebar({ currentView, onViewChange, onCompose, unreadCount, isAuthenticated }: SidebarProps) {
   const dueReminderCount = useFlowStore((s) => s.dueReminderCount);
   const openOverlay = useFlowStore((s) => s.openOverlay);
   const demo = isDemoMode();
-  const { logout } = useGoogleAuth();
   const userEmail = useAppStore((s) => s.user?.emailAddress);
 
   return (
@@ -46,7 +35,7 @@ export function Sidebar({ currentView, onViewChange, onCompose, unreadCount, isA
       </Button>
 
       <nav className="flex flex-col gap-0.5">
-        {navItems.map(({ id, label, icon: Icon }) => (
+        {NAV_ITEMS.map(({ id, label, icon: Icon }) => (
           <button
             key={id}
             onClick={() => onViewChange(id)}
@@ -85,7 +74,7 @@ export function Sidebar({ currentView, onViewChange, onCompose, unreadCount, isA
         <div className="border-t border-neutral-200 pt-3 dark:border-neutral-800">
           {userEmail && <p className="truncate px-2 pb-2 text-xs text-neutral-500">{`Demo (${userEmail})`}</p>}
           <button
-            onClick={() => logout()}
+            onClick={exitDemo}
             className="flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-sm text-neutral-600 hover:bg-neutral-100 dark:text-neutral-400 dark:hover:bg-neutral-900"
           >
             <LogOut className="h-4 w-4" />

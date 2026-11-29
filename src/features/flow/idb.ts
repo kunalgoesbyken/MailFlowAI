@@ -1,7 +1,6 @@
 import { isDemoMode } from '@/features/demo/is-demo';
-
-const DB_NAME = 'mailflow-flow';
-const DB_VERSION = 1;
+import { registerAccountCleanup } from '@/lib/account-data';
+import { belongsTo, openIdb } from '@/lib/idb';
 
 export const STORES = {
   snoozed: { name: 'snoozed', keyPath: 'id' },
@@ -10,44 +9,7 @@ export const STORES = {
 
 export type StoreName = (typeof STORES)[keyof typeof STORES]['name'];
 
-let dbPromise: Promise<IDBDatabase> | null = null;
-
-const openDb = (): Promise<IDBDatabase> => {
-  if (dbPromise) return dbPromise;
-
-  dbPromise = new Promise<IDBDatabase>((resolve, reject) => {
-    if (typeof indexedDB === 'undefined') {
-      reject(new Error('IndexedDB is not available in this browser'));
-      return;
-    }
-    const request = indexedDB.open(DB_NAME, DB_VERSION);
-    request.onupgradeneeded = () => {
-      for (const { name, keyPath } of Object.values(STORES)) {
-        request.result.createObjectStore(name, { keyPath });
-      }
-    };
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
-  }).catch((error) => {
-    dbPromise = null;
-    throw error;
-  });
-
-  return dbPromise;
-};
-
-const run = async <T>(
-  store: StoreName,
-  mode: IDBTransactionMode,
-  action: (objectStore: IDBObjectStore) => IDBRequest<T>
-): Promise<T> => {
-  const db = await openDb();
-  return new Promise<T>((resolve, reject) => {
-    const request = action(db.transaction(store, mode).objectStore(store));
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
-  });
-};
+const db = openIdb('mailflow-flow', 1, Object.values(STORES));
 
 type MemoryStores = Map<StoreName, Map<string, unknown>>;
 
@@ -71,7 +33,7 @@ const memoryStore = async (store: StoreName): Promise<Map<string, unknown>> =>
 
 export const idbGetAll = async <T>(store: StoreName): Promise<T[]> => {
   if (isDemoMode()) return [...(await memoryStore(store)).values()] as T[];
-  return run<T[]>(store, 'readonly', (s) => s.getAll());
+  return db.read<T[]>(store, (s) => s.getAll());
 };
 
 export const idbPut = async <T extends object>(store: StoreName, value: T): Promise<void> => {
@@ -79,7 +41,7 @@ export const idbPut = async <T extends object>(store: StoreName, value: T): Prom
     (await memoryStore(store)).set(String((value as Record<string, unknown>)[STORES[store].keyPath]), value);
     return;
   }
-  await run(store, 'readwrite', (s) => s.put(value));
+  await db.write(store, (s) => s.put(value));
 };
 
 export const idbDelete = async (store: StoreName, key: string): Promise<void> => {
@@ -87,5 +49,9 @@ export const idbDelete = async (store: StoreName, key: string): Promise<void> =>
     (await memoryStore(store)).delete(key);
     return;
   }
-  await run(store, 'readwrite', (s) => s.delete(key));
+  await db.write(store, (s) => s.delete(key));
 };
+
+registerAccountCleanup(async (account) => {
+  await Promise.all(Object.values(STORES).map(({ name }) => db.deleteWhere(name, belongsTo(account))));
+});

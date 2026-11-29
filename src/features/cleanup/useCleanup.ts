@@ -9,7 +9,7 @@ import { useCleanupStore } from './store';
 import { resolveUnsubscribeAction } from './unsubscribe';
 import type { LabelChange, ScannedMessage, SenderStats } from './types';
 
-export const UNDO_WINDOW_MS = 10_000;
+const UNDO_WINDOW_MS = 10_000;
 const KNOWN_CORRESPONDENT_SCAN = 300;
 const MAX_AI_ITEMS = 60;
 
@@ -203,7 +203,6 @@ export const useCleanup = () => {
           subject: action.target.subject,
           body: action.target.body,
           cc: '',
-          isSending: false,
           isAIComposed: false,
         });
         toast.info('Review the unsubscribe email and send it');

@@ -5,7 +5,6 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { exchangeCodeForToken } from '@/services/gmail/oauth';
 import { getOAuthConfig } from '@/services/auth';
 import { completeSignIn } from '@/features/accounts/vault';
-import { useAppStore } from '@/store';
 import { createAuthError, logError } from '@/lib/errors';
 import { APP_PATH } from '@/features/demo/is-demo';
 
@@ -21,9 +20,6 @@ function AuthCallbackContent() {
   const searchParams = useSearchParams();
   const [status, setStatus] = useState<CallbackStatus>('loading');
   const [error, setError] = useState<CallbackError | null>(null);
-
-  const setIsAuthenticated = useAppStore((state) => state.setIsAuthenticated);
-  const setAccessToken = useAppStore((state) => state.setAccessToken);
 
   useEffect(() => {
     const handleCallback = async () => {
@@ -103,8 +99,6 @@ function AuthCallbackContent() {
         const tokens = await exchangeCodeForToken(code, config.redirectUri);
 
         await completeSignIn(tokens);
-        setAccessToken(tokens.access_token);
-        setIsAuthenticated(true);
         setStatus('success');
 
         setTimeout(() => {
@@ -129,7 +123,7 @@ function AuthCallbackContent() {
     };
 
     handleCallback();
-  }, [searchParams, router, setIsAuthenticated, setAccessToken]);
+  }, [searchParams, router]);
 
   if (status === 'loading') {
     return (

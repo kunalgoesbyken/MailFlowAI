@@ -14,7 +14,6 @@ MailFlowAI has no database and no analytics. This page lists what is kept where 
 | What | Where | Details |
 | :-- | :-- | :-- |
 | Google access and refresh tokens | Browser `sessionStorage` | Cleared when the tab or browser session ends. |
-| Signed-in profile, view state | Browser `localStorage` (`ai-mail-app-storage`) | Your email address and signed-in flag. Demo mode uses separate keys. |
 | Groq API key you pasted | Browser `localStorage` (`mailflow_groq_key`) | Sent to the MailFlowAI server in the `x-groq-key` header on AI requests, used for that request only, never stored server side. |
 | Writing style profile | Browser `localStorage` (`mailflow-voice-profile`) | Summary of habits such as greeting and sign-off, tied to your account address. Not the raw samples. |
 | Snippets | Browser `localStorage` (`mailflow-snippets`) | Your trigger and text pairs. |
@@ -23,7 +22,7 @@ MailFlowAI has no database and no analytics. This page lists what is kept where 
 | Triage categories | Gmail labels `MailFlow/<category>` | Visible in Gmail. Delete the labels to remove them. |
 | Snoozed state | Gmail label `MailFlow/Snoozed` | Message is moved out of the inbox under this label. |
 | Cold outreach flag | Gmail label `MailFlow/Cold` | Visible in Gmail. |
-| Cached inbox list | Not persisted | Held in memory only. |
+| Saved inbox for offline reading | Browser IndexedDB (`mailflow-offline`) | Up to 100 recent inbox messages per account. |
 
 Because the browser holds snoozes and reminders, clearing site data or switching browsers loses them. Snoozed mail is still in Gmail under `MailFlow/Snoozed`, but it will not come back on its own without the stored record.
 
@@ -60,7 +59,7 @@ The cleanup scan itself (sender grouping, unsubscribe parsing) runs in your brow
 
 ## Revoking and deleting
 
-- Sign out in the app to clear tokens from `sessionStorage`.
+- Sign out in the app to clear tokens from `sessionStorage` and the data this browser saved for that account: saved inbox, snoozes, reminders, rules, insights, triage and style settings, and remote image choices. Snippets are not tied to an account and stay.
 - Revoke access at https://myaccount.google.com/permissions.
 - Remove local data by clearing site data for the app's origin.
 - Remove labels by deleting `MailFlow/*` in Gmail settings.

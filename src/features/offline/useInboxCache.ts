@@ -1,10 +1,9 @@
 import { useEffect } from 'react';
 import { useAppStore } from '@/store';
+import { getAccount } from '@/features/flow/account';
 import { readCachedInbox, writeCachedInbox } from './inbox-cache';
 
 const WRITE_DEBOUNCE_MS = 1500;
-
-const currentAccount = (): string | null => useAppStore.getState().user?.emailAddress.toLowerCase() ?? null;
 
 export function useInboxCache(): void {
   const account = useAppStore((state) => state.user?.emailAddress.toLowerCase() ?? null);
@@ -17,7 +16,7 @@ export function useInboxCache(): void {
       .then((emails) => {
         const state = useAppStore.getState();
         const untouched = state.emails.inbox.length === 0 && state.pagination.inbox.lastLoadedAt === null;
-        if (!cancelled && emails.length && untouched && currentAccount() === account) state.setEmails('inbox', emails);
+        if (!cancelled && emails.length && untouched && getAccount() === account) state.setEmails('inbox', emails);
       })
       .catch((error) => console.warn('Could not read the saved inbox', error));
 
@@ -38,7 +37,7 @@ export function useInboxCache(): void {
 
       clearTimeout(timer);
       timer = setTimeout(() => {
-        if (currentAccount() !== account) return;
+        if (getAccount() !== account) return;
         writeCachedInbox(account, useAppStore.getState().emails.inbox).catch((error) =>
           console.warn('Could not save the inbox for offline reading', error)
         );
