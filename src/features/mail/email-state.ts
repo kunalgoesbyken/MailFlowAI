@@ -1,5 +1,4 @@
 import type { Email } from '@/types/email';
+import { SYSTEM_LABEL } from '@/services/mail/system-labels';
 
-const STARRED = 'STARRED';
-
-export const isStarred = (email: Email): boolean => email.labels.includes(STARRED);
+export const isStarred = (email: Email): boolean => email.labels.includes(SYSTEM_LABEL.starred);

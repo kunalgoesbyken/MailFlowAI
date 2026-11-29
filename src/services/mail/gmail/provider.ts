@@ -67,7 +67,7 @@ export const createGmailProvider = (token: string): MailProvider => {
       const outcome: ModifyOutcome = { done: [], failed: [], moved: new Map() };
       for (const batch of chunk(ids, GMAIL_CAPABILITIES.modifyBatchLimit)) {
         try {
-          await gmail.batchModifyMessages(batch, add, remove);
+          await (batch.length === 1 ? gmail.modifyMessage(batch[0], add, remove) : gmail.batchModifyMessages(batch, add, remove));
           outcome.done.push(...batch);
         } catch {
           outcome.failed.push(...batch);
