@@ -1,14 +1,19 @@
-import type { Locator } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
+import { CANVAS_COLOR } from '../../src/lib/theme-colors';
 import {
+  DEMO_URL,
   composer,
   detailHeading,
   emailRow,
   emailRows,
   expect,
   fillComposer,
+  goTo,
   openComposer,
+  openDemo,
   sidebar,
   test,
+  toast,
 } from '../fixtures';
 import { hasSidebar, menuButton, openNavDrawer, paletteDialog, RAIL_WIDTH_PX } from '../layout/helpers';
 
@@ -42,6 +47,48 @@ const center = async (target: Locator): Promise<{ x: number; y: number; width: n
   if (!box) throw new Error('element has no box');
   return { x: box.x + box.width / 2, y: box.y + box.height / 2, width: box.width };
 };
+
+const HIKE = 'Saturday hike?';
+const RECEIPTS = 'Two receipts missing for October';
+const TRASHED = 'Last chance: free shipping ends tonight';
+const SPAM = 'Page one on Google in 7 days, guaranteed';
+const DRAFT = 'Notes for Thursday standup';
+const SWIPE_STEPS = 8;
+const COMMIT_SWIPE_RATIO = 0.6;
+const SHORT_SWIPE_RATIO = 0.2;
+const PHONE_WIDTH_PX = 360;
+const PHONE_HEIGHT_PX = 740;
+
+const holdDrag = async (page: Page, row: Locator, deltaX: number, deltaY = 0): Promise<() => Promise<void>> => {
+  await row.scrollIntoViewIfNeeded();
+  const box = await row.boundingBox();
+  if (!box) throw new Error('row has no box');
+  const startX = box.x + box.width / 2;
+  const startY = box.y + box.height / 2;
+  const cdp = await page.context().newCDPSession(page);
+  const send = (type: 'touchStart' | 'touchMove' | 'touchEnd', x: number, y: number) =>
+    cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+  await send('touchStart', startX, startY);
+  for (let step = 1; step <= SWIPE_STEPS; step += 1) {
+    await send('touchMove', startX + (deltaX * step) / SWIPE_STEPS, startY + (deltaY * step) / SWIPE_STEPS);
+  }
+  return async () => {
+    await send('touchEnd', startX + deltaX, startY + deltaY);
+    await cdp.detach();
+  };
+};
+
+const dragRow = async (page: Page, row: Locator, deltaX: number, deltaY = 0): Promise<void> => {
+  const release = await holdDrag(page, row, deltaX, deltaY);
+  await release();
+};
+
+const swipeRow = async (page: Page, row: Locator, ratio: number): Promise<void> => {
+  const box = await row.boundingBox();
+  await dragRow(page, row, (box?.width ?? 0) * ratio);
+};
+
+const slidingLayer = (row: Locator): Locator => row.locator('xpath=..');
 
 test.describe('mobile layout', () => {
   test('the sidebar is a closed drawer that the menu button opens and Escape closes', async ({ demoPage: page }) => {
@@ -102,6 +149,31 @@ test.describe('mobile layout', () => {
     expect(overflow).toBeLessThanOrEqual(0);
   });
 
+  test('nothing scrolls sideways at 360px, even in the middle of a swipe', async ({ demoPage: page, browserName }) => {
+    test.skip(hasSidebar(page) || browserName !== 'chromium', 'phone layout in Chromium only');
+    await page.setViewportSize({ width: PHONE_WIDTH_PX, height: PHONE_HEIGHT_PX });
+    const sideways = (): Promise<{ page: number; main: number }> =>
+      page.evaluate(() => ({
+        page: document.documentElement.scrollWidth - window.innerWidth,
+        main: (document.querySelector('#main-content')?.scrollWidth ?? 0) - (document.querySelector('#main-content')?.clientWidth ?? 0),
+      }));
+    expect(await sideways()).toEqual({ page: 0, main: 0 });
+
+    const finish = await holdDrag(page, emailRow(page, HIKE), PHONE_WIDTH_PX * COMMIT_SWIPE_RATIO);
+    expect(await sideways()).toEqual({ page: 0, main: 0 });
+    await finish();
+
+    const views = page.getByRole('navigation', { name: 'Views' });
+    for (const name of ['Insights', 'Snoozed', 'Waiting on reply', 'Automations']) {
+      await views.getByRole('button', { name }).click();
+      await expect(views.getByRole('button', { name })).toHaveAttribute('aria-current', 'page');
+      expect((await sideways()).page).toBeLessThanOrEqual(0);
+    }
+
+    await openComposer(page);
+    expect((await sideways()).page).toBeLessThanOrEqual(0);
+  });
+
   test('pinch zoom is not disabled by the viewport meta tag', async ({ demoPage: page }) => {
     const content = (await page.locator('meta[name="viewport"]').getAttribute('content')) ?? '';
     expect(content).toContain('width=device-width');
@@ -140,13 +212,86 @@ test.describe('touch interaction', () => {
     await expect(detailHeading(page, 'Saturday hike?')).toHaveCount(0);
   });
 
-  test('a horizontal swipe on a row never archives or trashes it by accident', async ({ demoPage: page }) => {
-    const row = emailRow(page, 'Saturday hike?');
-    const point = await center(row);
-    await touchGesture(row, { x: point.x + point.width / 3, y: point.y }, { x: point.x - point.width / 3, y: point.y }, 50);
-    await touchGesture(row, { x: point.x - point.width / 3, y: point.y }, { x: point.x + point.width / 3, y: point.y }, 50);
-    await expect(emailRow(page, 'Saturday hike?')).toBeVisible();
-    await expect(page.locator('[data-sonner-toast]').filter({ hasText: /Archived|Moved to trash|Snoozed/ })).toHaveCount(0);
+  test.describe('swipe on rows', () => {
+    test.skip(({ browserName }) => browserName !== 'chromium', 'touch swipes are driven through the Chrome DevTools protocol');
+
+    test('a short swipe springs back and leaves the message where it was', async ({ demoPage: page }) => {
+      const row = emailRow(page, HIKE);
+      await swipeRow(page, row, SHORT_SWIPE_RATIO);
+      await expect(row).toBeVisible();
+      await expect(slidingLayer(row)).not.toHaveAttribute('style', /translate/);
+      await expect(toast(page, /Archived|Moved to trash|Snoozed/)).toHaveCount(0);
+    });
+
+    test('swiping right past the threshold archives the message and Undo brings it back', async ({ demoPage: page }) => {
+      await swipeRow(page, emailRow(page, HIKE), COMMIT_SWIPE_RATIO);
+      await expect(emailRow(page, HIKE)).toHaveCount(0);
+      await expect(toast(page, 'Archived')).toBeVisible();
+      await toast(page, 'Archived').getByRole('button', { name: 'Undo' }).tap();
+      await expect(emailRow(page, HIKE)).toBeVisible();
+    });
+
+    test('swiping left past the threshold archives the message too', async ({ demoPage: page }) => {
+      await swipeRow(page, emailRow(page, RECEIPTS), -COMMIT_SWIPE_RATIO);
+      await expect(emailRow(page, RECEIPTS)).toHaveCount(0);
+      await expect(toast(page, 'Archived')).toBeVisible();
+    });
+
+    test('the swipe reveal shows the archive icon on the side the row came from', async ({ demoPage: page }) => {
+      test.skip(hasSidebar(page), 'phone layout only');
+      const row = emailRow(page, HIKE);
+      const box = await row.boundingBox();
+      const finish = await holdDrag(page, row, (box?.width ?? 0) * SHORT_SWIPE_RATIO);
+      const reveal = slidingLayer(row).locator('xpath=preceding-sibling::div[@aria-hidden="true"]');
+      await expect(reveal).toBeVisible();
+      expect(await reveal.evaluate((element) => getComputedStyle(element).justifyContent)).toBe('flex-start');
+      await finish();
+      await expect(reveal).toHaveCount(0);
+    });
+
+    test('a mostly vertical drag never archives the message', async ({ demoPage: page }) => {
+      const row = emailRow(page, HIKE);
+      await dragRow(page, row, 30, 160);
+      await expect(row).toBeVisible();
+      await expect(toast(page, /Archived|Moved to trash|Snoozed/)).toHaveCount(0);
+    });
+
+    test('the Undo toast stays above the compose button', async ({ demoPage: page }) => {
+      test.skip(hasSidebar(page), 'the floating compose button is phone-only');
+      await swipeRow(page, emailRow(page, HIKE), COMMIT_SWIPE_RATIO);
+      const undo = toast(page, 'Archived').getByRole('button', { name: 'Undo' });
+      await expect(undo).toBeVisible();
+      const compose = page.getByRole('button', { name: 'Compose', exact: true });
+      await expect
+        .poll(async () => {
+          const [undoBox, composeBox] = await Promise.all([undo.boundingBox(), compose.boundingBox()]);
+          return undoBox && composeBox ? composeBox.y - (undoBox.y + undoBox.height) : Number.NEGATIVE_INFINITY;
+        })
+        .toBeGreaterThanOrEqual(0);
+    });
+
+    test('in Trash a swipe moves the message back to the inbox', async ({ demoPage: page }) => {
+      await goTo(page, 'trash');
+      await swipeRow(page, emailRow(page, TRASHED), COMMIT_SWIPE_RATIO);
+      await expect(emailRow(page, TRASHED)).toHaveCount(0);
+      await expect(toast(page, 'Moved to inbox')).toBeVisible();
+    });
+
+    test('in Spam a swipe marks the message as not spam', async ({ demoPage: page }) => {
+      await goTo(page, 'spam');
+      await swipeRow(page, emailRow(page, SPAM), -COMMIT_SWIPE_RATIO);
+      await expect(emailRow(page, SPAM)).toHaveCount(0);
+      await expect(toast(page, 'Moved to inbox')).toBeVisible();
+    });
+
+    test('drafts do not swipe', async ({ demoPage: page }) => {
+      await goTo(page, 'drafts');
+      const row = emailRow(page, DRAFT);
+      await swipeRow(page, row, COMMIT_SWIPE_RATIO);
+      await expect(row).toBeVisible();
+      await expect(toast(page, /Discarded|Archived/)).toHaveCount(0);
+    });
+
   });
 
   test('without pull-to-refresh, the Refresh button reloads the list on touch', async ({ demoPage: page }) => {
@@ -214,15 +359,48 @@ test.describe('installable app', () => {
     expect(href).toBeTruthy();
     const response = await request.get(href ?? '/manifest.webmanifest');
     expect(response.ok()).toBe(true);
-    const manifest = (await response.json()) as { name: string; display: string; start_url: string; icons: { sizes: string; purpose?: string }[] };
+    const manifest = (await response.json()) as {
+      name: string;
+      short_name: string;
+      display: string;
+      start_url: string;
+      theme_color: string;
+      background_color: string;
+      icons: { sizes: string; purpose?: string }[];
+      shortcuts: { name: string; url: string }[];
+    };
     expect(manifest.name).toBe('MailFlowAI');
+    expect(manifest.short_name).toBe('MailFlow');
+    expect(manifest.theme_color).toBe(CANVAS_COLOR.dark);
+    expect(manifest.background_color).toBe(CANVAS_COLOR.dark);
+    expect(manifest.shortcuts.map(({ name, url }) => ({ name, url }))).toEqual([
+      { name: 'Compose', url: '/app?action=compose' },
+      { name: 'Search mail', url: '/app?action=search' },
+    ]);
+    for (const size of ['192x192', '512x512']) {
+      for (const purpose of ['any', 'maskable']) {
+        expect(manifest.icons.some((icon) => icon.sizes === size && icon.purpose === purpose)).toBe(true);
+      }
+    }
     expect(manifest.display).toBe('standalone');
-    expect(manifest.start_url).toBe('/');
+    expect(manifest.start_url).toBe('/app');
     expect(manifest.icons.map((icon) => icon.sizes)).toEqual(expect.arrayContaining(['192x192', '512x512']));
     expect(manifest.icons.some((icon) => icon.purpose === 'maskable')).toBe(true);
     for (const icon of ['/icons/icon-192.png', '/icons/icon-512.png', '/icons/apple-touch-icon.png']) {
       expect((await request.get(icon)).ok()).toBe(true);
     }
+  });
+
+  test('the Compose shortcut opens the composer and clears the launch parameter', async ({ page }) => {
+    await openDemo(page, `${DEMO_URL}&action=compose`);
+    await expect(composer(page)).toBeVisible();
+    await expect(page).not.toHaveURL(/action=/);
+  });
+
+  test('the Search shortcut focuses the search box and clears the launch parameter', async ({ page }) => {
+    await openDemo(page, `${DEMO_URL}&action=search`);
+    await expect(page.getByRole('textbox', { name: 'Search mail' })).toBeFocused();
+    await expect(page).not.toHaveURL(/action=/);
   });
 
   test.describe('service worker', () => {

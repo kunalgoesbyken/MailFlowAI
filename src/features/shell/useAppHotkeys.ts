@@ -6,7 +6,7 @@ import { requestSnooze } from '@/features/flow/selection';
 import { SHORTCUT_KEYS, shortcutKey } from '@/features/flow/shortcuts';
 import { archiveEmail, deleteEmail, markAsRead, starEmail } from '@/features/mail/actions';
 import { startCompose, startForward, startReply } from '@/features/mail/compose/start';
-import { SEARCH_INPUT_ID } from '@/features/mail/filter/SearchInput';
+import { focusSearch } from '@/features/mail/filter/SearchInput';
 import { selectEmail } from '@/features/mail/select';
 
 const TYPING_TAGS = new Set(['INPUT', 'TEXTAREA', 'SELECT']);
@@ -32,7 +32,7 @@ const toggleOverlay = (kind: 'palette' | 'help') => (): void => useFlowStore.get
 
 const EMAIL_ACTIONS = new Map<string, () => void>([
   [SHORTCUT_KEYS.compose, startCompose],
-  [SHORTCUT_KEYS.search, () => document.getElementById(SEARCH_INPUT_ID)?.focus()],
+  [SHORTCUT_KEYS.search, focusSearch],
   [SHORTCUT_KEYS.back, closeEmail],
   [SHORTCUT_KEYS.reply, onSelected(startReply)],
   [SHORTCUT_KEYS.forward, onSelected(startForward)],

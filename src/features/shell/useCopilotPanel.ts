@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { isDesktopViewport } from './viewport';
 
 const DEFAULT_WIDTH_PX = 320;
@@ -13,12 +13,8 @@ export type CopilotPanel = {
 };
 
 export function useCopilotPanel(): CopilotPanel {
-  const [isOpen, setIsOpen] = useState(true);
+  const [isOpen, setIsOpen] = useState(isDesktopViewport);
   const [width, setWidth] = useState(DEFAULT_WIDTH_PX);
-
-  useEffect(() => {
-    if (!isDesktopViewport()) setIsOpen(false);
-  }, []);
 
   const open = useCallback(() => setIsOpen(true), []);
   const close = useCallback(() => setIsOpen(false), []);

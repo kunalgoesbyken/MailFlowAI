@@ -1,8 +1,9 @@
 import { type CSSProperties, useState, useCallback, useEffect, type KeyboardEvent, type PointerEvent } from 'react';
 import { X } from 'lucide-react';
+import dynamic from 'next/dynamic';
+import { PanelLoading } from '@/components/PanelLoading';
 import { IconButton } from '@/components/ui/icon-button';
 import { useIsSignedIn } from '@/features/auth/useIsSignedIn';
-import { AssistantChat } from './AssistantChat';
 import { AiCreditsMeter } from './AiCreditsMeter';
 
 type CopilotSidebarProps = {
@@ -11,6 +12,8 @@ type CopilotSidebarProps = {
   width: number;
   onWidthChange: (width: number) => void;
 };
+
+const AssistantChat = dynamic(() => import('./AssistantChat').then((m) => m.AssistantChat), { ssr: false, loading: PanelLoading });
 
 const MIN_WIDTH = 280;
 const MAX_WIDTH = 500;
