@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { isDesktopViewport } from './viewport';
 
-const DEFAULT_WIDTH_PX = 340;
+const DEFAULT_WIDTH_PX = 320;
 
 export type CopilotPanel = {
   isOpen: boolean;

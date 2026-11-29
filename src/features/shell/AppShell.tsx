@@ -67,7 +67,7 @@ export function AppShell() {
         />
       </div>
 
-      <div inert={nav.placement === 'overlay'} className="flex min-w-0 flex-1 flex-col">
+      <div inert={nav.placement === 'overlay'} className="flex min-w-0 flex-1 flex-col overflow-y-auto">
         <DemoBanner />
         <OfflineNotice />
         <AppHeader
@@ -79,12 +79,12 @@ export function AppShell() {
           onToggleMenu={nav.toggleMenu}
         />
 
-        <div className="flex min-h-0 flex-1 md:pb-4 md:pr-4">
-          <main ref={mainRef} id="main-content" tabIndex={-1} className="flex min-w-0 flex-1 flex-col overflow-hidden bg-surface md:rounded-2xl">
+        <div className="flex min-h-main-min flex-1 md:pb-4 md:pr-4">
+          <main ref={mainRef} id="main-content" tabIndex={-1} className="flex min-w-0 flex-1 flex-col overflow-x-hidden overflow-y-auto bg-surface md:rounded-2xl">
             {!hasOpenThread && <h1 className="sr-only">MailFlowAI</h1>}
             <TriageBar />
             <SearchModeBar />
-            <div className="min-h-0 flex-1" {...viewPanelProps}>
+            <div className="min-h-list-min flex-1" {...viewPanelProps}>
               <ViewRouter view={view} visibleEmails={visibleEmails} />
             </div>
           </main>
@@ -102,7 +102,7 @@ export function AppShell() {
         {showComposeFab && (
           <ComposeButton
             isCompact={isScrolled}
-            className="fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] right-4 z-30 md:hidden"
+            className="fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] right-4 z-30 px-4 max-narrow:w-14 max-narrow:px-0 max-narrow:[&>span]:sr-only md:hidden"
           />
         )}
       </div>

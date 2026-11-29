@@ -31,6 +31,7 @@ table { max-width: 100%; }
 pre { white-space: pre-wrap; }
 pre, code { background: ${palette.code}; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.9em; }
 blockquote { margin: 0 0 0 0.8ex; padding-left: 1ex; border-left: 2px solid ${palette.border}; color: ${palette.muted}; }
+blockquote blockquote blockquote { margin-left: 0; padding-left: 0; border-left: 0; }
 ${showQuotes ? '' : `[${QUOTE_ATTR}] { display: none !important; }`}
 `;
 };

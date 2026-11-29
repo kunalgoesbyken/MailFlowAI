@@ -26,7 +26,7 @@ const COMPOSE_EDGE_GAP_PX = 16;
 const MIN_MAIN_WIDTH_PX = 400;
 const MIN_SUBJECT_WIDTH_PX = 120;
 
-const senderColumnWidth = (page: Page) => emailRows(page).first().locator(':scope > span').first().evaluate((el) => el.getBoundingClientRect().width);
+const senderColumnWidth = (page: Page) => emailRows(page).first().locator('span[dir="auto"]').first().evaluate((el) => el.getBoundingClientRect().width);
 
 test('the sidebar is a drawer below 768px, a 72px rail up to 1023px and 256px from 1024px', async ({ page }) => {
   await openDemo(page, { size: sweepSize(767) });
@@ -83,7 +83,7 @@ test('the assistant opens by default only from 1024px and leaves the main column
   expect(panel.right, 'assistant keeps the right gutter').toBeCloseTo(1024 - GUTTER_PX, 0);
   expect(main.right, `main column ends at ${Math.round(main.right)}px, assistant starts at ${Math.round(panel.x)}px`).toBeLessThanOrEqual(panel.x + 1);
   expect(main.width, 'main column width with sidebar and assistant open').toBeGreaterThanOrEqual(MIN_MAIN_WIDTH_PX);
-  const subjectWidth = await emailRows(page).first().locator(':scope > span').nth(1).evaluate((el) => el.getBoundingClientRect().width);
+  const subjectWidth = await emailRows(page).first().locator('span[dir="auto"]').nth(1).evaluate((el) => el.getBoundingClientRect().width);
   expect(subjectWidth, 'subject column width at 1024px with the assistant open').toBeGreaterThanOrEqual(MIN_SUBJECT_WIDTH_PX);
   await expectCleanLayout(page, '1024px with the assistant open');
 });

@@ -160,7 +160,7 @@ export function ComposeWindow({ draft }: { draft: ComposeDraft }) {
         </Button>
       </div>
 
-      <form onSubmit={submit} noValidate className={cn('flex min-h-0 flex-1 flex-col', isMinimized && 'sm:hidden')}>
+      <form onSubmit={submit} noValidate className={cn('flex min-h-0 flex-1 flex-col max-sm:overflow-y-auto', isMinimized && 'sm:hidden')}>
         <RecipientField
           name="to"
           label="To"
@@ -207,7 +207,7 @@ export function ComposeWindow({ draft }: { draft: ComposeDraft }) {
           aria-label="Message"
           aria-invalid={!!errors.body}
           aria-describedby={errors.body ? 'compose-body-error' : undefined}
-          className="min-h-0 flex-1 resize-none rounded-none border-0 bg-transparent px-4 py-3 pointer-coarse:text-base"
+          className="min-h-0 flex-1 resize-none rounded-none border-0 bg-transparent px-4 py-3 pointer-coarse:text-base max-sm:min-h-24"
         />
         <FieldError id="compose-body-error" message={errors.body?.message} />
 

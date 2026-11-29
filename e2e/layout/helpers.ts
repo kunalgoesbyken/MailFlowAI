@@ -764,6 +764,7 @@ export const paletteDialog = (page: Page): Locator => page.getByRole('dialog', {
 export const labelDialog = (page: Page): Locator => page.getByRole('dialog', { name: 'New label' });
 export const threadHeading = (page: Page): Locator => mainRegion(page).locator('header h1');
 export const toastRegion = (page: Page): Locator => page.locator('[data-sonner-toaster]');
+export const startupNotice = (page: Page): Locator => page.locator('[data-sonner-toast]').filter({ hasText: 'still waiting for a reply' });
 
 export async function waitForInbox(page: Page): Promise<void> {
   await expect(emailRows(page).first()).toBeVisible();
@@ -782,12 +783,18 @@ export async function settle(page: Page): Promise<void> {
   });
 }
 
+async function waitForStartupNotice(page: Page): Promise<void> {
+  await expect(startupNotice(page)).toBeVisible();
+  await expect(startupNotice(page)).toBeHidden({ timeout: 15_000 });
+}
+
 export async function openDemo(page: Page, options: { theme?: Theme; size?: Size } = {}): Promise<void> {
   if (options.size) await page.setViewportSize(options.size);
   if (options.theme) await page.emulateMedia({ colorScheme: options.theme });
   await installProbe(page);
   await mockAi(page);
   await page.goto(DEMO_PATH);
+  await waitForStartupNotice(page);
   await waitForInbox(page);
 }
 

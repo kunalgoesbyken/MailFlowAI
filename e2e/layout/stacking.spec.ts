@@ -5,7 +5,6 @@ import {
   assistantPanel,
   composeDialog,
   emailRows,
-  mainRegion,
   openAssistant,
   openCompose,
   openDemo,
@@ -17,6 +16,7 @@ import {
   rectOf,
   labelDialog,
   toastRegion,
+  SCOPES,
 } from './helpers';
 
 test.use(BASE_USE);
@@ -57,7 +57,8 @@ for (const [name, size] of [['mobile', CORE_SIZES.mobile], ['laptop', CORE_SIZES
       const palette = paletteDialog(page);
       const center = await centerOf(palette);
       expect(await topIsInside(palette, center), `palette center is topmost (hit ${await probe.topAt(page, center.x, center.y)})`).toBe(true);
-      expect(await topIsInside(assistantPanel(page), await centerOf(assistantPanel(page))), 'assistant is under the modal overlay').toBe(false);
+      const assistant = page.locator(SCOPES.assistant);
+      expect(await topIsInside(assistant, await centerOf(assistant)), 'assistant is under the modal overlay').toBe(false);
       await expect(palette.getByRole('combobox')).toBeFocused();
       if (await toast.isVisible()) {
         const toastBox = await rectOf(toast);
@@ -159,5 +160,5 @@ test('mobile: compose covers the corner where the compose button floats', async 
   await openCompose(page);
   const sheet = await rectOf(composeDialog(page));
   expect(await topIsInside(composeDialog(page), { x: sheet.right - 28, y: sheet.bottom - 28 }), 'compose is above the floating button corner').toBe(true);
-  expect(await topIsInside(mainRegion(page), { x: 4, y: 4 }), 'page above the sheet stays reachable').toBe(true);
+  expect(await topIsInside(page.locator('header').first(), { x: 4, y: 4 }), 'page above the sheet stays reachable').toBe(true);
 });
