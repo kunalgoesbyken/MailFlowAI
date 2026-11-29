@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { getOAuthConfig } from '@/services/auth';
+import { isOAuthConfigured } from '@/services/gmail/oauth';
 import { SETUP_KEYS, SETUP_PATH, setupStatusSchema, varsFor, type SetupKey, type SetupStatus, type SetupVar } from './setup';
 
 const fetchSetupStatus = async (): Promise<SetupStatus | null> => {
@@ -15,7 +15,7 @@ const fetchSetupStatus = async (): Promise<SetupStatus | null> => {
 
 const findMissing = (status: SetupStatus | null): SetupVar[] => {
   const missing = new Set<SetupKey>(status ? SETUP_KEYS.filter((key) => !status[key]) : []);
-  if (!getOAuthConfig().clientId) missing.add('googleClientId');
+  if (!isOAuthConfigured()) missing.add('googleClientId');
   return varsFor(missing);
 };
 

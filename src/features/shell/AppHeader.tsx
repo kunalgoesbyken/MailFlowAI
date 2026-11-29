@@ -3,6 +3,7 @@ import { CircleHelp, MessageSquareText } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useFlowStore } from '@/features/flow/flow-store';
 import { AiCreditsIndicator } from '@/features/assistant/AiCreditsIndicator';
+import { ReauthNotice } from '@/features/auth/ReauthNotice';
 import { DemoBanner } from '@/features/demo/components/DemoBanner';
 import { FilterBar } from '@/features/mail/filter/FilterBar';
 import { OfflineNotice } from '@/features/offline/OfflineNotice';
@@ -48,6 +49,7 @@ export function AppHeader({ headerRef, view, isMobile, isCopilotOpen, account, o
     <header ref={headerRef} className="shrink-0 pt-[env(safe-area-inset-top)]">
       <DemoBanner />
       <OfflineNotice />
+      <ReauthNotice />
       <div className="flex items-center gap-2 px-3 py-2 md:h-16 md:px-4 md:py-0">
         {view.showsFilterBar ? (
           <FilterBar leading={leading} />

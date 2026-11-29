@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 export const SETUP_PATH = '/api/setup';
 
-export const SETUP_KEYS = ['googleClientId', 'googleClientSecret', 'groqApiKey'] as const;
+export const SETUP_KEYS = ['googleClientId', 'groqApiKey'] as const;
 
 export type SetupKey = (typeof SETUP_KEYS)[number];
 
@@ -24,17 +24,10 @@ export const SETUP_VARS: Record<SetupKey, SetupVar> = {
     blocksSignIn: true,
     buildTime: true,
   },
-  googleClientSecret: {
-    key: 'googleClientSecret',
-    env: 'GMAIL_CLIENT_SECRET',
-    purpose: 'Your Google OAuth client secret, used to finish signing in.',
-    blocksSignIn: true,
-    buildTime: false,
-  },
   groqApiKey: {
     key: 'groqApiKey',
     env: 'GROQ_API_KEY',
-    purpose: 'A free Groq key, used by every AI feature.',
+    purpose: 'A free Groq key, used by the demo mailbox and by AI features that only see text you type.',
     blocksSignIn: false,
     buildTime: false,
   },
@@ -42,7 +35,6 @@ export const SETUP_VARS: Record<SetupKey, SetupVar> = {
 
 export const setupStatusSchema = z.object({
   googleClientId: z.boolean(),
-  googleClientSecret: z.boolean(),
   groqApiKey: z.boolean(),
 }) satisfies z.ZodType<SetupStatus>;
 

@@ -79,7 +79,7 @@ export function AccountSwitcher() {
 
   if (!isAuthenticated) {
     return (
-      <Button variant="outline" onClick={signIn}>
+      <Button variant="outline" onClick={() => void signIn()}>
         Sign in with Google
       </Button>
     );

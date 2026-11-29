@@ -1,26 +1,31 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useAppStore } from '@/store';
-import { getValidAccessToken, hasStoredSession } from '@/services/auth';
-import { isRevokedGrant } from '@/services/gmail/oauth';
-import { activeProviderId, recordedActiveAccount, sweepSignedOutAccounts } from '@/features/accounts/vault';
+import { SessionExpiredError, getValidAccessToken, hasStoredSession } from '@/services/auth';
+import { activeProviderId, recordedActiveAccount } from '@/services/active-account';
+import { isDemoMode } from '@/features/demo/is-demo';
+import { sweepSignedOutAccounts } from '@/features/accounts/vault';
+import { loadGoogleIdentity } from '@/services/gmail/oauth';
 import { createMailProvider } from '@/services/mail/registry';
 import type { ProviderId } from '@/services/mail/provider-id';
 import { createAuthError, logError } from '@/lib/errors';
 
-type RestoredSession = { kind: 'signed-out' } | { kind: 'signed-in'; emailAddress: string; provider: ProviderId };
+type RestoredSession =
+  | { kind: 'signed-out' }
+  | { kind: 'signed-in'; emailAddress: string; provider: ProviderId }
+  | { kind: 'needs-continue'; address: string };
 
-type BootstrapState = { status: 'initializing' } | { status: 'ready' } | { status: 'failed'; error: Error };
+type BootstrapState =
+  | { status: 'initializing' }
+  | { status: 'ready' }
+  | { status: 'continue'; address: string }
+  | { status: 'failed'; error: Error };
 
 export type BootstrapResult = BootstrapState & { retry: () => void };
 
 const SIGNED_OUT: RestoredSession = { kind: 'signed-out' };
 
 const restoreOnline = async (): Promise<RestoredSession> => {
-  const token = await getValidAccessToken().catch((error: unknown) => {
-    if (isRevokedGrant(error)) return null;
-    throw error;
-  });
-  if (token === null) return SIGNED_OUT;
+  const token = await getValidAccessToken();
   const provider = activeProviderId();
   const { emailAddress } = await createMailProvider(provider, token).reader.profile();
   return { kind: 'signed-in', emailAddress, provider };
@@ -38,6 +43,8 @@ const restoreSession = async (): Promise<RestoredSession> => {
   } catch (error) {
     const offline = restoreOffline();
     if (offline) return offline;
+    const recorded = recordedActiveAccount();
+    if (error instanceof SessionExpiredError && recorded) return { kind: 'needs-continue', address: recorded.address };
     throw error;
   }
 };
@@ -48,10 +55,15 @@ export function useBootstrapAuth(): BootstrapResult {
 
   useEffect(() => {
     let cancelled = false;
+    if (!isDemoMode()) void loadGoogleIdentity().catch(() => undefined);
 
     restoreSession()
       .then((session) => {
         if (cancelled) return;
+        if (session.kind === 'needs-continue') {
+          setState({ status: 'continue', address: session.address });
+          return;
+        }
         const store = useAppStore.getState();
         if (session.kind === 'signed-in') store.setUser({ emailAddress: session.emailAddress, provider: session.provider });
         else store.logout();

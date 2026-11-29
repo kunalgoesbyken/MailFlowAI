@@ -37,7 +37,7 @@ function DemoFooter({ isRail, canSignIn }: { isRail: boolean; canSignIn: boolean
       {userEmail && (
         <p className={cn('truncate pl-6 pr-3 text-xs text-ink-muted', isRail && 'hidden')}>{`Demo (${userEmail})`}</p>
       )}
-      {canSignIn && <NavButton icon={LogIn} label="Sign in with Google" isRail={isRail} onClick={signIn} />}
+      {canSignIn && <NavButton icon={LogIn} label="Sign in with Google" isRail={isRail} onClick={() => void signIn()} />}
       <NavButton icon={LogOut} label="Exit demo" isRail={isRail} onClick={() => void exitDemo()} />
     </div>
   );
