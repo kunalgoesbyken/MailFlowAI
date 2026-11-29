@@ -1,10 +1,21 @@
 import { toast } from 'sonner';
+import { z } from 'zod';
 import { useAppStore } from '@/store';
 import { aiPost } from '@/lib/ai-client';
-import { getMailService } from '@/features/flow/mail-service';
+import { getProviderId } from '@/features/flow/account';
+import { getMailProvider } from '@/features/flow/mail-service';
 import { appendPage } from '@/store/folder-pages';
-import type { FolderPage, ViewType } from '@/types/email';
-import { SEARCH_LIMITS, type SearchTranslation } from '@/services/mail/search/filters';
+import type { Email, FolderPage, ViewType } from '@/types/email';
+import { capabilitiesOf } from '@/services/mail/registry';
+import { EMPTY_FILTERS, hasFilters } from '@/services/mail/search/empty-filters';
+import {
+  SEARCH_LIMITS,
+  normalizeFilters,
+  searchFiltersShape,
+  type SearchField,
+  type SearchFilters,
+} from '@/services/mail/search/filters';
+import type { Page } from '@/services/mail/types';
 import { activeLabelId, isSameScope, useSearchStore, type ActiveSearch, type SearchScope } from './store';
 
 const RESULT_PAGE_SIZE = 50;
@@ -14,11 +25,23 @@ const AI_UNAVAILABLE = 'AI search is unavailable right now, so this ran as a pla
 let latestRun = 0;
 let latestTranslation = 0;
 
-const loadPage = async (scope: SearchScope, pageToken?: string): Promise<FolderPage> => {
-  const gmail = await getMailService();
-  return scope.kind === 'label'
-    ? gmail.listEmails([scope.labelId], RESULT_PAGE_SIZE, pageToken)
-    : gmail.searchEmails(scope.query, RESULT_PAGE_SIZE, pageToken);
+const translationSchema = z.object({ filters: searchFiltersShape });
+
+type LoadedPage = FolderPage & { ignored: SearchField[] };
+
+const toLoadedPage = ({ items, cursor }: Page<Email>, ignored: SearchField[] = []): LoadedPage => ({
+  emails: items,
+  nextPageToken: cursor,
+  ignored,
+});
+
+const loadPage = async (scope: SearchScope, cursor?: string): Promise<LoadedPage> => {
+  const { reader } = await getMailProvider();
+  const request = { limit: RESULT_PAGE_SIZE, cursor };
+  if (scope.kind === 'label') return toLoadedPage(await reader.list({ kind: 'label', id: scope.labelId }, request));
+  if (scope.kind === 'query') return toLoadedPage(await reader.searchNative(scope.query, request));
+  const { ignored, ...page } = await reader.search(scope.filters, request);
+  return toLoadedPage(page, ignored);
 };
 
 const showList = (): void => {
@@ -27,7 +50,10 @@ const showList = (): void => {
   app.setSelectedEmailId(null);
 };
 
-export const scopeTitle = (scope: SearchScope): string => (scope.kind === 'label' ? `Label: ${scope.name}` : scope.query);
+export const scopeTitle = (scope: SearchScope): string => {
+  if (scope.kind === 'label') return `Label: ${scope.name}`;
+  return scope.kind === 'query' ? scope.query : scope.title;
+};
 
 const runScope = async (scope: SearchScope): Promise<void> => {
   const run = ++latestRun;
@@ -41,7 +67,9 @@ const runScope = async (scope: SearchScope): Promise<void> => {
 
     showList();
     useAppStore.getState().setSearchResults(page.emails, scopeTitle(scope));
-    useSearchStore.getState().setActive({ scope, nextPageToken: page.nextPageToken, loadingMore: false });
+    useSearchStore
+      .getState()
+      .setActive({ scope, nextPageToken: page.nextPageToken, loadingMore: false, ignored: page.ignored });
   } catch (error) {
     if (run !== latestRun) return;
     toast.error(error instanceof Error ? error.message : 'Search failed');
@@ -96,7 +124,16 @@ export const openAiSearch = (): void => {
   useSearchStore.getState().focusAiSearch();
 };
 
-export const runQuery = (query: string): Promise<void> => runScope({ kind: 'query', query: query.trim() });
+const wordsFilters = (text: string): SearchFilters => normalizeFilters({ ...EMPTY_FILTERS, words: [text] }, []);
+
+export const runFilters = (filters: SearchFilters, title: string): Promise<void> =>
+  runScope({ kind: 'filters', filters, title });
+
+export const runQuery = (query: string): Promise<void> => {
+  const text = query.trim();
+  if (capabilitiesOf(getProviderId()).nativeSearch) return runScope({ kind: 'query', query: text });
+  return runFilters(wordsFilters(text), text);
+};
 
 export const filterByLabel = (labelId: string, name: string): Promise<void> => {
   const scope: SearchScope = { kind: 'label', labelId, name };
@@ -122,18 +159,21 @@ export const translateSearch = async (rawText: string, labels: string[]): Promis
   search.setTranslating(text);
   search.setDraft(null);
 
+  const knownLabels = labels.slice(0, SEARCH_LIMITS.maxLabels);
+  const { searchFields, categories } = capabilitiesOf(getProviderId());
+
   try {
-    const result = await aiPost<SearchTranslation>('/api/ai/search', {
+    const result = await aiPost<unknown>('/api/ai/search', {
       text,
       today: today(),
-      labels: labels.slice(0, SEARCH_LIMITS.maxLabels),
+      labels: knownLabels,
+      searchFields,
+      categories,
     });
     if (translation !== latestTranslation) return;
-    if (!result.query) {
-      useSearchStore.getState().setDraft({ text, query: text, isFallback: true });
-      return;
-    }
-    useSearchStore.getState().setDraft({ text, query: result.query, isFallback: false });
+    const filters = normalizeFilters(translationSchema.parse(result).filters, knownLabels);
+    const isFallback = !hasFilters(filters);
+    useSearchStore.getState().setDraft({ text, filters: isFallback ? wordsFilters(text) : filters, isFallback });
   } catch {
     if (translation !== latestTranslation) return;
     toast.info(AI_UNAVAILABLE);

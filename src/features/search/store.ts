@@ -1,11 +1,20 @@
 import { create } from 'zustand';
 import { useAppStore } from '@/store';
+import type { SearchField, SearchFilters } from '@/services/mail/search/filters';
 
-export type SearchScope = { kind: 'label'; labelId: string; name: string } | { kind: 'query'; query: string };
+export type SearchScope =
+  | { kind: 'label'; labelId: string; name: string }
+  | { kind: 'query'; query: string }
+  | { kind: 'filters'; filters: SearchFilters; title: string };
 
-export type SearchDraft = { text: string; query: string; isFallback: boolean };
+export type SearchDraft = { text: string; filters: SearchFilters; isFallback: boolean };
 
-export type ActiveSearch = { scope: SearchScope; nextPageToken: string | null; loadingMore: boolean };
+export type ActiveSearch = {
+  scope: SearchScope;
+  nextPageToken: string | null;
+  loadingMore: boolean;
+  ignored: SearchField[];
+};
 
 type SearchState = {
   aiMode: boolean;
@@ -38,8 +47,10 @@ export const useSearchStore = create<SearchState>((set) => ({
 }));
 
 export const isSameScope = (a: SearchScope | null, b: SearchScope | null): boolean => {
-  if (!a || !b || a.kind !== b.kind) return false;
-  return a.kind === 'label' ? b.kind === 'label' && a.labelId === b.labelId : b.kind === 'query' && a.query === b.query;
+  if (!a || !b) return false;
+  if (a.kind === 'label') return b.kind === 'label' && a.labelId === b.labelId;
+  if (a.kind === 'query') return b.kind === 'query' && a.query === b.query;
+  return b.kind === 'filters' && JSON.stringify(a.filters) === JSON.stringify(b.filters);
 };
 
 export const activeLabelId = (active: ActiveSearch | null): string | null =>

@@ -43,7 +43,7 @@ export type SearchField = keyof SearchFilters;
 
 export const SEARCH_FIELDS = Object.keys(searchFiltersShape.shape) as SearchField[];
 
-export type SearchTranslation = { query: string; filters: SearchFilters };
+export type SearchTranslation = { filters: SearchFilters };
 
 const isoDate = z.string().date();
 

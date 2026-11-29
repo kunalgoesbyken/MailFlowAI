@@ -28,6 +28,7 @@ type CaseResult = { id: string; calls: ActionCall[]; failure: string | null };
 
 const DEFAULT_THRESHOLD = 0.9;
 const EVAL_TEMPERATURE = 0;
+const SEARCH_TOOL = 'searchEmails';
 const ACTION_TOOLS = new Set(Object.keys(chatTools));
 const EVAL_CALLER: AiCaller = { kind: 'demo', client: 'eval' };
 
@@ -64,11 +65,16 @@ const checkArgs = (calls: ActionCall[], args: Record<string, ArgRule>): string |
   return null;
 };
 
+const allowedTools = (expectation: Expectation): (string | null)[] => ([] as (string | null)[]).concat(expectation.tool);
+
+const trackedTools = (expectation: Expectation): Set<string> =>
+  allowedTools(expectation).includes(SEARCH_TOOL) ? new Set([...ACTION_TOOLS, SEARCH_TOOL]) : ACTION_TOOLS;
+
 const judge = (expectation: Expectation, calls: ActionCall[], text: string): string | null => {
   const invalid = calls.find((call) => call.invalid);
   if (invalid) return `invalid tool input for ${invalid.toolName}: ${JSON.stringify(invalid.input)}`;
 
-  const allowed = ([] as (string | null)[]).concat(expectation.tool);
+  const allowed = allowedTools(expectation);
   const unexpected = calls.find((call) => !allowed.includes(call.toolName));
   if (unexpected) return `expected ${allowed.map((tool) => tool ?? 'no tool').join(' or ')}, got ${unexpected.toolName}`;
   if (calls.length === 0 && !allowed.includes(null)) return `expected ${allowed.join(' or ')}, got no tool`;
@@ -90,11 +96,12 @@ const runCase = async (testCase: EvalCase): Promise<CaseResult> => {
     reader: createReader(EVAL_CALLER),
     maxSteps: CHAT_BUDGETS.user.steps,
   });
+  const tracked = trackedTools(testCase.expect);
   try {
     const result = await generateText({ model, prompt: testCase.prompt, ...agent, temperature: EVAL_TEMPERATURE });
     const calls = result.steps
       .flatMap((step) => step.toolCalls)
-      .filter((call) => ACTION_TOOLS.has(call.toolName))
+      .filter((call) => tracked.has(call.toolName))
       .map((call) => ({ toolName: call.toolName, input: call.input as Record<string, unknown>, invalid: call.invalid === true }));
     return { id: testCase.id, calls, failure: judge(testCase.expect, calls, result.text) };
   } catch (error) {

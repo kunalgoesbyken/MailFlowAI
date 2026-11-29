@@ -1,21 +1,22 @@
 import { useEffect } from 'react';
 import { useAppStore } from '@/store';
 import { appendPage } from '@/store/folder-pages';
-import { getMailService } from '@/features/flow/mail-service';
+import { getMailProvider } from '@/features/flow/mail-service';
+import { EMPTY_FILTERS } from '@/services/mail/search/empty-filters';
 import { isFolder, type Folder } from '@/types/email';
 
 const MATCH_LIMIT = 50;
-const FOLDER_QUERY: Record<Folder, string> = { inbox: 'in:inbox', sent: 'in:sent' };
 const PHRASE_QUOTES = /"/g;
 
 const toPhrase = (query: string | undefined): string => (query ?? '').replace(PHRASE_QUOTES, ' ').trim();
 
 const pullMatches = async (folder: Folder, phrase: string, isCurrent: () => boolean): Promise<void> => {
-  const gmail = await getMailService();
-  const page = await gmail.searchEmails(`${FOLDER_QUERY[folder]} "${phrase}"`, MATCH_LIMIT);
+  const { reader } = await getMailProvider();
+  const { items } = await reader.search({ ...EMPTY_FILTERS, folder, words: [phrase] }, { limit: MATCH_LIMIT });
   if (!isCurrent()) return;
   const state = useAppStore.getState();
-  state.setEmails(folder, appendPage({ emails: state.emails[folder], nextPageToken: null }, page).emails);
+  const loaded = { emails: state.emails[folder], nextPageToken: null };
+  state.setEmails(folder, appendPage(loaded, { emails: items, nextPageToken: null }).emails);
 };
 
 export function useFolderMatches(): void {
