@@ -1,12 +1,8 @@
 import { z } from 'zod';
-import {
-  HttpError,
-  authenticateGoogle,
-  createRateLimiter,
-  createIpLimiter,
-  readJsonBody,
-  toErrorResponse,
-} from '@/lib/chat-guard';
+import { HttpError, toErrorResponse } from '@/lib/http-error';
+import { readJsonBody } from '@/lib/json-body';
+import { createIpLimiter, createRateLimiter } from '@/lib/rate-limit';
+import { authenticateGoogle } from '@/lib/google-auth';
 import {
   UnreachableError,
   UnsafeUrlError,
@@ -17,8 +13,11 @@ import {
 export const runtime = 'nodejs';
 
 const MAX_BODY_BYTES = 4 * 1024;
-const checkIpLimit = createIpLimiter(60, 60_000);
-const checkUserLimit = createRateLimiter({ limit: 30, windowMs: 60_000 });
+const RATE_WINDOW_MS = 60_000;
+const IP_REQUESTS_PER_MINUTE = 60;
+const USER_REQUESTS_PER_MINUTE = 30;
+const checkIpLimit = createIpLimiter({ limit: IP_REQUESTS_PER_MINUTE, windowMs: RATE_WINDOW_MS });
+const checkUserLimit = createRateLimiter({ limit: USER_REQUESTS_PER_MINUTE, windowMs: RATE_WINDOW_MS });
 const requestSchema = z.object({ url: z.string() });
 
 export async function POST(req: Request) {

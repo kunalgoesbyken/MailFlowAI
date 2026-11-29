@@ -101,7 +101,7 @@ Run it behind a reverse proxy that terminates TLS and appends the client address
 
 ## Rate limits
 
-All limits are in `src/lib/chat-guard.ts` (`CHAT_LIMITS` and `DEMO_LIMITS`).
+Request limits are in `src/lib/ai-route.ts` (`AI_ROUTE_LIMITS` and `DEMO_LIMITS`). Assistant message, context and step limits are in `src/features/assistant/limits.ts`.
 
 | Limit | Applies to | Default |
 | :-- | :-- | :-- |

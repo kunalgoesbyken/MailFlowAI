@@ -1,30 +1,36 @@
 import { createGroq } from '@ai-sdk/groq';
 import { wrapLanguageModel, type LanguageModel, type LanguageModelMiddleware } from 'ai';
-import {
-  CHAT_LIMITS,
-  DEMO_LIMITS,
-  HttpError,
-  authenticateGoogle,
-  createIpLimiter,
-  createRateLimiter,
-  getClientIp,
-  isRecord,
-  readJsonBody,
-  toErrorResponse,
-} from '@/lib/chat-guard';
+import { HttpError, toErrorResponse } from '@/lib/http-error';
+import { isRecord, readJsonBody } from '@/lib/json-body';
+import { createIpLimiter, createRateLimiter, getClientIp } from '@/lib/rate-limit';
+import { authenticateGoogle } from '@/lib/google-auth';
 import { toAiHttpError } from '@/lib/ai-model';
-import { GROQ_KEY_HEADER, isGroqKeyShape } from '@/lib/groq-key';
+import { AI_MODEL, GROQ_KEY_HEADER, isGroqKeyShape } from '@/lib/groq';
 import { AI_ERROR } from '@/lib/ai-errors';
 import { isDemoRequest } from '@/features/demo/is-demo';
 
-export const AI_MODEL = 'openai/gpt-oss-120b';
-const DEMO_AI_OFF = 'off';
 const RATE_WINDOW_MS = 60_000;
+
+const AI_ROUTE_LIMITS = {
+  maxBodyBytes: 192 * 1024,
+  ipRequestsPerMinute: 60,
+  userRequestsPerMinute: 20,
+} as const;
+
+const DEMO_LIMITS = {
+  requestsPerWindow: 20,
+  globalRequestsPerWindow: 200,
+  windowMs: 10 * 60 * 1000,
+  maxBodyBytes: 64 * 1024,
+  maxOutputTokens: 1024,
+} as const;
+
+const DEMO_AI_OFF = 'off';
 const GLOBAL_DEMO_KEY = 'global';
 const UNIDENTIFIED_DEMO_CLIENT = 'unidentified';
 
-const checkIpLimit = createIpLimiter(CHAT_LIMITS.ipRequestsPerMinute, RATE_WINDOW_MS);
-const checkUserLimit = createRateLimiter({ limit: CHAT_LIMITS.userRequestsPerMinute, windowMs: RATE_WINDOW_MS });
+const checkIpLimit = createIpLimiter({ limit: AI_ROUTE_LIMITS.ipRequestsPerMinute, windowMs: RATE_WINDOW_MS });
+const checkUserLimit = createRateLimiter({ limit: AI_ROUTE_LIMITS.userRequestsPerMinute, windowMs: RATE_WINDOW_MS });
 const checkDemoLimit = createRateLimiter({ limit: DEMO_LIMITS.requestsPerWindow, windowMs: DEMO_LIMITS.windowMs });
 const checkGlobalDemoLimit = createRateLimiter({ limit: DEMO_LIMITS.globalRequestsPerWindow, windowMs: DEMO_LIMITS.windowMs });
 
@@ -40,7 +46,7 @@ export type AiCaller =
   | { kind: 'demo'; client: string }
   | { kind: 'user'; subject: string; accessToken: string };
 
-export type AiRequest = {
+type AiRequest = {
   caller: AiCaller;
   body: Record<string, unknown>;
   model: LanguageModel;
@@ -85,7 +91,7 @@ const resolveApiKey = (caller: AiCaller, ownKey: string | undefined): string => 
 };
 
 const readBody = async (req: Request, caller: AiCaller): Promise<Record<string, unknown>> => {
-  const body = await readJsonBody(req, caller.kind === 'demo' ? DEMO_LIMITS.maxBodyBytes : CHAT_LIMITS.maxBodyBytes);
+  const body = await readJsonBody(req, caller.kind === 'demo' ? DEMO_LIMITS.maxBodyBytes : AI_ROUTE_LIMITS.maxBodyBytes);
   if (!isRecord(body)) throw new HttpError(400, 'Invalid request body');
   return body;
 };

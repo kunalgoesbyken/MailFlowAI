@@ -1,4 +1,6 @@
-import { HttpError, clean, isRecord } from '@/lib/chat-guard';
+import { HttpError } from '@/lib/http-error';
+import { isRecord } from '@/lib/json-body';
+import { clean } from '@/lib/prompt';
 import {
   TRIAGE_LIMITS,
   isTriageCategory,

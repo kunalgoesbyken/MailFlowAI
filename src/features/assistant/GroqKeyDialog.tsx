@@ -10,7 +10,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { getGroqKey, setGroqKey } from '@/lib/ai-client';
-import { GROQ_KEY_MAX_LENGTH, GROQ_KEY_PREFIX, isGroqKeyShape } from '@/lib/groq-key';
+import { GROQ_KEY_MAX_LENGTH, GROQ_KEY_PREFIX, isGroqKeyShape } from '@/lib/groq';
 
 const GROQ_CONSOLE_URL = 'https://console.groq.com/keys';
 const VISIBLE_KEY_TAIL = 4;

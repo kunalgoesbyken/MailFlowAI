@@ -2,10 +2,12 @@ import { readFileSync } from 'node:fs';
 import { createGroq } from '@ai-sdk/groq';
 import { generateText } from 'ai';
 import { expect, it } from 'vitest';
-import { AI_MODEL } from '@/lib/ai-route';
-import { CHAT_LIMITS, buildChatContext } from '@/lib/chat-guard';
-import { createChatAgent, createDemoReader } from '@/features/assistant/chat-agent';
+import { AI_MODEL } from '@/lib/groq';
+import type { AiCaller } from '@/lib/ai-route';
+import { createChatAgent, createReader } from '@/features/assistant/chat-agent';
+import { buildChatContext } from '@/features/assistant/chat-request';
 import { chatTools } from '@/features/assistant/chat-tools';
+import { CHAT_BUDGETS } from '@/features/assistant/limits';
 
 type ArgRule = { equals?: unknown; includes?: string; oneOf?: unknown[] };
 
@@ -27,6 +29,7 @@ type CaseResult = { id: string; calls: ActionCall[]; failure: string | null };
 const DEFAULT_THRESHOLD = 0.9;
 const EVAL_TEMPERATURE = 0;
 const ACTION_TOOLS = new Set(Object.keys(chatTools));
+const EVAL_CALLER: AiCaller = { kind: 'demo', client: 'eval' };
 
 const apiKey = process.env.GROQ_API_KEY;
 const modelId = process.env.EVAL_MODEL || AI_MODEL;
@@ -84,8 +87,8 @@ const judge = (expectation: Expectation, calls: ActionCall[], text: string): str
 const runCase = async (testCase: EvalCase): Promise<CaseResult> => {
   const agent = createChatAgent({
     context: buildChatContext({ ...suite.context, ...testCase.context }),
-    reader: createDemoReader(),
-    maxSteps: CHAT_LIMITS.maxSteps,
+    reader: createReader(EVAL_CALLER),
+    maxSteps: CHAT_BUDGETS.user.steps,
   });
   try {
     const result = await generateText({ model, prompt: testCase.prompt, ...agent, temperature: EVAL_TEMPERATURE });

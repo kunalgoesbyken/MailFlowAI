@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { aiRoute } from '@/lib/ai-route';
 import { parseBody, runObject } from '@/lib/ai-model';
-import { HttpError } from '@/lib/chat-guard';
+import { HttpError } from '@/lib/http-error';
 import { UNTRUSTED_DATA_RULE, toPromptBlock } from '@/lib/prompt';
 import { TRIAGE_CATEGORIES, TRIAGE_META } from '@/features/triage/categories';
 import { RULE_LIMITS, SNOOZE_UNTIL, ruleFromOutput, ruleOutputSchema } from '@/features/rules/schema';

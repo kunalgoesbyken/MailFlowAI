@@ -1,8 +1,8 @@
 import { AISDKError, APICallError, Output, RetryError, generateText, type LanguageModel } from 'ai';
 import type { z } from 'zod';
-import { HttpError } from '@/lib/chat-guard';
+import { HttpError } from '@/lib/http-error';
 
-export const AI_CALL_LIMITS = {
+const AI_CALL_LIMITS = {
   timeoutMs: 30_000,
   retries: 1,
 } as const;

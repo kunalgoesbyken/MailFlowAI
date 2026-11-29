@@ -22,7 +22,7 @@ export const TRIAGE_META: Record<TriageCategory, CategoryMeta> = {
     labelName: 'Needs reply',
     tabName: 'Needs reply',
     badgeName: 'Reply',
-    description: 'A real person asks the recipient a question or expects an answer or action from them.',
+    description: 'A real person asks the recipient a question or expects an answer or action from them. Cold outreach is promo, even when it asks a question.',
   },
   fyi: {
     labelName: 'FYI',

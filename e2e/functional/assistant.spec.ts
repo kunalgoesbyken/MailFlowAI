@@ -140,7 +140,7 @@ test.describe('assistant panel', () => {
     await ask(page, 'private question');
     await expect(assistantPanel(page).getByText('Secret answer')).toBeVisible();
     await page.getByRole('button', { name: 'Exit demo' }).first().click();
-    await expect(page.getByRole('link', { name: 'Try the demo' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Try the demo' }).first()).toBeVisible();
     await openDemo(page);
     await openAssistant(page);
     await expect(assistantPanel(page).getByText('private question')).toHaveCount(0);
