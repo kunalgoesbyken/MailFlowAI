@@ -1,4 +1,4 @@
-import { memo, type MouseEvent } from 'react';
+import { memo, type MouseEvent, type Ref } from 'react';
 import { Paperclip, Star } from 'lucide-react';
 import { cn, formatDate, truncate } from '@/lib/utils';
 import type { Email } from '@/types/email';
@@ -17,6 +17,7 @@ import { useLongPress } from './useLongPress';
 type EmailRowProps = {
   email: Email;
   isSelected: boolean;
+  measureRef?: Ref<HTMLDivElement>;
 };
 
 const SNIPPET_CHARS = 200;
@@ -49,7 +50,7 @@ const tintOf = (email: Email, isChecked: boolean): string => {
   return email.isUnread ? ROW_TINT.unread : ROW_TINT.read;
 };
 
-export const EmailRow = memo(function EmailRow({ email, isSelected }: EmailRowProps) {
+export const EmailRow = memo(function EmailRow({ email, isSelected, measureRef }: EmailRowProps) {
   const starred = isStarred(email);
   const { starred: canStar } = useProviderCapabilities();
   const isChecked = useMultiSelect((state) => state.ids.has(email.id));
@@ -62,7 +63,7 @@ export const EmailRow = memo(function EmailRow({ email, isSelected }: EmailRowPr
   };
 
   return (
-    <div data-testid="email-row" {...handlers} className={cn(ROW_SHAPE, ROW_ELEVATION, tintOf(email, isChecked))}>
+    <div ref={measureRef} data-testid="email-row" {...handlers} className={cn(ROW_SHAPE, ROW_ELEVATION, tintOf(email, isChecked))}>
       <RowCheckbox emailId={email.id} subject={email.subject} sender={email.from} />
 
       {canStar && (
@@ -87,7 +88,7 @@ export const EmailRow = memo(function EmailRow({ email, isSelected }: EmailRowPr
         aria-current={isSelected ? 'true' : undefined}
         className="flex h-full min-w-0 flex-1 text-start after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-accent-500 max-md:flex-col max-md:justify-center max-md:ps-2 max-md:pe-16 md:items-center md:gap-3 md:ps-2"
       >
-        <span dir="auto" className="truncate md:w-52 md:shrink-0">
+        <span dir="auto" className="truncate md:w-[clamp(var(--spacing-sender-min),25%,var(--spacing-sender-max))] md:shrink-0">
           {senderLabel(email.from)}
         </span>
         <span dir="auto" className="min-w-0 max-md:flex max-md:flex-col md:flex-1 md:truncate">
@@ -117,7 +118,7 @@ export const EmailRow = memo(function EmailRow({ email, isSelected }: EmailRowPr
 
       <span
         className={cn(
-          'w-16 shrink-0 text-end text-xs tabular-nums max-md:absolute max-md:end-4 max-md:top-2 max-md:w-auto',
+          'min-w-16 shrink-0 whitespace-nowrap text-end text-xs tabular-nums max-md:absolute max-md:end-4 max-md:top-2 max-md:min-w-0',
           !email.isUnread && 'text-neutral-600 dark:text-neutral-400'
         )}
       >

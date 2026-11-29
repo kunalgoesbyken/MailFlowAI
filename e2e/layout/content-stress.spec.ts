@@ -109,7 +109,7 @@ for (const [name, size] of [['mobile', CORE_SIZES.mobile], ['laptop', CORE_SIZES
 
     test('a 200-character sender name and 50 label chips do not push the layout', async ({ page }) => {
       await openStress(page, 'noSpace');
-      const header = mainRegion(page).locator('header').filter({ has: threadHeading(page) });
+      const header = mainRegion(page).locator('header').filter({ has: page.getByRole('heading', { level: 1 }) });
       const box = await rectOf(header);
       expect(box.right, 'thread header right edge').toBeLessThanOrEqual((await rectOf(mainRegion(page))).right + 1);
       expect(box.height, 'thread header height leaves room for the message').toBeLessThanOrEqual(size.height * 0.5);
@@ -209,7 +209,7 @@ for (const [name, size] of [['mobile', CORE_SIZES.mobile], ['laptop', CORE_SIZES
 test('500 labels scroll inside the sidebar and keep the command and account controls on screen', async ({ page }) => {
   await openLiveMailbox(page, stressMailbox(), { size: CORE_SIZES.laptop });
   const labels = sidebar(page).getByRole('region', { name: 'Labels' });
-  await expect(labels.getByRole('button', { name: LABELS[0].name })).toBeVisible();
+  await expect(labels.getByRole('button', { name: LABELS[0].name, exact: true })).toBeVisible();
   const box = await rectOf(sidebar(page));
   expect(box.height, 'sidebar height').toBeLessThanOrEqual(CORE_SIZES.laptop.height);
   const commands = await rectOf(sidebar(page).getByRole('button', { name: /^Commands/ }));
@@ -233,10 +233,11 @@ test('a 10k-message mailbox keeps the rendered list bounded after 300 rows are l
   }));
   await openLiveMailbox(page, { account: ACCOUNT, messages }, { size: CORE_SIZES.laptop });
   const loadMore = mainRegion(page).getByRole('button', { name: /^Load more/ });
-  while ((await emailRows(page).count()) < 300) {
-    const before = await emailRows(page).count();
+  const loadedCount = async (): Promise<number> => Number(((await loadMore.textContent()) ?? '').replace(/\D/g, ''));
+  while ((await loadedCount()) < 300) {
+    const before = await loadedCount();
     await loadMore.click();
-    await expect.poll(() => emailRows(page).count()).toBeGreaterThan(before);
+    await expect.poll(loadedCount).toBeGreaterThan(before);
   }
   await expect(loadMore).toBeVisible();
   const rendered = await emailRows(page).count();

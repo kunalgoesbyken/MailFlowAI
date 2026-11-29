@@ -6,6 +6,12 @@
   --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
+  --breakpoint-narrow: 21rem;
+  --spacing-main-min: 20rem;
+  --spacing-list-min: 10rem;
+  --spacing-sender-min: 6rem;
+  --spacing-sender-max: 13rem;
+
   --color-neutral-50: #f8f9fa;
   --color-neutral-100: #f1f3f4;
   --color-neutral-200: #dadce0;
@@ -133,6 +139,14 @@ body {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-sonner-toaster],
+  [data-sonner-toaster] [data-sonner-toast],
+  [data-sonner-toaster] [data-sonner-toast] > * {
+    transition: opacity 150ms !important;
   }
 }
 

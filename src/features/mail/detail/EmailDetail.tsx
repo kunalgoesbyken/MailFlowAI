@@ -53,7 +53,7 @@ export const EmailDetail = memo(function EmailDetail({ email }: { email: Email }
         onMarkUnread={thenBack((id) => markAsRead(id, false))}
       />
 
-      <div ref={scrollRef} className="flex-1 overflow-y-auto">
+      <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto">
         <div className="mx-auto max-w-4xl">
           {displayEmails.map((msg) => (
             <EmailMessageCard

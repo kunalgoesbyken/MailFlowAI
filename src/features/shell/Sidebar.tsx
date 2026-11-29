@@ -19,7 +19,7 @@ import type { ShellNav } from './useShellNav';
 const PLACEMENT_CLASSES = {
   inline: 'h-full',
   overlay: 'fixed inset-y-0 left-0 z-40 w-72 bg-surface',
-  closed: 'invisible fixed inset-y-0 left-0 z-40 w-72 bg-surface',
+  closed: 'hidden',
 } as const;
 
 type SidebarProps = Pick<ShellNav, 'placement' | 'isRail' | 'navRef' | 'toggleMenu' | 'closeOverlay'> & {

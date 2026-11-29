@@ -66,7 +66,7 @@ export function EmailDetailHeader({ email, onBack, onStar, onArchive, onDelete, 
       </div>
 
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 pb-1 pt-4 md:px-6">
-        <h1 dir="auto" className="min-w-0 text-[22px] font-normal leading-7 [overflow-wrap:anywhere]">
+        <h1 dir="auto" className="line-clamp-4 min-w-0 text-[22px] font-normal leading-7 [overflow-wrap:anywhere]">
           {email.subject || '(no subject)'}
         </h1>
         <LabelChips email={email} />
