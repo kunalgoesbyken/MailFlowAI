@@ -4,7 +4,7 @@ import { isDemoMode } from '@/features/demo/is-demo';
 import { base64UrlToBytes } from '@/lib/utils';
 import { toBase64, toBase64Url } from './base64';
 import { gmailClient } from './client';
-import { GmailApiError, ensureOk } from './errors';
+import { GmailApiError, HTTP_STATUS, ensureOk } from './errors';
 import { parseMessage } from './parsers';
 import {
   MAX_SEND_ATTACHMENT_BYTES,
@@ -47,12 +47,13 @@ export type ApiMethods = {
   getUserProfile(): Promise<{ emailAddress: string; messagesTotal: number }>;
   listMessages(labelIds?: string[], maxResults?: number, pageToken?: string): Promise<MessagePage>;
   listEmails(labelIds: string[], maxResults: number, pageToken?: string): Promise<EmailPage>;
-  searchMessages(query: string, maxResults?: number): Promise<MessagePage>;
+  searchEmails(query: string, maxResults: number, pageToken?: string): Promise<EmailPage>;
   getMessage(id: string): Promise<GmailMessage>;
   getBatchMessages(ids: string[]): Promise<GmailMessage[]>;
   getThread(threadId: string): Promise<Email[]>;
   sendEmail(options: SendEmailOptions): Promise<MessageRef>;
   createDraft(options: SendEmailOptions): Promise<{ id: string }>;
+  deleteDraft(id: string): Promise<void>;
   getAttachment(messageId: string, attachmentId: string): Promise<Uint8Array<ArrayBuffer>>;
   modifyMessage(id: string, addLabels?: string[], removeLabels?: string[]): Promise<void>;
   markAsRead(id: string): Promise<void>;
@@ -148,6 +149,12 @@ export const createApiMethods = (token: string): ApiMethods => {
       .map((result) => result.value);
   };
 
+  const toEmailPage = async (page: MessagePage): Promise<EmailPage> => {
+    const ids = (page.messages ?? []).map((message) => message.id);
+    const messages = ids.length ? await getBatchMessages(ids) : [];
+    return { emails: messages.map(parseMessage), nextPageToken: page.nextPageToken ?? null };
+  };
+
   const modifyMessage = async (id: string, addLabels: string[] = [], removeLabels: string[] = []): Promise<void> => {
     const res = await client.post(`${messagePath(id)}/modify`, {
       json: { addLabelIds: addLabels, removeLabelIds: removeLabels },
@@ -175,18 +182,13 @@ export const createApiMethods = (token: string): ApiMethods => {
 
     listMessages,
 
-    async listEmails(labelIds, maxResults, pageToken) {
-      const page = await listMessages(labelIds, maxResults, pageToken);
-      const ids = (page.messages ?? []).map((message) => message.id);
-      const messages = ids.length ? await getBatchMessages(ids) : [];
-      return { emails: messages.map(parseMessage), nextPageToken: page.nextPageToken ?? null };
-    },
+    listEmails: async (labelIds, maxResults, pageToken) => toEmailPage(await listMessages(labelIds, maxResults, pageToken)),
 
-    searchMessages: (query, maxResults = DEFAULT_LIST_SIZE) =>
-      readJson(
-        'search messages',
-        client.get('users/me/messages', { searchParams: { q: query, maxResults: String(maxResults) } })
-      ),
+    searchEmails: async (query, maxResults, pageToken) => {
+      const searchParams = new URLSearchParams({ q: query, maxResults: String(maxResults) });
+      if (pageToken) searchParams.set('pageToken', pageToken);
+      return toEmailPage(await readJson('search messages', client.get('users/me/messages', { searchParams })));
+    },
 
     getMessage,
 
@@ -219,6 +221,11 @@ export const createApiMethods = (token: string): ApiMethods => {
         })
       );
       return { id: data.id };
+    },
+
+    async deleteDraft(id) {
+      const res = await client.delete(`users/me/drafts/${encodeURIComponent(id)}`);
+      if (res.status !== HTTP_STATUS.notFound) await ensureOk('delete draft', res);
     },
 
     async getAttachment(messageId, attachmentId) {

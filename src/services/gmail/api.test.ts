@@ -167,6 +167,41 @@ describe('listEmails', () => {
   });
 });
 
+describe('searchEmails', () => {
+  it('sends the query with the page token and returns the parsed page with its cursor', async () => {
+    const urls: string[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (request: Request) => {
+        urls.push(request.url);
+        if (request.url.includes('/messages?')) {
+          return Response.json({ messages: [{ id: 'm2', threadId: 't2' }], nextPageToken: 'next-3', resultSizeEstimate: 1 });
+        }
+        return Response.json({ id: 'm2', threadId: 't2', labelIds: ['INBOX'] });
+      })
+    );
+    const page = await createApiMethods('token').searchEmails('from:acme.com', 50, 'page-2');
+    const search = new URL(urls[0]);
+    expect(search.searchParams.get('q')).toBe('from:acme.com');
+    expect(search.searchParams.get('pageToken')).toBe('page-2');
+    expect(page).toMatchObject({ nextPageToken: 'next-3', emails: [{ id: 'm2' }] });
+  });
+});
+
+describe('deleteDraft', () => {
+  const stubStatus = (status: number) => vi.stubGlobal('fetch', vi.fn(async () => new Response(null, { status })));
+
+  it.each([204, 404])('treats status %i as deleted', async (status) => {
+    stubStatus(status);
+    await expect(createApiMethods('token').deleteDraft('d1')).resolves.toBeUndefined();
+  });
+
+  it('throws a typed error when Gmail fails', async () => {
+    stubStatus(500);
+    await expect(createApiMethods('token').deleteDraft('d1')).rejects.toBeInstanceOf(GmailApiError);
+  });
+});
+
 describe('getBatchMessages', () => {
   it('never runs more than the concurrency limit at once and keeps successes when some fail', async () => {
     let active = 0;

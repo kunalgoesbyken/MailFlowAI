@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import type { Email } from '@/types/email';
 import { useFlowStore } from '@/features/flow/flow-store';
+import { SHORTCUT_KEYS, shortcutKey } from '@/features/flow/shortcuts';
 
 interface KeyboardShortcutHandlers {
   emails: Email[];
@@ -30,7 +31,10 @@ export function useKeyboardShortcuts(handlers: KeyboardShortcutHandlers) {
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && !e.altKey && e.key.toLowerCase() === 'k') {
+      const key = shortcutKey(e);
+      if (!key) return;
+
+      if ((e.metaKey || e.ctrlKey) && !e.altKey && key.toLowerCase() === SHORTCUT_KEYS.palette) {
         e.preventDefault();
         handlersRef.current.onTogglePalette();
         return;
@@ -67,23 +71,23 @@ export function useKeyboardShortcuts(handlers: KeyboardShortcutHandlers) {
         if (closeAfter) onBack();
       };
 
-      const actions: Record<string, () => void> = {
-        j: () => moveSelection(1),
-        k: () => moveSelection(-1),
-        c: onCompose,
-        '/': () => document.getElementById('search-input')?.focus(),
-        Escape: onBack,
-        r: () => withSelected(onReply),
-        f: () => withSelected(onForward),
-        s: () => withSelected(onStar),
-        e: () => withSelected(onArchive, true),
-        '#': () => withSelected(onDelete, true),
-        u: () => withSelected(onMarkUnread, true),
-        h: () => withSelected(onSnooze),
-        '?': onShowHelp,
-      };
+      const actions = new Map<string, () => void>([
+        [SHORTCUT_KEYS.next, () => moveSelection(1)],
+        [SHORTCUT_KEYS.previous, () => moveSelection(-1)],
+        [SHORTCUT_KEYS.compose, onCompose],
+        [SHORTCUT_KEYS.search, () => document.getElementById('search-input')?.focus()],
+        [SHORTCUT_KEYS.back, onBack],
+        [SHORTCUT_KEYS.reply, () => withSelected(onReply)],
+        [SHORTCUT_KEYS.forward, () => withSelected(onForward)],
+        [SHORTCUT_KEYS.star, () => withSelected(onStar)],
+        [SHORTCUT_KEYS.archive, () => withSelected(onArchive, true)],
+        [SHORTCUT_KEYS.trash, () => withSelected(onDelete, true)],
+        [SHORTCUT_KEYS.markUnread, () => withSelected(onMarkUnread, true)],
+        [SHORTCUT_KEYS.snooze, () => withSelected(onSnooze)],
+        [SHORTCUT_KEYS.help, onShowHelp],
+      ]);
 
-      const action = actions[e.key];
+      const action = actions.get(key);
       if (!action) return;
       e.preventDefault();
       action();

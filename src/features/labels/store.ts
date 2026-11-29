@@ -18,7 +18,7 @@ type LabelsState = {
 
 const NESTING_SEPARATOR = '/';
 
-export const isInternalLabel = (label: MailLabel): boolean =>
+const isInternalLabel = (label: MailLabel): boolean =>
   label.type === 'system' || label.name.startsWith(LABEL_PREFIX);
 
 export const isEditableLabel = (label: MailLabel): boolean => !isInternalLabel(label);

@@ -1,4 +1,4 @@
-import { foldText } from '@/lib/fold';
+import { foldIgnoringAccents } from '@/lib/text-fold';
 import { subjectPrefixKind } from '@/lib/subject';
 import {
   AUTOMATED_CATEGORY_LABELS,
@@ -41,7 +41,7 @@ export type ColdContext = {
   knownCorrespondents: ReadonlySet<string>;
 };
 
-const SALES_PHRASES = [...new Set(Object.values(SALES_PHRASES_BY_LANGUAGE).flat().map(foldText))];
+const SALES_PHRASES = [...new Set(Object.values(SALES_PHRASES_BY_LANGUAGE).flat().map(foldIgnoringAccents))];
 const AUTOMATED_MAILBOXES = new Set(AUTOMATED_LOCAL_PARTS);
 const LOCAL_PART_PUNCTUATION = ['.', '-', '_'];
 
@@ -53,7 +53,7 @@ const mailboxName = (key: string): string => {
 };
 
 const salesPhraseHits = (message: ScannedMessage): number => {
-  const text = foldText(`${message.subject} ${message.snippet}`);
+  const text = foldIgnoringAccents(`${message.subject} ${message.snippet}`);
   return Math.min(SALES_PHRASES.filter((phrase) => text.includes(phrase)).length, MAX_SALES_PHRASE_HITS);
 };
 

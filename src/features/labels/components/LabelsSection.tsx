@@ -9,31 +9,17 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { registerCommands, type Command } from '@/features/flow/commands';
+import { registerCommands } from '@/features/flow/commands';
+import { getSelectedEmail } from '@/features/flow/selection';
 import { filterByLabel } from '@/features/search/run';
-import { useSearchStore } from '@/features/search/store';
+import { activeLabelId, useSearchStore } from '@/features/search/store';
 import { createLabel, renameLabel } from '../actions';
+import { applyLabelCommands, goToLabelCommands } from '../commands';
 import { isEditableLabel, useLabelsStore, type MailLabel } from '../store';
 import { DeleteLabelDialog } from './DeleteLabelDialog';
 import { LabelNameDialog } from './LabelNameDialog';
 
 type NameDialog = { mode: 'create' } | { mode: 'rename'; label: MailLabel };
-
-const goToLabelCommands = async (): Promise<Command[] | void> => {
-  await useLabelsStore.getState().load();
-  const { labels, status } = useLabelsStore.getState();
-  if (status === 'error') throw new Error('Could not load your labels');
-  if (labels.length === 0) {
-    toast.info('You have no labels yet');
-    return;
-  }
-  return labels.map((label) => ({
-    id: `go-label:${label.id}`,
-    title: label.name,
-    group: 'Labels',
-    run: () => filterByLabel(label.id, label.name),
-  }));
-};
 
 export function LabelsSection() {
   const isAuthenticated = useAppStore((state) => state.isAuthenticated);
@@ -42,7 +28,7 @@ export function LabelsSection() {
   const showInternal = useLabelsStore((state) => state.showInternal);
   const setShowInternal = useLabelsStore((state) => state.setShowInternal);
   const load = useLabelsStore((state) => state.load);
-  const scope = useSearchStore((state) => state.scope);
+  const searchedLabelId = useSearchStore((state) => activeLabelId(state.active));
   const isSearchMode = useAppStore((state) => state.search.isSearchMode);
   const [nameDialog, setNameDialog] = useState<NameDialog | null>(null);
   const [deleting, setDeleting] = useState<MailLabel | null>(null);
@@ -63,6 +49,14 @@ export function LabelsSection() {
           run: goToLabelCommands,
         },
         {
+          id: 'apply-label',
+          title: 'Apply label...',
+          group: 'Email',
+          keywords: ['tag', 'folder'],
+          isAvailable: () => getSelectedEmail() !== null,
+          run: applyLabelCommands,
+        },
+        {
           id: 'create-label',
           title: 'Create label',
           group: 'Labels',
@@ -77,7 +71,7 @@ export function LabelsSection() {
   if (!isAuthenticated) return null;
 
   const visible = showInternal ? labels : labels.filter(isEditableLabel);
-  const activeLabelId = isSearchMode && scope?.kind === 'label' ? scope.labelId : null;
+  const currentLabelId = isSearchMode ? searchedLabelId : null;
 
   const submitName = async (name: string): Promise<void> => {
     if (nameDialog?.mode === 'rename') {
@@ -134,11 +128,11 @@ export function LabelsSection() {
             <button
               type="button"
               onClick={() => void filterByLabel(label.id, label.name)}
-              aria-current={activeLabelId === label.id ? 'page' : undefined}
+              aria-current={currentLabelId === label.id ? 'page' : undefined}
               title={label.name}
               className={cn(
                 'flex min-w-0 flex-1 items-center gap-2.5 rounded-md px-2.5 py-1 text-sm',
-                activeLabelId === label.id
+                currentLabelId === label.id
                   ? 'bg-neutral-100 font-medium dark:bg-neutral-800'
                   : 'text-neutral-600 hover:bg-neutral-100 dark:text-neutral-400 dark:hover:bg-neutral-900'
               )}

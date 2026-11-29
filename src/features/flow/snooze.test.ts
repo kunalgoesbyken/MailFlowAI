@@ -6,6 +6,7 @@ const mocks = vi.hoisted(() => ({
   stored: [] as SnoozedRecord[],
   modifyFailures: new Map<string, Error>(),
   modified: [] as string[],
+  readFails: false,
 }));
 
 vi.mock('./account', () => ({
@@ -31,7 +32,10 @@ vi.mock('./mail-service', () => ({
       if (failure) throw failure;
       mocks.modified.push(id);
     },
-    getMessage: async (id: string) => ({ id, threadId: `t-${id}` }),
+    getMessage: async (id: string) => {
+      if (mocks.readFails) throw new TypeError('Failed to fetch');
+      return { id, threadId: `t-${id}` };
+    },
     parseMessage: (message: { id: string; threadId: string }) => ({ ...message, labels: ['INBOX'] }),
   }),
 }));
@@ -56,6 +60,7 @@ describe('wakeDueSnoozed', () => {
     mocks.stored = [];
     mocks.modifyFailures = new Map();
     mocks.modified = [];
+    mocks.readFails = false;
   });
 
   it('drops the record of a message Gmail no longer has, without counting it as woken', async () => {
@@ -77,6 +82,15 @@ describe('wakeDueSnoozed', () => {
 
     expect(await wakeDueSnoozed()).toBe(0);
     expect(mocks.stored.map((stored) => stored.id)).toEqual(['later']);
+  });
+
+  it('counts a woken message even when it cannot be read back', async () => {
+    mocks.stored = [record('offline')];
+    mocks.readFails = true;
+
+    expect(await wakeDueSnoozed()).toBe(1);
+    expect(mocks.stored).toEqual([]);
+    expect(mocks.modified).toEqual(['offline']);
   });
 
   it('leaves records that are not due yet alone', async () => {

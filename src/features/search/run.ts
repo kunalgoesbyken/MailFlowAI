@@ -2,26 +2,23 @@ import { toast } from 'sonner';
 import { useAppStore } from '@/store';
 import { aiPost } from '@/lib/ai-client';
 import { getMailService } from '@/features/flow/mail-service';
-import type { ViewType } from '@/types/email';
+import { appendPage } from '@/store/folder-pages';
+import type { FolderPage, ViewType } from '@/types/email';
 import { SEARCH_LIMITS, type SearchTranslation } from './filters';
-import { isSameScope, useSearchStore, type SearchScope } from './store';
+import { activeLabelId, isSameScope, useSearchStore, type ActiveSearch, type SearchScope } from './store';
 
-export const RESULT_LIMIT = 50;
+const RESULT_PAGE_SIZE = 50;
 const LIST_VIEWS: ViewType[] = ['inbox', 'sent'];
 const AI_UNAVAILABLE = 'AI search is unavailable right now, so this ran as a plain Gmail search.';
 
 let latestRun = 0;
 let latestTranslation = 0;
 
-const loadMessages = async (scope: SearchScope) => {
+const loadPage = async (scope: SearchScope, pageToken?: string): Promise<FolderPage> => {
   const gmail = await getMailService();
-  const page =
-    scope.kind === 'label'
-      ? await gmail.listMessages([scope.labelId], RESULT_LIMIT)
-      : await gmail.searchMessages(scope.query, RESULT_LIMIT);
-  const ids = (page.messages ?? []).map((message) => message.id);
-  const messages = ids.length ? await gmail.getBatchMessages(ids) : [];
-  return messages.map((message) => gmail.parseMessage(message));
+  return scope.kind === 'label'
+    ? gmail.listEmails([scope.labelId], RESULT_PAGE_SIZE, pageToken)
+    : gmail.searchEmails(scope.query, RESULT_PAGE_SIZE, pageToken);
 };
 
 const showList = (): void => {
@@ -32,25 +29,66 @@ const showList = (): void => {
 
 export const scopeTitle = (scope: SearchScope): string => (scope.kind === 'label' ? `Label: ${scope.name}` : scope.query);
 
-export const runScope = async (scope: SearchScope): Promise<void> => {
+const runScope = async (scope: SearchScope): Promise<void> => {
   const run = ++latestRun;
   const search = useSearchStore.getState();
   search.setRunning(scope);
   search.setDraft(null);
 
   try {
-    const results = await loadMessages(scope);
+    const page = await loadPage(scope);
     if (run !== latestRun) return;
 
     showList();
-    useAppStore.getState().setSearchResults(results, scopeTitle(scope));
-    useSearchStore.getState().setScope(scope);
+    useAppStore.getState().setSearchResults(page.emails, scopeTitle(scope));
+    useSearchStore.getState().setActive({ scope, nextPageToken: page.nextPageToken, loadingMore: false });
   } catch (error) {
     if (run !== latestRun) return;
     toast.error(error instanceof Error ? error.message : 'Search failed');
   } finally {
     if (run === latestRun) useSearchStore.getState().setRunning(null);
   }
+};
+
+export const loadMoreResults = async (): Promise<void> => {
+  const search = useSearchStore.getState();
+  const { active } = search;
+  if (!active?.nextPageToken || active.loadingMore) return;
+  const run = latestRun;
+  search.setActive({ ...active, loadingMore: true });
+
+  const current = (): ActiveSearch | null => {
+    const latest = useSearchStore.getState().active;
+    return run === latestRun && latest && isSameScope(latest.scope, active.scope) ? latest : null;
+  };
+
+  const settle = (nextPageToken: string | null): void => {
+    const latest = current();
+    if (latest) useSearchStore.getState().setActive({ ...latest, nextPageToken, loadingMore: false });
+  };
+
+  try {
+    const page = await loadPage(active.scope, active.nextPageToken);
+    if (!current()) return;
+    const app = useAppStore.getState();
+    const merged = appendPage({ emails: app.search.results, nextPageToken: active.nextPageToken }, page);
+    app.setSearchResults(merged.emails, app.search.query);
+    settle(merged.nextPageToken);
+  } catch (error) {
+    if (!current()) return;
+    toast.error(error instanceof Error ? error.message : 'Could not load more results');
+    settle(active.nextPageToken);
+  }
+};
+
+export const renameLabelSearch = (labelId: string, name: string): void => {
+  const { active, setActive } = useSearchStore.getState();
+  if (!active || activeLabelId(active) !== labelId) return;
+  setActive({ ...active, scope: { kind: 'label', labelId, name } });
+};
+
+export const endLabelSearch = (labelId: string): void => {
+  if (activeLabelId(useSearchStore.getState().active) === labelId) useAppStore.getState().clearSearch();
 };
 
 export const openAiSearch = (): void => {
@@ -62,7 +100,7 @@ export const runQuery = (query: string): Promise<void> => runScope({ kind: 'quer
 
 export const filterByLabel = (labelId: string, name: string): Promise<void> => {
   const scope: SearchScope = { kind: 'label', labelId, name };
-  if (isSameScope(useSearchStore.getState().scope, scope) && useAppStore.getState().search.isSearchMode) {
+  if (isSameScope(useSearchStore.getState().active?.scope ?? null, scope) && useAppStore.getState().search.isSearchMode) {
     useAppStore.getState().clearSearch();
     return Promise.resolve();
   }

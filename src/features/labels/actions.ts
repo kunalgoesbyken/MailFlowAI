@@ -1,10 +1,10 @@
 import { useAppStore } from '@/store';
 import { getMailService } from '@/features/flow/mail-service';
 import { LABEL_PREFIX } from '@/features/triage/categories';
-import { useSearchStore } from '@/features/search/store';
+import { endLabelSearch, renameLabelSearch } from '@/features/search/run';
 import { childLabelsOf, sameName, useLabelsStore, type MailLabel } from './store';
 
-export type RenameResult = { name: string; failedChildren: number };
+type RenameResult = { name: string; failedChildren: number };
 
 const cleanName = (raw: string, labels: MailLabel[], ownId?: string): string => {
   const name = raw.trim();
@@ -42,8 +42,7 @@ export const renameLabel = async (label: MailLabel, raw: string): Promise<Rename
     }
   }
 
-  const { scope, setScope } = useSearchStore.getState();
-  if (scope?.kind === 'label' && scope.labelId === label.id) setScope({ ...scope, name });
+  renameLabelSearch(label.id, name);
 
   await useLabelsStore.getState().load();
   return { name, failedChildren };
@@ -62,8 +61,7 @@ export const deleteLabel = async (label: MailLabel): Promise<void> => {
     app.updateEmail(email.id, { labels: email.labels.filter((id) => id !== label.id) });
   }
 
-  const { scope } = useSearchStore.getState();
-  if (scope?.kind === 'label' && scope.labelId === label.id) useAppStore.getState().clearSearch();
+  endLabelSearch(label.id);
 
   await useLabelsStore.getState().load();
 };

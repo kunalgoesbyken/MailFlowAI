@@ -1,4 +1,4 @@
-import { foldText } from '@/lib/fold';
+import { foldIgnoringAccents } from '@/lib/text-fold';
 import type { ScannedMessage, SenderStats } from './types';
 
 export type SenderSort = 'count' | 'unread' | 'readRate' | 'recent' | 'name';
@@ -78,10 +78,10 @@ export const groupBySender = (messages: ScannedMessage[]): SenderStats[] => {
 };
 
 export const filterSenders = (senders: SenderStats[], filters: SenderFilters): SenderStats[] => {
-  const query = foldText(filters.query.trim());
+  const query = foldIgnoringAccents(filters.query.trim());
   return senders.filter(
     (sender) =>
-      (!query || foldText(sender.email).includes(query) || foldText(sender.name).includes(query)) &&
+      (!query || foldIgnoringAccents(sender.email).includes(query) || foldIgnoringAccents(sender.name).includes(query)) &&
       (!filters.unsubscribableOnly || sender.unsubscribe !== null) &&
       (!filters.unreadOnly || sender.unreadCount > 0)
   );
