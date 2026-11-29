@@ -1,10 +1,25 @@
+import { z } from 'zod';
+import { UserFacingError } from '@/lib/errors';
 import { sameLabelName } from '@/services/mail/label-name';
 import { gmailClient } from './client';
-import { GmailApiError, HTTP_STATUS, ensureOk } from './errors';
+import { HTTP_STATUS, ensureOk, readJson } from './response';
 
-export type GmailLabel = { id: string; name: string; type: 'system' | 'user' };
+const labelSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  type: z.enum(['system', 'user']).catch('user'),
+});
 
-type GmailLabelCounts = { messagesTotal: number; messagesUnread: number };
+const labelListSchema = z.object({ labels: z.array(labelSchema).default([]) });
+
+const labelCountsSchema = z.object({
+  messagesTotal: z.number().default(0),
+  messagesUnread: z.number().default(0),
+});
+
+export type GmailLabel = z.infer<typeof labelSchema>;
+
+type GmailLabelCounts = z.infer<typeof labelCountsSchema>;
 
 export type LabelMethods = {
   listLabels(): Promise<GmailLabel[]>;
@@ -18,18 +33,13 @@ export type LabelMethods = {
 
 const NEW_LABEL_VISIBILITY = { labelListVisibility: 'labelShow', messageListVisibility: 'show' } as const;
 
-const toLabel = ({ id, name, type }: GmailLabel): GmailLabel => ({ id, name, type });
-
 const labelPath = (id: string): string => `users/me/labels/${encodeURIComponent(id)}`;
 
 export const createLabelMethods = (token: string): LabelMethods => {
   const client = gmailClient(token, { throwHttpErrors: false });
 
-  const listLabels = async (): Promise<GmailLabel[]> => {
-    const res = await ensureOk('list labels', await client.get('users/me/labels'));
-    const data = (await res.json()) as { labels?: GmailLabel[] };
-    return (data.labels ?? []).map(toLabel);
-  };
+  const listLabels = async (): Promise<GmailLabel[]> =>
+    (await readJson('list labels', client.get('users/me/labels'), labelListSchema)).labels;
 
   const findLabel = async (name: string): Promise<GmailLabel | undefined> =>
     (await listLabels()).find((label) => sameLabelName(label.name, name));
@@ -40,16 +50,10 @@ export const createLabelMethods = (token: string): LabelMethods => {
   return {
     listLabels,
 
-    async getLabelCounts(labelId, signal) {
-      const res = await ensureOk('read label counts', await client.get(labelPath(labelId), { signal }));
-      const data = (await res.json()) as Partial<GmailLabelCounts>;
-      return { messagesTotal: data.messagesTotal ?? 0, messagesUnread: data.messagesUnread ?? 0 };
-    },
+    getLabelCounts: (labelId, signal) =>
+      readJson('read label counts', client.get(labelPath(labelId), { signal }), labelCountsSchema),
 
-    async createLabel(name) {
-      const res = await ensureOk('create label', await postLabel(name));
-      return toLabel((await res.json()) as GmailLabel);
-    },
+    createLabel: (name) => readJson('create label', postLabel(name), labelSchema),
 
     async ensureLabel(name) {
       const existing = await findLabel(name);
@@ -60,17 +64,13 @@ export const createLabelMethods = (token: string): LabelMethods => {
         const raced = await findLabel(name);
         if (raced) return raced.id;
       }
-      await ensureOk('create label', res);
-      return ((await res.json()) as GmailLabel).id;
+      return (await readJson('create label', res, labelSchema)).id;
     },
 
     async updateLabel(id, name) {
       const res = await client.patch(labelPath(id), { json: { name } });
-      if (res.status === HTTP_STATUS.conflict) {
-        throw new GmailApiError(`A label named "${name}" already exists`, res.status);
-      }
-      await ensureOk('rename label', res);
-      return toLabel((await res.json()) as GmailLabel);
+      if (res.status === HTTP_STATUS.conflict) throw new UserFacingError(`A label named "${name}" already exists`);
+      return readJson('rename label', res, labelSchema);
     },
 
     async deleteLabel(id) {

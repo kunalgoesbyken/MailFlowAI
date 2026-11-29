@@ -1,4 +1,5 @@
 import { createTokenError, logError } from './errors';
+import { local, session } from './safe-storage';
 
 export type TokenType = 'access' | 'refresh';
 
@@ -18,20 +19,13 @@ const LEGACY_STORAGE_KEYS: Record<StoredField, string> = {
 
 const FIELDS = Object.keys(STORAGE_KEYS) as StoredField[];
 
-const guarded = <T>(action: string, run: () => T, fallback: T): T => {
-  try {
-    return run();
-  } catch (error) {
-    logError(createTokenError({ userMessage: `Failed to ${action}.`, originalError: error }));
-    return fallback;
+const write = (field: StoredField, value: string): void => {
+  if (!session.set(STORAGE_KEYS[field], value)) {
+    logError(createTokenError({ userMessage: `Failed to store the ${field} token.` }));
   }
 };
 
-const write = (field: StoredField, value: string): void =>
-  guarded(`store the ${field} token`, () => sessionStorage.setItem(STORAGE_KEYS[field], value), undefined);
-
-const read = (field: StoredField): string | null =>
-  guarded(`read the ${field} token`, () => sessionStorage.getItem(STORAGE_KEYS[field]), null);
+const read = (field: StoredField): string | null => session.get(STORAGE_KEYS[field]);
 
 export const storeToken = (type: TokenType, value: string): void => write(type, value);
 
@@ -44,21 +38,15 @@ export const getTimestamp = (): number | null => {
   return value ? Number.parseInt(value, 10) : null;
 };
 
-export const clearAllTokens = (): void =>
-  guarded('clear tokens', () => FIELDS.forEach((field) => sessionStorage.removeItem(STORAGE_KEYS[field])), undefined);
+export const clearAllTokens = (): void => FIELDS.forEach((field) => session.remove(STORAGE_KEYS[field]));
 
-const migrateLegacyTokens = (): void =>
-  guarded(
-    'migrate tokens',
-    () => {
-      for (const field of FIELDS) {
-        const value = localStorage.getItem(LEGACY_STORAGE_KEYS[field]);
-        if (value === null) continue;
-        if (value) sessionStorage.setItem(STORAGE_KEYS[field], value);
-        localStorage.removeItem(LEGACY_STORAGE_KEYS[field]);
-      }
-    },
-    undefined
-  );
+const migrateLegacyTokens = (): void => {
+  for (const field of FIELDS) {
+    const value = local.get(LEGACY_STORAGE_KEYS[field]);
+    if (value === null) continue;
+    if (value) session.set(STORAGE_KEYS[field], value);
+    local.remove(LEGACY_STORAGE_KEYS[field]);
+  }
+};
 
-if (typeof window !== 'undefined') migrateLegacyTokens();
+migrateLegacyTokens();

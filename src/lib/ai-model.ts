@@ -1,6 +1,6 @@
 import { AISDKError, APICallError, Output, RetryError, generateText, type LanguageModel } from 'ai';
 import type { z } from 'zod';
-import { HttpError } from '@/lib/http-error';
+import { HttpError } from '@/lib/errors';
 
 const AI_CALL_LIMITS = {
   timeoutMs: 30_000,

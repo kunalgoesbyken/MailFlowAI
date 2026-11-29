@@ -1,12 +1,12 @@
 import { z } from 'zod';
 import { AI_CREDIT_HEADERS } from '@/lib/ai-credit-headers';
 import { AI_ERROR } from '@/lib/ai-errors';
-import { HttpError } from '@/lib/http-error';
+import { HttpError } from '@/lib/errors';
+import { DAY_MS } from '@/lib/time';
 
 const DEFAULT_DAILY_CREDITS = 5;
 const MAX_DAILY_CREDITS = 10_000;
 const MAX_CREDIT_KEYS = 10_000;
-const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
 const dailyCreditsSchema = z.preprocess(
   (value) => (value === '' ? undefined : value),
@@ -33,9 +33,9 @@ export const creditHeaders = ({ limit, remaining, resetAt }: CreditStatus): Reco
   [AI_CREDIT_HEADERS.reset]: resetAt.toISOString(),
 });
 
-const dayOf = (now: number): number => Math.floor(now / MS_PER_DAY);
+const dayOf = (now: number): number => Math.floor(now / DAY_MS);
 
-const resetOf = (day: number): Date => new Date((day + 1) * MS_PER_DAY);
+const resetOf = (day: number): Date => new Date((day + 1) * DAY_MS);
 
 const statusOf = (entry: CreditEntry, limit: number): CreditStatus => ({
   limit,

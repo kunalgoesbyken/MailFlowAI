@@ -20,6 +20,55 @@ class AppError extends Error {
   }
 }
 
+export class UserFacingError extends Error {
+  name = 'UserFacingError';
+}
+
+export class HttpError extends Error {
+  name = 'HttpError';
+
+  constructor(
+    readonly status: number,
+    message: string,
+    readonly headers?: Record<string, string>,
+    readonly details?: Record<string, unknown>
+  ) {
+    super(message);
+  }
+}
+
+export class AiError extends Error {
+  name = 'AiError';
+
+  constructor(
+    message: string,
+    readonly status: number
+  ) {
+    super(message);
+  }
+}
+
+export class GmailApiError extends Error {
+  name = 'GmailApiError';
+
+  constructor(
+    message: string,
+    readonly status?: number
+  ) {
+    super(message);
+  }
+}
+
+export class MessageGoneError extends UserFacingError {
+  name = 'MessageGoneError';
+
+  constructor(message = 'That message no longer exists in your mailbox.') {
+    super(message);
+  }
+}
+
+export const isMessageGone = (error: unknown): boolean => error instanceof MessageGoneError;
+
 const errorIn =
   (domain: ErrorDomain) =>
   (options: AppErrorOptions): AppError =>

@@ -1,6 +1,6 @@
 import type { Email, EmailAddress, GmailMessage, GmailMessagePayload } from '@/types/email';
-import { base64UrlDecode } from '@/lib/utils';
-import { parseAddressList } from './address';
+import { parseAddressList } from '@/lib/address';
+import { base64UrlDecode } from '@/lib/base64';
 import { headerValue } from './headers';
 import { collectAttachments } from './attachments';
 

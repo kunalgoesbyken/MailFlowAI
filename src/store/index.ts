@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { AppStore, ComposeDraft, ComposeExit, SearchState } from './types';
+import type { AppState, AppStore, ComposeDraft, ComposeExit, SearchState } from './types';
 import { isFolder, type Email, type FolderPaginationState } from '@/types/email';
 
 const initialPagination = (): FolderPaginationState => ({ status: 'idle', nextPageToken: null, lastLoadedAt: null });
@@ -17,7 +17,7 @@ const unsentAfter = (state: AppStore, exit: ComposeExit): ComposeDraft | null =>
 const patchList = (list: Email[], id: string, updates: Partial<Email>): Email[] =>
   list.some((email) => email.id === id) ? list.map((email) => (email.id === id ? { ...email, ...updates } : email)) : list;
 
-export const useAppStore = create<AppStore>()((set, get) => ({
+const initialState = (): AppState => ({
   user: null,
   isAuthenticated: false,
 
@@ -33,18 +33,14 @@ export const useAppStore = create<AppStore>()((set, get) => ({
   compose: null,
   unsentDraft: null,
   sortOrder: 'newest',
+});
+
+export const useAppStore = create<AppStore>()((set, get) => ({
+  ...initialState(),
 
   setUser: (user) => set({ user, isAuthenticated: user !== null }),
 
-  logout: () =>
-    set({
-      user: null,
-      isAuthenticated: false,
-      emails: { inbox: [], sent: [] },
-      pagination: { inbox: initialPagination(), sent: initialPagination() },
-      compose: null,
-      unsentDraft: null,
-    }),
+  logout: () => set(initialState()),
 
   setCurrentView: (view) => set({ currentView: view, selectedEmailId: null }),
   setSelectedEmailId: (id) => set({ selectedEmailId: id }),

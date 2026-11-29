@@ -2,7 +2,7 @@ import { createJSONStorage, type StateStorage } from 'zustand/middleware';
 import { useAppStore } from '@/store';
 import { accountOfUser, getAccount } from '@/features/flow/account';
 import { registerAccountCleanup } from '@/lib/account-data';
-import { removeLocalStorageKeys } from '@/lib/local-storage';
+import { local } from '@/lib/safe-storage';
 
 type OwnerOf = (legacyValue: string) => string | null;
 
@@ -16,15 +16,15 @@ const belongsToAccount = (key: string, account: string): boolean => {
 };
 
 const claimLegacy = (name: string, account: string, ownerOf?: OwnerOf): string | null => {
-  const legacy = localStorage.getItem(name);
+  const legacy = local.get(name);
   if (legacy === null) return null;
 
   const owner = ownerOf ? ownerOf(legacy) : account;
-  localStorage.removeItem(name);
+  local.remove(name);
   if (!owner) return null;
 
   const ownerKey = scopedKey(name, owner);
-  if (localStorage.getItem(ownerKey) === null) localStorage.setItem(ownerKey, legacy);
+  if (local.get(ownerKey) === null) local.set(ownerKey, legacy);
   return owner === account ? legacy : null;
 };
 
@@ -32,22 +32,22 @@ const accountStorage = (ownerOf?: OwnerOf): StateStorage => ({
   getItem: (name) => {
     const account = getAccount();
     if (!account) return null;
-    return localStorage.getItem(scopedKey(name, account)) ?? claimLegacy(name, account, ownerOf);
+    return local.get(scopedKey(name, account)) ?? claimLegacy(name, account, ownerOf);
   },
   setItem: (name, value) => {
     const account = getAccount();
-    if (account) localStorage.setItem(scopedKey(name, account), value);
+    if (account) local.set(scopedKey(name, account), value);
   },
   removeItem: (name) => {
     const account = getAccount();
-    if (account) localStorage.removeItem(scopedKey(name, account));
+    if (account) local.remove(scopedKey(name, account));
   },
 });
 
 export const accountScopedStorage = <S>(ownerOf?: OwnerOf) => createJSONStorage<S>(() => accountStorage(ownerOf));
 
 registerAccountCleanup((account) => {
-  removeLocalStorageKeys((key) => belongsToAccount(key, account));
+  local.removeWhere((key) => belongsToAccount(key, account));
 });
 
 export const rehydrateOnAccountChange = (rehydrate: () => unknown): void => {

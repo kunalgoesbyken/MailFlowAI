@@ -1,3 +1,5 @@
+import { deleteDB, openDB, unwrap, wrap, type IDBPDatabase } from 'idb';
+
 export type IdbStoreSchema = {
   name: string;
   keyPath: string;
@@ -10,13 +12,7 @@ export type IdbDatabase = {
   deleteWhere: (store: string, matches: (record: unknown) => boolean) => Promise<void>;
 };
 
-const settle = <T>(request: IDBRequest<T>): Promise<T> =>
-  new Promise<T>((resolve, reject) => {
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
-  });
-
-const createStores = (db: IDBDatabase, stores: readonly IdbStoreSchema[]): void => {
+const createStores = (db: IDBPDatabase, stores: readonly IdbStoreSchema[]): void => {
   for (const { name, keyPath, indexes = [] } of stores) {
     if (db.objectStoreNames.contains(name)) continue;
     const store = db.createObjectStore(name, { keyPath });
@@ -25,58 +21,48 @@ const createStores = (db: IDBDatabase, stores: readonly IdbStoreSchema[]): void 
 };
 
 export const openIdb = (name: string, version: number, stores: readonly IdbStoreSchema[]): IdbDatabase => {
-  let dbPromise: Promise<IDBDatabase> | null = null;
+  let dbPromise: Promise<IDBPDatabase> | null = null;
 
-  const open = (): Promise<IDBDatabase> => {
-    dbPromise ??= new Promise<IDBDatabase>((resolve, reject) => {
-      if (typeof indexedDB === 'undefined') {
-        reject(new Error('IndexedDB is not available in this browser'));
-        return;
-      }
-      const request = indexedDB.open(name, version);
-      request.onupgradeneeded = () => createStores(request.result, stores);
-      request.onsuccess = () => {
-        const db = request.result;
-        db.onversionchange = () => {
-          db.close();
-          dbPromise = null;
-        };
-        resolve(db);
-      };
-      request.onerror = () => reject(request.error);
-    }).catch((error) => {
+  const connect = async (): Promise<IDBPDatabase> => {
+    if (typeof indexedDB === 'undefined') throw new Error('IndexedDB is not available in this browser');
+    const db = await openDB(name, version, { upgrade: (upgrading) => createStores(upgrading, stores) });
+    db.addEventListener('versionchange', () => {
+      db.close();
+      dbPromise = null;
+    });
+    return db;
+  };
+
+  const open = (): Promise<IDBPDatabase> => {
+    dbPromise ??= connect().catch((error: unknown) => {
       dbPromise = null;
       throw error;
     });
     return dbPromise;
   };
 
-  const read = async <T>(store: string, action: (objectStore: IDBObjectStore) => IDBRequest<T>): Promise<T> => {
+  const read: IdbDatabase['read'] = async (store, action) => {
     const db = await open();
-    return settle(action(db.transaction(store, 'readonly').objectStore(store)));
+    const transaction = db.transaction(store, 'readonly');
+    const [result] = await Promise.all([wrap(action(unwrap(transaction.objectStore(store)))), transaction.done]);
+    return result;
   };
 
-  const write = async (store: string, action: (objectStore: IDBObjectStore) => void): Promise<void> => {
+  const write: IdbDatabase['write'] = async (store, action) => {
     const db = await open();
-    await new Promise<void>((resolve, reject) => {
-      const transaction = db.transaction(store, 'readwrite');
-      transaction.oncomplete = () => resolve();
-      transaction.onerror = () => reject(transaction.error);
-      transaction.onabort = () => reject(transaction.error);
-      action(transaction.objectStore(store));
-    });
+    const transaction = db.transaction(store, 'readwrite');
+    action(unwrap(transaction.objectStore(store)));
+    await transaction.done;
   };
 
-  const deleteWhere = (store: string, matches: (record: unknown) => boolean): Promise<void> =>
-    write(store, (objectStore) => {
-      const cursorRequest = objectStore.openCursor();
-      cursorRequest.onsuccess = () => {
-        const cursor = cursorRequest.result;
-        if (!cursor) return;
-        if (matches(cursor.value)) cursor.delete();
-        cursor.continue();
-      };
-    });
+  const deleteWhere: IdbDatabase['deleteWhere'] = async (store, matches) => {
+    const db = await open();
+    const transaction = db.transaction(store, 'readwrite');
+    for (let cursor = await transaction.store.openCursor(); cursor; cursor = await cursor.continue()) {
+      if (matches(cursor.value)) await cursor.delete();
+    }
+    await transaction.done;
+  };
 
   return { read, write, deleteWhere };
 };
@@ -88,10 +74,7 @@ export const belongsTo =
 
 const deleteDatabase = (name: string): Promise<void> =>
   new Promise<void>((resolve, reject) => {
-    const request = indexedDB.deleteDatabase(name);
-    request.onsuccess = () => resolve();
-    request.onblocked = () => resolve();
-    request.onerror = () => reject(request.error);
+    deleteDB(name, { blocked: () => resolve() }).then(resolve, reject);
   });
 
 export const deleteIdbDatabases = async (matches: (name: string) => boolean): Promise<void> => {

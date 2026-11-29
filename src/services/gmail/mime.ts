@@ -1,4 +1,7 @@
-import { bytesToBase64 } from './base64';
+import { bytesToBase64 } from '@/lib/base64';
+import { PRINTABLE_ASCII_MIN, cleanFilename, sanitizeMimeType } from '@/lib/file-safety';
+
+export { DEFAULT_MIME_TYPE, cleanFilename } from '@/lib/file-safety';
 
 export type MimeAttachment = {
   filename: string;
@@ -7,28 +10,17 @@ export type MimeAttachment = {
 };
 
 export const MAX_SEND_ATTACHMENT_BYTES = 18_000_000;
-export const DEFAULT_MIME_TYPE = 'application/octet-stream';
-const DEFAULT_FILENAME = 'attachment';
 
-const MAX_FILENAME_LENGTH = 180;
 const CRLF = '\r\n';
 const BASE64_LINE_LENGTH = 76;
 const BASE64_LINE_BYTES = 57;
 const BASE64_CHUNK_BYTES = BASE64_LINE_BYTES * 1024;
 const HEADER_PARAM_SEGMENT = 60;
-const PRINTABLE_ASCII_MIN = 0x20;
 const PRINTABLE_ASCII_MAX = 0x7e;
 const ASCII_LIMIT = 0x80;
 const FALLBACK_CHAR = '_';
-const PATH_SEPARATORS = ['/', '\\'];
-const DOT = '.';
 const UNSAFE_QUOTED_CHARS = new Set(['"', '\\']);
-const MIME_TOKEN_CHARS = new Set('abcdefghijklmnopqrstuvwxyz0123456789!#$&^_.+-');
 const ATTR_CHARS = new Set('ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!#$&+-.^_`|~');
-const FORMAT_CONTROLS = new Set([0x2028, 0x2029, 0x200e, 0x200f, 0x202a, 0x202b, 0x202c, 0x202d, 0x202e, 0x2066, 0x2067, 0x2068, 0x2069]);
-
-export const isControl = (code: number): boolean =>
-  code < PRINTABLE_ASCII_MIN || code === 0x7f || (code >= 0x80 && code < 0xa0) || FORMAT_CONTROLS.has(code);
 
 const base64Lines = (bytes: Uint8Array): string[] => {
   const chunks: string[] = [];
@@ -41,27 +33,6 @@ const base64Lines = (bytes: Uint8Array): string[] => {
     chunks.push(chunk);
   }
   return chunks.length ? chunks : [CRLF];
-};
-
-const lastPathSegment = (name: string): string =>
-  name.slice(Math.max(...PATH_SEPARATORS.map((separator) => name.lastIndexOf(separator))) + 1);
-
-const isOnlyDots = (name: string): boolean => Array.from(name).every((char) => char === DOT);
-
-export const cleanFilename = (name: string): string => {
-  const cleaned = Array.from(lastPathSegment(name))
-    .filter((char) => !isControl(char.codePointAt(0) ?? 0))
-    .slice(0, MAX_FILENAME_LENGTH)
-    .join('')
-    .trim();
-  return cleaned && !isOnlyDots(cleaned) ? cleaned : DEFAULT_FILENAME;
-};
-
-export const sanitizeMimeType = (value: string): string => {
-  const parts = value.trim().toLowerCase().split('/');
-  const valid =
-    parts.length === 2 && parts.every((part) => part.length > 0 && Array.from(part).every((char) => MIME_TOKEN_CHARS.has(char)));
-  return valid ? parts.join('/') : DEFAULT_MIME_TYPE;
 };
 
 const asciiFallback = (name: string): string =>

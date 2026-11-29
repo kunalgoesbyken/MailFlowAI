@@ -1,4 +1,4 @@
-import { HttpError } from '@/lib/http-error';
+import { HttpError } from '@/lib/errors';
 
 const MAX_TOKEN_CHARS = 2048;
 

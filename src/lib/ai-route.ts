@@ -1,17 +1,19 @@
 import { createGroq } from '@ai-sdk/groq';
 import { wrapLanguageModel, type LanguageModel, type LanguageModelMiddleware } from 'ai';
-import { HttpError, toErrorResponse } from '@/lib/http-error';
+import { HttpError } from '@/lib/errors';
+import { toErrorResponse } from '@/lib/http-error';
 import { isRecord, readJsonBody } from '@/lib/json-body';
 import { createIpLimiter, createRateLimiter, getClientIp } from '@/lib/rate-limit';
 import { authenticateRequest } from '@/lib/identity';
 import { isUpstreamFailure, toAiHttpError } from '@/lib/ai-model';
 import { AI_MODEL } from '@/lib/groq';
 import { AI_ERROR } from '@/lib/ai-errors';
+import { MINUTE_MS } from '@/lib/time';
 import { createCreditLedger, creditHeaders, readDailyCredits, type CreditReservation } from '@/lib/ai-credits';
 import { isDemoRequest } from '@/features/demo/is-demo';
 import type { ProviderId } from '@/services/mail/provider-id';
 
-const RATE_WINDOW_MS = 60_000;
+const RATE_WINDOW_MS = MINUTE_MS;
 
 const AI_ROUTE_LIMITS = {
   maxBodyBytes: 192 * 1024,
@@ -21,7 +23,7 @@ const AI_ROUTE_LIMITS = {
 
 const DEMO_LIMITS = {
   globalRequestsPerWindow: 200,
-  windowMs: 10 * 60 * 1000,
+  windowMs: 10 * MINUTE_MS,
   maxBodyBytes: 64 * 1024,
   maxOutputTokens: 1024,
 } as const;

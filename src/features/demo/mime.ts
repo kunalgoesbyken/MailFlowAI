@@ -1,6 +1,5 @@
 import type { GmailHeader } from '@/types/email';
-import { base64UrlToBytes } from '@/lib/utils';
-import { bytesToBase64Url } from '@/services/gmail/base64';
+import { base64UrlToBytes, bytesToBase64Url } from '@/lib/base64';
 import { headerOf, type DemoFile } from './model';
 
 type ParsedMessage = { headers: GmailHeader[]; body: string; files: DemoFile[] };

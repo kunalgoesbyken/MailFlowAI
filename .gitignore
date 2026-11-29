@@ -54,3 +54,6 @@ junit.xml
 .agents/
 
 *.tsbuildinfo
+
+# Agent worktrees and local settings
+.claude/

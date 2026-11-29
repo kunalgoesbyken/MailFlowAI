@@ -1,6 +1,7 @@
 import type { KyInstance } from 'ky';
 import type { GmailMessage } from '@/types/email';
 import { headerValue, messageTimeMs } from '@/services/gmail/headers';
+import { gmailMessageSchema } from '@/services/gmail/schemas';
 import type { MessageMeta } from '../types';
 
 const META_HEADERS = [
@@ -44,6 +45,6 @@ const toMessageMeta = (message: GmailMessage): MessageMeta => {
 export const fetchMessageMeta = async (client: KyInstance, id: string, signal?: AbortSignal): Promise<MessageMeta> => {
   const searchParams = new URLSearchParams({ format: 'metadata' });
   for (const header of META_HEADERS) searchParams.append('metadataHeaders', header);
-  const message = await client.get(`users/me/messages/${encodeURIComponent(id)}`, { searchParams, signal }).json<GmailMessage>();
+  const message = await client.get(`users/me/messages/${encodeURIComponent(id)}`, { searchParams, signal }).json(gmailMessageSchema);
   return toMessageMeta(message);
 };

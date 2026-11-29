@@ -39,8 +39,8 @@ const errorCode = (detail: string): string | null => {
 };
 
 const tokenError = async (response: Response, failure: string): Promise<OAuthTokenError> => {
-  const detail = await response.text().catch(() => '');
-  return new OAuthTokenError(`${failure}: ${detail || response.status}`, errorCode(detail));
+  const code = errorCode(await response.text().catch(() => ''));
+  return new OAuthTokenError(`${failure} (${code ?? response.status})`, code);
 };
 
 export const getAuthUrl = (clientId: string, redirectUri: string, state: string, prompt = DEFAULT_PROMPT): string => {

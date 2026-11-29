@@ -1,6 +1,8 @@
 import { z } from 'zod';
-import { HttpError, toErrorResponse } from '@/lib/http-error';
+import { HttpError } from '@/lib/errors';
+import { toErrorResponse } from '@/lib/http-error';
 import { readJsonBody } from '@/lib/json-body';
+import { MINUTE_MS } from '@/lib/time';
 import { createIpLimiter, createRateLimiter } from '@/lib/rate-limit';
 import { authenticateRequest } from '@/lib/identity';
 import {
@@ -13,7 +15,7 @@ import {
 export const runtime = 'nodejs';
 
 const MAX_BODY_BYTES = 4 * 1024;
-const RATE_WINDOW_MS = 60_000;
+const RATE_WINDOW_MS = MINUTE_MS;
 const IP_REQUESTS_PER_MINUTE = 60;
 const USER_REQUESTS_PER_MINUTE = 30;
 const checkIpLimit = createIpLimiter({ limit: IP_REQUESTS_PER_MINUTE, windowMs: RATE_WINDOW_MS });

@@ -30,7 +30,7 @@ export type ComposeDraft = {
 
 export type ComposeExit = { kind: 'sent' } | { kind: 'untouched' } | { kind: 'edited'; draft: ComposeDraft | null };
 
-type AppState = {
+export type AppState = {
   user: UserProfile | null;
   isAuthenticated: boolean;
 

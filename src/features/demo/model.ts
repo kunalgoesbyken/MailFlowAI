@@ -1,5 +1,5 @@
 import type { GmailHeader, GmailMessage, GmailMessagePayload } from '@/types/email';
-import { toBase64Url } from '@/services/gmail/base64';
+import { toBase64Url } from '@/lib/base64';
 import { DEMO_USER_NAME } from './data';
 import { DEMO_ACCOUNT } from './is-demo';
 import type { SearchableMessage } from './search';

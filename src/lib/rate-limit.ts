@@ -1,4 +1,5 @@
-import { HttpError } from './http-error';
+import { HttpError } from './errors';
+import { SECOND_MS } from './time';
 
 const MAX_LIMITER_KEYS = 10000;
 const SHARED_BUCKET_KEY = 'unidentified';
@@ -14,7 +15,7 @@ export const createRateLimiter = ({ limit, windowMs }: RateLimiterOptions) => {
 
     if (recent.length >= limit) {
       hits.set(key, recent);
-      const retryAfter = Math.max(1, Math.ceil((recent[0] + windowMs - now) / 1000));
+      const retryAfter = Math.max(1, Math.ceil((recent[0] + windowMs - now) / SECOND_MS));
       throw new HttpError(429, 'Too many requests', { 'Retry-After': String(retryAfter) });
     }
 

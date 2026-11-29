@@ -1,12 +1,13 @@
 import { createHash } from 'node:crypto';
-import { HttpError } from '@/lib/http-error';
+import { HttpError } from '@/lib/errors';
+import { MINUTE_MS, SECOND_MS } from '@/lib/time';
 import { readBearerToken } from './bearer';
 import type { IdentityVerifier, VerifiedIdentity } from './types';
 
 const TOKEN_INFO_URL = 'https://oauth2.googleapis.com/tokeninfo';
 const GMAIL_PROFILE_URL = 'https://gmail.googleapis.com/gmail/v1/users/me/profile';
 const GOOGLE_TIMEOUT_MS = 5000;
-const TOKEN_CACHE_TTL_MS = 5 * 60 * 1000;
+const TOKEN_CACHE_TTL_MS = 5 * MINUTE_MS;
 const MAX_TOKEN_CACHE = 1000;
 
 type Verified = { subject: string; ttlMs: number };
@@ -47,7 +48,7 @@ const verifyWithGoogle = async (token: string, clientId: string): Promise<Verifi
 
     return {
       subject: `user:${emailAddress.toLowerCase()}`,
-      ttlMs: Math.min(TOKEN_CACHE_TTL_MS, secondsLeft * 1000),
+      ttlMs: Math.min(TOKEN_CACHE_TTL_MS, secondsLeft * SECOND_MS),
     };
   } catch (error) {
     if (error instanceof HttpError) throw error;
