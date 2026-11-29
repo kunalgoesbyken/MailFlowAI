@@ -14,6 +14,8 @@ const SUGGESTIONS = [
   'Open the sent folder',
 ];
 
+const UNSAFE_ELEMENTS = ['img', 'a'];
+
 type ChatLayoutProps = {
   children: ReactNode;
   scrollKey: unknown;
@@ -38,10 +40,16 @@ export const MessageBubble = ({ role, text }: { role: 'user' | 'assistant'; text
         'break-words text-sm',
         role === 'user'
           ? 'max-w-[90%] whitespace-pre-wrap rounded-2xl bg-chip px-3 py-2 text-ink'
-          : 'w-full [&_a]:text-accent-600 [&_a]:underline [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:mb-2 [&_ul]:list-disc [&_ul]:pl-5'
+          : 'w-full [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:mb-2 [&_ul]:list-disc [&_ul]:pl-5'
       )}
     >
-      {role === 'user' ? text : <ReactMarkdown disallowedElements={['img']}>{text}</ReactMarkdown>}
+      {role === 'user' ? (
+        text
+      ) : (
+        <ReactMarkdown disallowedElements={UNSAFE_ELEMENTS} unwrapDisallowed>
+          {text}
+        </ReactMarkdown>
+      )}
     </div>
   </div>
 );

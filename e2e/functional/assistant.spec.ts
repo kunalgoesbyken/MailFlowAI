@@ -129,9 +129,17 @@ test.describe('assistant panel', () => {
     await expect(assistantPanel(page).getByText(/^Hi/)).toBeVisible();
     await expect(assistantPanel(page).locator('img')).toHaveCount(0);
     await expect(assistantPanel(page).locator('script')).toHaveCount(0);
-    const links = assistantPanel(page).getByRole('link', { name: 'click' });
-    if ((await links.count()) > 0) await expect(links).not.toHaveAttribute('href', /^javascript:/i);
+    await expect(assistantPanel(page).locator('a')).toHaveCount(0);
     expect(await xssMarker(page)).toBeNull();
+  });
+
+  test('an injected markdown link in a reply is shown as plain text, never as an anchor', async ({ demoPage: page, aiCalls }) => {
+    const injected = 'Open [your account](https://evil.example/login?token=abc) or https://evil.example/next now';
+    await mockChat(page, aiCalls, (route) => fulfillStream(route, uiStream(textChunks(injected))));
+    await openAssistant(page);
+    await ask(page, 'summarize my mail');
+    await expect(assistantPanel(page).getByText(/Open your account/)).toBeVisible();
+    await expect(assistantPanel(page).locator('a')).toHaveCount(0);
   });
 
   test('Clear chat empties the history and shows the suggestions again', async ({ demoPage: page, aiCalls }) => {

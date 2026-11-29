@@ -40,7 +40,11 @@ export const refreshLocalAi = (): Promise<LocalAiStatus> => {
   checking ??= detectAvailability()
     .then((availability) => {
       const status = STATUS_BY_AVAILABILITY[availability];
-      useLocalAiStore.setState((state) => ({ status, progress: status === 'ready' ? null : state.progress, error: null }));
+      useLocalAiStore.setState((state) => ({
+        status,
+        progress: status === 'ready' ? null : state.progress,
+        error: status === 'ready' ? null : state.error,
+      }));
       if (status === 'downloading' && !downloading) schedulePoll();
       else stopPolling();
       return status;

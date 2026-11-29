@@ -1,4 +1,4 @@
-const ANGLE_ESCAPES: Record<string, string> = { '<': '\u003c', '>': '\u003e' };
+const ANGLE_ESCAPES: Record<string, string> = { '<': '\\u003c', '>': '\\u003e' };
 const TRAILING_HIGH_SURROGATE = /[\uD800-\uDBFF]$/;
 
 export const INVISIBLE_CHARS = /(?![‌‍])[\p{Cc}\p{Cf}]/gu;
