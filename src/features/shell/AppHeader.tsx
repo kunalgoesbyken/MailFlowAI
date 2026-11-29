@@ -45,7 +45,7 @@ export function AppHeader({ headerRef, view, isMobile, isCopilotOpen, account, o
   const leading = isMobile && <MenuButton onClick={onToggleMenu} />;
 
   return (
-    <header ref={headerRef} className="shrink-0">
+    <header ref={headerRef} className="shrink-0 pt-[env(safe-area-inset-top)]">
       <DemoBanner />
       <OfflineNotice />
       <div className="flex items-center gap-2 px-3 py-2 md:h-16 md:px-4 md:py-0">

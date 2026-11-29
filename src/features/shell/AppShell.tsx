@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import type { CSSProperties } from 'react';
+import dynamic from 'next/dynamic';
 import { useAppStore } from '@/store';
 import { cn } from '@/lib/utils';
 import { InlineErrorBoundary } from '@/components/ErrorBoundary';
@@ -7,7 +8,6 @@ import { AccountSwitcher } from '@/features/accounts/components/AccountSwitcher'
 import { CopilotSidebar } from '@/features/assistant/CopilotSidebar';
 import { isDemoMode } from '@/features/demo/is-demo';
 import { FlowRoot } from '@/features/flow/components/FlowRoot';
-import { Compose } from '@/features/mail/compose/Compose';
 import { useMailboxSync } from '@/features/mail/useMailboxSync';
 import { useVisibleEmails } from '@/features/mail/list/useVisibleEmails';
 import { RulesRoot } from '@/features/rules/components/RulesRoot';
@@ -24,11 +24,15 @@ import { useAppHotkeys } from './useAppHotkeys';
 import { useAppHeaderOffset } from './useAppHeaderOffset';
 import { useCopilotPanel } from './useCopilotPanel';
 import { useIsScrolled } from './useIsScrolled';
+import { useLaunchAction } from './useLaunchAction';
 import { useShellNav } from './useShellNav';
+
+const Compose = dynamic(() => import('@/features/mail/compose/Compose').then((m) => m.Compose), { ssr: false });
 
 export function AppShell() {
   const view = navView(useAppStore((state) => state.currentView));
   const hasOpenThread = useAppStore((state) => state.selectedEmailId !== null);
+  const hasComposeDraft = useAppStore((state) => !!state.compose);
   const showComposeFab = useAppStore((state) => !state.selectedEmailId && !state.compose);
   const isSearchMode = useAppStore((state) => state.search.isSearchMode);
   const visibleEmails = useVisibleEmails();
@@ -42,6 +46,7 @@ export function AppShell() {
   const isScrolled = useIsScrolled(mainRef);
   useMailboxSync();
   useAppHotkeys(visibleEmails);
+  useLaunchAction();
 
   const { closeOverlay } = nav;
   useEffect(() => closeOverlay(), [isSearchMode, closeOverlay]);
@@ -58,7 +63,7 @@ export function AppShell() {
         Skip to mail
       </a>
 
-      <Compose />
+      {hasComposeDraft && <Compose />}
 
       <div className={cn('shrink-0', nav.tier === 'tablet' && 'w-rail')}>
         {nav.placement === 'overlay' && <div aria-hidden onClick={nav.closeOverlay} className="fixed inset-0 z-40 bg-scrim" />}
@@ -107,7 +112,7 @@ export function AppShell() {
         {showComposeFab && (
           <ComposeButton
             isCompact={isScrolled}
-            className="fixed bottom-[calc(var(--spacing-fab-gap)+env(safe-area-inset-bottom))] right-fab-gap z-30 hidden px-4 max-narrow:w-fab max-narrow:px-0 max-narrow:[&>span]:sr-only max-md:tall:flex"
+            className="fixed bottom-[calc(var(--spacing-fab-gap)+env(safe-area-inset-bottom))] right-[calc(var(--spacing-fab-gap)+env(safe-area-inset-right))] z-30 hidden px-4 max-narrow:w-fab max-narrow:px-0 max-narrow:[&>span]:sr-only max-md:tall:flex"
           />
         )}
       </div>

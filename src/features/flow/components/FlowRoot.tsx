@@ -1,14 +1,18 @@
+import dynamic from 'next/dynamic';
 import { useAppStore } from '@/store';
+import { useOnceTrue } from '@/lib/use-once-true';
 import type { Email } from '@/types/email';
 import { selectEmail } from '@/features/mail/select';
 import { SYSTEM_LABEL } from '@/services/mail/system-labels';
 import { useBuiltinCommands } from '../useBuiltinCommands';
 import { useFlowBackground } from '../useFlowBackground';
 import { useSendGuards } from '../useUndoSend';
-import { CommandPalette } from './CommandPalette';
+import { useOverlayOpen } from '../flow-store';
 import { ShortcutsHelp } from './ShortcutsHelp';
 import { SnippetsDialog } from './SnippetsDialog';
 import { SnoozeDialog } from './SnoozeDialog';
+
+const CommandPalette = dynamic(() => import('./CommandPalette').then((m) => m.CommandPalette), { ssr: false });
 
 const openEmail = (email: Email): void => {
   const state = useAppStore.getState();
@@ -22,10 +26,11 @@ export function FlowRoot({ onOpenAssistant }: { onOpenAssistant: () => void }) {
   useBuiltinCommands(onOpenAssistant);
   useFlowBackground();
   useSendGuards();
+  const paletteRequested = useOnceTrue(useOverlayOpen('palette'));
 
   return (
     <>
-      <CommandPalette onOpenEmail={openEmail} />
+      {paletteRequested && <CommandPalette onOpenEmail={openEmail} />}
       <ShortcutsHelp />
       <SnippetsDialog />
       <SnoozeDialog />
