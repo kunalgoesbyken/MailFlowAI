@@ -5,17 +5,20 @@ import { hero, signIn, tryDemo } from './content';
 export function Hero() {
   return (
     <section className="hero" aria-labelledby="hero-title">
-      <div className="container hero__grid">
-        <div className="hero__text">
-          <h1 id="hero-title">{hero.title}</h1>
-          <p className="lead">{hero.lead}</p>
-          <Actions primary={tryDemo} secondary={signIn} />
-          <p className="note">{hero.note}</p>
+      <div className="hero__text">
+        <h1 id="hero-title">{hero.title}</h1>
+        <p className="lead">{hero.lead}</p>
+        <Actions demo={tryDemo} />
+        <div className="hero__aside">
+          <p className="muted">{hero.note}</p>
+          <a className="textlink" href={signIn.href}>
+            {hero.signInLabel}
+          </a>
         </div>
-        <figure className="shot" data-kind="product">
-          <Shot name="inbox" priority />
-        </figure>
       </div>
+      <figure className="shot hero__shot">
+        <Shot name="inbox" priority />
+      </figure>
     </section>
   );
 }

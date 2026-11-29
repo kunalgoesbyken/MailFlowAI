@@ -1,4 +1,5 @@
 import { getShortcutGroups } from '@/features/flow/shortcuts';
+import { speed } from './content';
 
 const singleKeys = getShortcutGroups()
   .flatMap((group) => group.items)
@@ -7,7 +8,7 @@ const singleKeys = getShortcutGroups()
 
 export function ShortcutKeys() {
   return (
-    <ul className="keys" aria-label="Single-key shortcuts">
+    <ul className="keys" aria-label={speed.keysLabel}>
       {singleKeys.map(({ key, label }) => (
         <li key={key}>
           <kbd title={label} aria-label={`${key}: ${label}`}>

@@ -7,9 +7,17 @@ export async function SelfHost() {
 
   return (
     <section className="section" id={selfHost.id} aria-labelledby="self-host-title">
-      <div className="container">
-        <div className="section__head">
+      <div className="container split">
+        <div className="stack">
           <h2 id="self-host-title">{selfHost.title}</h2>
+          {selfHost.paragraphs.map((paragraph) => (
+            <p className="body-text" key={paragraph}>
+              {paragraph}
+            </p>
+          ))}
+          <a className="textlink" href={selfHost.guide.href}>
+            {selfHost.guide.label}
+          </a>
         </div>
         <ol className="steps">
           {selfHost.steps.map((step) => {
@@ -28,9 +36,6 @@ export async function SelfHost() {
             );
           })}
         </ol>
-        <p className="selfhost__more">
-          <a href={selfHost.guide.href}>{selfHost.guide.label}</a>
-        </p>
       </div>
     </section>
   );

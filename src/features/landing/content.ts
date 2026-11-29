@@ -1,144 +1,143 @@
 import { DEMO_ENTRY_PATH, SIGN_IN_PATH } from '@/features/demo/is-demo';
 
-const REPO_URL = 'https://github.com/kunalgoesbyken/MailFlowAI';
+export const REPO_URL = 'https://github.com/kunalgoesbyken/MailFlowAI';
 const repoFile = (path: string): string => `${REPO_URL}/blob/HEAD/${path}`;
 
 export type Link = { label: string; href: string };
 
-export type ShotName = 'inbox' | 'cleanup' | 'palette' | 'thread';
+export type ShotName = 'inbox' | 'thread' | 'cleanup' | 'palette';
 type Size = { width: number; height: number };
 type Shot = { alt: string; desktop: Size; phone: Size };
 
-const DESKTOP: Size = { width: 1100, height: 760 };
-const PHONE_LIST: Size = { width: 536, height: 470 };
+const DESKTOP: Size = { width: 1600, height: 1000 };
+const PHONE: Size = { width: 780, height: 700 };
 
 export const SHOTS: Record<ShotName, Shot> = {
-  inbox: { alt: 'The MailFlowAI inbox showing the sample mailbox from the demo.', desktop: { width: 960, height: 780 }, phone: PHONE_LIST },
-  cleanup: { alt: 'The cleanup screen listing senders with counts, read share and unsubscribe links.', desktop: DESKTOP, phone: PHONE_LIST },
-  palette: { alt: 'The command palette open over the inbox, searching for hannah.', desktop: DESKTOP, phone: { width: 576, height: 330 } },
-  thread: { alt: 'An open email thread about a quote for a bakery ordering site.', desktop: DESKTOP, phone: PHONE_LIST },
+  inbox: { alt: 'The MailFlowAI inbox showing the sample mailbox from the demo.', desktop: DESKTOP, phone: PHONE },
+  thread: { alt: 'An open email thread with the assistant panel and a drafted reply.', desktop: DESKTOP, phone: PHONE },
+  cleanup: { alt: 'The cleanup screen listing senders with counts, read share and unsubscribe links.', desktop: DESKTOP, phone: PHONE },
+  palette: { alt: 'The command palette open over the inbox.', desktop: DESKTOP, phone: PHONE },
 };
 
 export const shotSrc = (name: ShotName, phone: boolean): string => `/landing/${name}${phone ? '-phone' : ''}.webp`;
 
-export const tryDemo: Link = { label: 'try the demo', href: DEMO_ENTRY_PATH };
-export const signIn: Link = { label: 'sign in with google', href: SIGN_IN_PATH };
-const github: Link = { label: 'github', href: REPO_URL };
+export const tryDemo: Link = { label: 'Try the demo', href: DEMO_ENTRY_PATH };
+export const openDemo: Link = { label: 'Open the demo', href: tryDemo.href };
+export const signIn: Link = { label: 'Sign in with Google', href: SIGN_IN_PATH };
+export const repo: Link = { label: 'View source', href: REPO_URL };
 
 export const meta = {
-  title: 'mailflow: a free, open-source ai for your gmail',
-  description: 'An open-source Gmail client with an AI assistant. It sorts mail and drafts replies in your voice, and you press send. Try the demo mailbox without signing in.',
+  title: 'MailFlowAI: a free Gmail client with an AI assistant',
+  description: 'A free, open-source Gmail client with an AI assistant. It sorts your inbox and drafts replies in your own style, and your mail stays in Gmail. Try the demo mailbox without signing in.',
   image: { url: '/landing/og.jpg', width: 1200, height: 630, alt: 'The MailFlowAI inbox with the demo mailbox.' },
-  skip: 'skip to content',
+  skip: 'Skip to content',
 };
 
 export const nav = {
-  brand: 'mailflow',
-  links: [{ label: 'self-host', href: '#self-host' }, github] satisfies Link[],
+  brand: 'MailFlowAI',
+  links: [
+    { label: 'Features', href: '#features' },
+    { label: 'Self-host', href: '#self-host' },
+  ] satisfies Link[],
+  github: { label: 'Source' },
 };
 
 export const hero = {
-  title: 'a free, open‑source ai for your gmail.',
-  lead: 'it sorts mail and drafts replies in your voice. you hit send.',
-  note: 'the demo is a sample mailbox. no sign-in, nothing gets sent.',
+  title: 'A free Gmail client with an assistant built in.',
+  lead: 'MailFlowAI sorts your inbox, writes draft replies in your own style and helps you clear out what you never read. It is open source, and your mail stays in Gmail.',
+  note: 'The demo is a sample mailbox. No sign-in, nothing is sent.',
+  signInLabel: 'Or sign in with Google',
 };
 
-export const runsOn = {
-  title: 'what it runs on',
-  rows: [
-    { term: 'mail', detail: 'gmail only, through the gmail api. no outlook or imap.' },
-    { term: 'ai', detail: 'groq, with the server’s key or your own key kept in your browser.', model: true },
-    { term: 'storage', detail: 'no database. sorting lives in gmail labels, settings in your browser.' },
-    { term: 'devices', detail: 'any modern browser. installs as an app and keeps your inbox readable offline.' },
-    { term: 'timers', detail: 'snooze, reminders and automations run only while a tab is open.' },
+export const statement = {
+  title: 'Your mail stays in Gmail.',
+  body: 'There is no database. Your mail stays in Gmail, the sorting is stored as Gmail labels, and your settings stay in your browser.',
+  link: { label: 'Read the privacy notes', href: repoFile('docs/privacy.md') },
+};
+
+export const sorting = {
+  id: 'features',
+  title: 'Sorted when it arrives.',
+  paragraphs: [
+    'Seven triage categories become real Gmail labels, and cold outreach gets one more. Auto-sort is opt-in.',
+    'A daily digest lists what is waiting on you.',
   ],
+  caption: 'Labels in your Gmail',
 };
 
-export const screens = {
-  title: 'three screens from the demo',
-  tabs: [
-    {
-      id: 'cleanup',
-      shot: 'cleanup',
-      label: 'cleanup',
-      heading: 'senders, ranked',
-      body: 'every sender with its count and read share. archive or trash one in bulk with undo, or unsubscribe in one click.',
-    },
-    {
-      id: 'palette',
-      shot: 'palette',
-      label: 'command palette',
-      heading: 'ctrl k for everything',
-      body: 'find any email, view or action from one box. the inbox runs on single keys too.',
-      keys: true,
-    },
-    {
-      id: 'thread',
-      shot: 'thread',
-      label: 'a thread',
-      heading: 'remote images wait for you',
-      body: 'html mail renders in a sandbox and known tracking pixels are dropped. reply yourself, or reply with ai in your voice.',
-    },
-  ] satisfies { id: string; shot: ShotName; label: string; heading: string; body: string; keys?: boolean }[],
+export type Showcase = { shot: ShotName; title: string; paragraphs: string[]; flip: boolean };
+
+export const showcases: Showcase[] = [
+  {
+    shot: 'thread',
+    title: 'Read it, reply in your voice.',
+    paragraphs: [
+      'Draft replies are written to match how you write, so they sound like you.',
+      'The assistant searches and reads your mail, acts on it and drafts replies. It never sends one for you.',
+    ],
+    flip: false,
+  },
+  {
+    shot: 'cleanup',
+    title: 'Clear out what you never read.',
+    paragraphs: [
+      'Every sender is ranked with its count and how much of it you read. Unsubscribe in bulk, archive or trash with undo, and spot cold outreach.',
+    ],
+    flip: true,
+  },
+];
+
+export const speed = {
+  title: 'Everything from the keyboard.',
+  body: 'Open the command palette to find any email, view or action from one box. The inbox also runs on single keys.',
+  keysLabel: 'Single-key shortcuts',
 };
 
-export const labels = {
-  title: 'sorting you can see in gmail',
-  facts: [
-    'seven categories as real gmail labels, plus one for cold outreach.',
-    'auto-sort is opt-in, with a digest of what waits on you.',
-  ],
-  panel: 'gmail labels',
-};
-
-export const features = {
-  title: 'the rest of it',
+export const more = {
+  title: 'And a few more things.',
   items: [
-    { term: 'assistant', detail: 'searches, reads and drafts. never sends.' },
-    { term: 'your voice', detail: 'drafts that sound like your sent mail.' },
-    { term: 'automations', detail: 'plain-english rules you preview and undo.' },
-    { term: 'search', detail: 'describe an email, get a gmail search.' },
-    { term: 'labels', detail: 'create, apply, act on many at once.' },
-    { term: 'follow-ups', detail: 'snooze, reply nudges, snippets, undo send.' },
-    { term: 'accounts', detail: 'several gmail accounts at once.' },
-    { term: 'attachments', detail: 'preview images and pdfs, attach files.' },
-    { term: 'insights', detail: 'volume, top senders and an ai digest.' },
+    { term: 'Automations', detail: 'Write a rule in plain language, preview what it would do and undo it.' },
+    { term: 'Snooze and follow-ups', detail: 'Snooze mail and get a nudge when nobody replies. Timers run while a tab is open.' },
+    { term: 'Insights', detail: 'Mailbox stats such as volume and top senders.' },
+    { term: 'Offline reading', detail: 'Installs as an app and keeps your inbox readable offline.' },
+    { term: 'Multiple accounts', detail: 'Switch between several Gmail accounts.' },
   ],
 };
 
 export const selfHost = {
   id: 'self-host',
-  title: 'host your own',
-  steps: [
-    { title: 'clone it', code: `git clone ${REPO_URL}.git\ncd MailFlowAI\nnpm install\ncp .env.example .env.local`, note: 'node is all it needs. there is no database to set up.' },
-    { title: 'add your keys', note: 'a google oauth web client with the gmail api on. the groq key is optional.' },
-    { title: 'run it', code: 'npm run dev', note: 'then open localhost:3000/app. vercel and docker work too.' },
+  title: 'Free, and yours to host.',
+  paragraphs: [
+    'MailFlowAI is MIT licensed. On the hosted app, AI use is free with a small daily allowance of credits.',
+    'When you host it yourself, you bring your own server key in .env.',
   ],
-  guide: { label: 'read the self-hosting guide', href: repoFile('docs/self-hosting.md') },
-  copy: { idle: 'copy', done: 'copied' },
+  steps: [
+    { title: 'Clone and install', code: `git clone ${REPO_URL}.git\ncd MailFlowAI\nnpm install\ncp .env.example .env.local`, note: 'Node is all it needs. There is no database to set up.' },
+    { title: 'Fill in .env.local', note: 'Add a Google OAuth web client with the Gmail API turned on, and your Groq key.' },
+    { title: 'Run it', code: 'npm run dev', note: 'Then open localhost:3000/app. Vercel and Docker work too.' },
+  ],
+  guide: { label: 'Read the self-hosting guide', href: repoFile('docs/self-hosting.md') },
+  copy: { idle: 'Copy', done: 'Copied' },
 };
 
 export const close = {
-  title: 'try it on a sample mailbox',
-  lead: 'mit licensed. read it, fork it, host it.',
-  dialogTitle: 'open the demo?',
-  dialogBody: 'no sign-in and nothing to install. the send button stays yours.',
-  source: { label: 'view on github', href: REPO_URL },
+  title: 'Try it on a sample mailbox.',
+  lead: 'MIT licensed. Read it, fork it, host it.',
 };
 
+type FooterColumn = { title: string; links: Link[] };
+
 export const footer = {
-  line: 'an open-source gmail client with an ai assistant.',
-  columns: [
-    { title: 'use it', links: [tryDemo, signIn] },
-    {
-      title: 'source',
-      links: [
-        github,
-        { label: 'self-hosting', href: repoFile('docs/self-hosting.md') },
-        { label: 'privacy notes', href: repoFile('docs/privacy.md') },
-        { label: 'mit license', href: repoFile('LICENSE') },
-      ],
-    },
-    { title: 'made by', links: [{ label: 'kunal roy choudhury', href: 'https://kunalrc.xyz' }] },
-  ] satisfies { title: string; links: Link[] }[],
+  line: 'A free, open-source Gmail client with an AI assistant.',
+  use: { title: 'Use it', links: [{ label: 'Demo mailbox', href: tryDemo.href }, signIn] } satisfies FooterColumn,
+  source: {
+    title: 'Source',
+    links: [
+      { label: 'Self-hosting', href: repoFile('docs/self-hosting.md') },
+      { label: 'Privacy notes', href: repoFile('docs/privacy.md') },
+      { label: 'MIT license', href: repoFile('LICENSE') },
+    ],
+  } satisfies FooterColumn,
+  madeBy: { title: 'Made by', links: [{ label: 'Kunal Roy Choudhury', href: 'https://kunalrc.xyz' }] } satisfies FooterColumn,
+  repoLabel: 'Repository',
 };

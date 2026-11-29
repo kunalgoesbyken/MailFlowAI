@@ -1,14 +1,13 @@
-import type { Link } from './content';
+import { GitHubLink } from './GitHubLink';
+import { repo, type Link } from './content';
 
-export function Actions({ primary, secondary }: { primary: Link; secondary: Link }) {
+export function Actions({ demo }: { demo: Link }) {
   return (
     <div className="actions">
-      <a className="key key--primary" href={primary.href}>
-        {primary.label}
+      <a className="btn btn--primary" href={demo.href}>
+        {demo.label}
       </a>
-      <a className="key" href={secondary.href}>
-        {secondary.label}
-      </a>
+      <GitHubLink className="btn">{repo.label}</GitHubLink>
     </div>
   );
 }

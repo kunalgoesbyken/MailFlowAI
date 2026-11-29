@@ -1,5 +1,25 @@
+import type { ReactNode } from 'react';
 import { Brand } from './Brand';
+import { GitHubLink } from './GitHubLink';
 import { footer } from './content';
+
+type Column = { title: string; links: { label: string; href: string }[] };
+
+function FooterColumn({ title, links, children }: Column & { children?: ReactNode }) {
+  return (
+    <nav className="foot__col" aria-label={title}>
+      <h2>{title}</h2>
+      <ul>
+        {children}
+        {links.map((link) => (
+          <li key={link.href}>
+            <a href={link.href}>{link.label}</a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+}
 
 export function Footer() {
   return (
@@ -9,18 +29,13 @@ export function Footer() {
           <Brand />
           <p>{footer.line}</p>
         </div>
-        {footer.columns.map((column) => (
-          <nav className="foot__col" key={column.title} aria-label={column.title}>
-            <h2>{column.title}</h2>
-            <ul>
-              {column.links.map((link) => (
-                <li key={link.href}>
-                  <a href={link.href}>{link.label}</a>
-                </li>
-              ))}
-            </ul>
-          </nav>
-        ))}
+        <FooterColumn {...footer.use} />
+        <FooterColumn {...footer.source}>
+          <li>
+            <GitHubLink>{footer.repoLabel}</GitHubLink>
+          </li>
+        </FooterColumn>
+        <FooterColumn {...footer.madeBy} />
       </div>
     </footer>
   );

@@ -23,7 +23,7 @@ export function CopyButton({ text, label }: { text: string; label: string }) {
 
   return (
     <div className="code__copy">
-      <button type="button" className="key key--small" onClick={copy} aria-label={`${selfHost.copy.idle} ${label}`}>
+      <button type="button" className="btn btn--small" onClick={copy} aria-label={`${selfHost.copy.idle} ${label}`}>
         {copied ? selfHost.copy.done : selfHost.copy.idle}
       </button>
       <span className="visually-hidden" aria-live="polite">

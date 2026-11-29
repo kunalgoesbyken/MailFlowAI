@@ -1,14 +1,15 @@
 import type { Metadata } from 'next';
 import { Close } from '@/features/landing/Close';
-import { Features } from '@/features/landing/Features';
 import { Footer } from '@/features/landing/Footer';
 import { Hero } from '@/features/landing/Hero';
-import { Labels } from '@/features/landing/Labels';
+import { More } from '@/features/landing/More';
 import { Nav } from '@/features/landing/Nav';
-import { RunsOn } from '@/features/landing/RunsOn';
-import { Screens } from '@/features/landing/Screens';
 import { SelfHost } from '@/features/landing/SelfHost';
-import { meta } from '@/features/landing/content';
+import { Showcase } from '@/features/landing/Showcase';
+import { Sorting } from '@/features/landing/Sorting';
+import { Speed } from '@/features/landing/Speed';
+import { Statement } from '@/features/landing/Statement';
+import { meta, showcases } from '@/features/landing/content';
 import '@/features/landing/landing.css';
 
 const MAIN_ID = 'main';
@@ -30,10 +31,13 @@ export default function HomePage() {
       <Nav />
       <main id={MAIN_ID}>
         <Hero />
-        <RunsOn />
-        <Screens />
-        <Labels />
-        <Features />
+        <Statement />
+        <Sorting />
+        {showcases.map((showcase) => (
+          <Showcase key={showcase.shot} {...showcase} />
+        ))}
+        <Speed />
+        <More />
         <SelfHost />
         <Close />
       </main>

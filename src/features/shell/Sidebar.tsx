@@ -2,6 +2,7 @@ import { PenSquare, Search } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useAppStore } from '@/store';
 import { Button } from '@/components/ui/button';
+import { Logo } from '@/components/Logo';
 import { useFlowStore } from '@/features/flow/flow-store';
 import { getModifierKey } from '@/features/flow/shortcuts';
 import { isDemoMode } from '@/features/demo/is-demo';
@@ -24,7 +25,7 @@ export function Sidebar() {
 
   return (
     <aside aria-label="Mailboxes" className="hidden w-56 shrink-0 flex-col border-r border-neutral-200 bg-surface p-3 dark:border-neutral-800 lg:flex">
-      <p className="px-2 pb-3 pt-1 text-sm font-semibold">MailFlowAI</p>
+      <Logo withWordmark className="px-2 pb-3 pt-1 text-sm" />
 
       <Button onClick={startCompose} className="mb-3 justify-start">
         <PenSquare />
