@@ -780,7 +780,7 @@ export async function settle(page: Page): Promise<void> {
     await document.fonts.ready;
     await Promise.all(
       Array.from(document.images)
-        .filter((img) => !img.complete && isInViewport(img))
+        .filter((img) => !img.complete && (img.loading !== 'lazy' || isInViewport(img)))
         .map(
           (img) =>
             new Promise((resolve) => {
