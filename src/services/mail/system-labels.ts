@@ -23,6 +23,13 @@ export const CATEGORY_LABEL = {
 
 const CATEGORY_PREFIX = 'CATEGORY_';
 
+export const BULK_CATEGORY_LABELS: readonly string[] = [
+  `${CATEGORY_PREFIX}PROMOTIONS`,
+  `${CATEGORY_PREFIX}SOCIAL`,
+  `${CATEGORY_PREFIX}UPDATES`,
+  `${CATEGORY_PREFIX}FORUMS`,
+];
+
 const SYSTEM_LABEL_NAME: Record<SystemLabel, string> = {
   INBOX: 'Inbox',
   SENT: 'Sent',

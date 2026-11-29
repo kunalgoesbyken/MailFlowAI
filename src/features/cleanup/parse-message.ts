@@ -1,22 +1,12 @@
 import type { MessageMeta } from '@/services/mail/types';
 import { parseAddress, parseAddressList } from '@/lib/address';
-import { hasBulkPrecedence, hasHeaderValue, headerToken } from '@/services/mail/header-tokens';
+import { hasBulkHeaders, hasHeaderValue } from '@/services/mail/header-tokens';
 import { senderLabel } from '@/lib/sender';
 import { senderKey } from './sender-key';
 import { parseListUnsubscribe } from './unsubscribe';
 import type { ScannedMessage } from './types';
 
 const UNKNOWN_SENDER = 'unknown sender';
-const NOT_AUTO_SUBMITTED = 'no';
-
-const isAutomated = ({ autoSubmitted, precedence, listId }: MessageMeta): boolean => {
-  const autoSubmittedToken = headerToken(autoSubmitted);
-  return (
-    (autoSubmittedToken !== '' && autoSubmittedToken !== NOT_AUTO_SUBMITTED) ||
-    hasBulkPrecedence(precedence) ||
-    hasHeaderValue(listId)
-  );
-};
 
 const isAddress = (value: string): boolean => value.includes('@');
 
@@ -36,7 +26,7 @@ export const parseScannedMessage = (meta: MessageMeta): ScannedMessage => {
     snippet: meta.snippet,
     dateMs: meta.dateMs,
     hasReplyHeaders: hasHeaderValue(meta.inReplyTo) || hasHeaderValue(meta.references),
-    isAutomated: isAutomated(meta),
+    isAutomated: hasBulkHeaders(meta),
     unsubscribe: parseListUnsubscribe(meta.listUnsubscribe, meta.listUnsubscribePost),
   };
 };

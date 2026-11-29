@@ -48,7 +48,7 @@ const draftPageSchema = z.object({
 });
 const attachmentSchema = z.object({ data: z.string().optional() });
 
-type MessageRef = z.infer<typeof messageRefSchema>;
+export type MessageRef = z.infer<typeof messageRefSchema>;
 
 type MessagePage = z.infer<typeof messagePageSchema>;
 
@@ -61,6 +61,7 @@ export type ApiMethods = {
   listMessages(labelIds?: string[], maxResults?: number, pageToken?: string, signal?: AbortSignal, query?: string): Promise<MessagePage>;
   listEmails(labelIds: string[], maxResults: number, pageToken?: string, query?: string): Promise<EmailPage>;
   searchEmails(query: string, maxResults: number, pageToken?: string): Promise<EmailPage>;
+  searchMessageRefs(query: string, maxResults: number, pageToken?: string): Promise<MessagePage>;
   getMessage(id: string): Promise<GmailMessage>;
   getBatchMessages(ids: string[]): Promise<GmailMessage[]>;
   getThread(threadId: string): Promise<Email[]>;
@@ -169,6 +170,12 @@ export const createApiMethods = (token: string): ApiMethods => {
       .map((result) => result.value);
   };
 
+  const searchMessageRefs = (query: string, maxResults: number, pageToken?: string): Promise<MessagePage> => {
+    const searchParams = new URLSearchParams({ q: query, maxResults: String(maxResults) });
+    if (pageToken) searchParams.set('pageToken', pageToken);
+    return readJson('search messages', client.get('users/me/messages', { searchParams }), messagePageSchema);
+  };
+
   const toEmailPage = async (page: MessagePage): Promise<EmailPage> => {
     const ids = (page.messages ?? []).map((message) => message.id);
     const messages = ids.length ? await getBatchMessages(ids) : [];
@@ -203,13 +210,9 @@ export const createApiMethods = (token: string): ApiMethods => {
     listEmails: async (labelIds, maxResults, pageToken, query) =>
       toEmailPage(await listMessages(labelIds, maxResults, pageToken, undefined, query)),
 
-    searchEmails: async (query, maxResults, pageToken) => {
-      const searchParams = new URLSearchParams({ q: query, maxResults: String(maxResults) });
-      if (pageToken) searchParams.set('pageToken', pageToken);
-      return toEmailPage(
-        await readJson('search messages', client.get('users/me/messages', { searchParams }), messagePageSchema)
-      );
-    },
+    searchEmails: async (query, maxResults, pageToken) => toEmailPage(await searchMessageRefs(query, maxResults, pageToken)),
+
+    searchMessageRefs,
 
     getMessage,
 

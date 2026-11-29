@@ -12,6 +12,7 @@ import {
   type ColdSignalId,
 } from './data/cold-signals';
 import { COLD_AI_LIMITS } from './limits';
+import { senderKey } from './sender-key';
 import type { ColdCandidateInput, ColdVerdict, ScannedMessage } from './types';
 
 type ColdVerdictLevel = 'cold' | 'borderline' | 'clear';
@@ -54,6 +55,8 @@ const mailboxName = (key: string): string => {
     .filter((char) => !LOCAL_PART_PUNCTUATION.includes(char))
     .join('');
 };
+
+export const isAutomatedAddress = (address: string): boolean => AUTOMATED_MAILBOXES.has(mailboxName(senderKey(address)));
 
 const salesPhraseHits = (message: ScannedMessage): number => {
   const text = foldIgnoringAccents(`${message.subject} ${message.snippet}`);

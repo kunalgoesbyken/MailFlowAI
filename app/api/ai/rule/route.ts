@@ -25,6 +25,7 @@ Conditions (field, value):
 - subject: text the subject contains.
 - body: text the email body contains.
 - listUnsubscribe: the email is from a mailing list. Value is an empty string.
+- firstTimeSender: the sender is someone the user has never written to, in a message that starts a new conversation and is not from a mailing list. Value is an empty string.
 - category: one of ${categoryList}.
 - olderThanDays: a whole number of days from 1 to ${RULE_LIMITS.maxOlderThanDays}, written with the digits 0 to 9.
 

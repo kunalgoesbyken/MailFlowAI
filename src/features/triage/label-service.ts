@@ -13,6 +13,7 @@ type LabelAssignment = { added: string; removed: string[] };
 
 export type LabelService = {
   load(): Promise<LabelIndex>;
+  resolve(category: TriageCategory): Promise<LabelAssignment>;
   assign(ids: string[], category: TriageCategory): Promise<LabelAssignment>;
   reset(): void;
 };
@@ -78,16 +79,30 @@ export const createLabelService = (
     loading = null;
   };
 
+  const resolveWith = async (
+    source: LabelSource,
+    category: TriageCategory
+  ): Promise<LabelAssignment & { known: Map<string, TriageCategory> }> => {
+    const known = await ensure(source);
+    const existed = findId(known, category) !== undefined;
+    const added = await idFor(source, known, category);
+    if (!existed) onChange(new Map(known));
+    return { added, removed: [...known.keys()].filter((id) => id !== added), known };
+  };
+
   return {
     async load() {
       return ensure(await getSource());
     },
 
+    async resolve(category) {
+      const { added, removed } = await resolveWith(await getSource(), category);
+      return { added, removed };
+    },
+
     async assign(ids, category) {
       const source = await getSource();
-      const known = await ensure(source);
-      const added = await idFor(source, known, category);
-      const removed = [...known.keys()].filter((id) => id !== added);
+      const { added, removed, known } = await resolveWith(source, category);
 
       try {
         const outcome = await source.writer.modify(ids, { add: [added], remove: removed });

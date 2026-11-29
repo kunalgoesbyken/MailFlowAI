@@ -1,11 +1,13 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { plural } from '@/lib/plural';
 import { senderLabel } from '@/lib/sender';
 import { useAppStore } from '@/store';
+import type { Email } from '@/types/email';
 import { labelService } from '@/features/triage/session';
 import { useTriageStore } from '@/features/triage/store';
-import { usesCategory } from '../match';
+import { NO_FIRST_TIME_SENDERS, loadFirstTimeSenders } from '../first-time';
+import { usesCategory, usesFirstTimeSender } from '../match';
 import { previewRule, type PreviewRow } from '../preview';
 import { buildContext } from '../runner';
 import { describeAction, describeCondition, type Rule } from '../schema';
@@ -27,13 +29,42 @@ export function RuleSummary({ rule }: { rule: Rule }) {
   );
 }
 
-const usePreview = (rule: Rule): { rows: PreviewRow[]; scanned: number } => {
+const useFirstTimeSenders = (rule: Rule, inbox: readonly Email[], account: string): ReadonlySet<string> | null => {
+  const needed = usesFirstTimeSender(rule);
+  const [found, setFound] = useState<ReadonlySet<string> | null>(null);
+
+  useEffect(() => {
+    if (!needed) return;
+    let cancelled = false;
+    loadFirstTimeSenders(inbox, account, Date.now())
+      .catch((error: unknown) => {
+        console.error('First-time sender check failed', error instanceof Error ? error.message : 'unknown');
+        return NO_FIRST_TIME_SENDERS;
+      })
+      .then((senders) => {
+        if (!cancelled) setFound(senders);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [needed, inbox, account]);
+
+  if (!needed) return NO_FIRST_TIME_SENDERS;
+  return found;
+};
+
+const usePreview = (rule: Rule): { rows: PreviewRow[]; scanned: number; checking: boolean } => {
   const inbox = useAppStore((state) => state.emails.inbox);
   const account = useAppStore((state) => state.user?.emailAddress.toLowerCase() ?? '');
   const labelIndex = useTriageStore((state) => state.labelIndex);
+  const firstTimeSenders = useFirstTimeSenders(rule, inbox, account);
   return useMemo(
-    () => ({ rows: previewRule(rule, inbox, account, buildContext(Date.now(), labelIndex)), scanned: inbox.length }),
-    [rule, inbox, account, labelIndex]
+    () => ({
+      rows: previewRule(rule, inbox, account, buildContext(Date.now(), labelIndex, firstTimeSenders ?? NO_FIRST_TIME_SENDERS)),
+      scanned: inbox.length,
+      checking: firstTimeSenders === null,
+    }),
+    [rule, inbox, account, labelIndex, firstTimeSenders]
   );
 };
 
@@ -44,7 +75,7 @@ type RulePreviewProps = {
 };
 
 export function RulePreview({ rule, onApply, applying = false }: RulePreviewProps) {
-  const { rows, scanned } = usePreview(rule);
+  const { rows, scanned, checking } = usePreview(rule);
   const triageMode = useTriageStore((state) => state.mode);
   const needsCategories = usesCategory(rule);
 
@@ -63,6 +94,7 @@ export function RulePreview({ rule, onApply, applying = false }: RulePreviewProp
           label.
         </p>
       )}
+      {checking && <p className="text-xs text-ink-muted">Checking your sent mail for first-time senders...</p>}
       <p className="text-xs text-ink-muted">
         Test run on the {plural(scanned, 'email')} loaded in your inbox: {plural(rows.length, 'match', 'matches')}. Nothing was
         changed.

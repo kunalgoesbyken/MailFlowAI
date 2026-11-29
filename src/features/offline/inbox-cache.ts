@@ -40,6 +40,10 @@ const emailSchema: z.ZodType<Email, z.ZodTypeDef, unknown> = z.object({
   isUnread: z.boolean(),
   labels: z.array(z.string()),
   hasListUnsubscribe: z.boolean().optional(),
+  isBulk: z.boolean().optional(),
+  isReply: z.boolean().optional(),
+  isAutoSubmitted: z.boolean().optional(),
+  hasCalendarPart: z.boolean().optional(),
   cc: z.array(addressSchema).optional(),
   bcc: z.array(addressSchema).optional(),
 });

@@ -6,6 +6,8 @@ export type PageRequest = { limit: number; cursor?: string };
 
 export type Page<Item> = { items: Item[]; cursor: string | null };
 
+export type MessageRef = { id: string; threadId: string };
+
 export type AccountProfile = { emailAddress: string; total?: number };
 
 export type MessageMeta = {

@@ -1,3 +1,4 @@
+import type { Email } from '@/types/email';
 import type { MailProvider } from '@/services/mail/ports';
 import { SYSTEM_LABEL } from '@/services/mail/system-labels';
 import { useAppStore } from '@/store';
@@ -31,7 +32,8 @@ import { createReplyDraft, type DraftVoice } from './draft';
 import { errorMessage } from './errors';
 import { applyLocalChange, findInInbox } from './inbox-sync';
 import { AI_DRAFT_LABEL } from './labels';
-import { usesCategory, type MatchContext } from './match';
+import { NO_FIRST_TIME_SENDERS, loadFirstTimeSenders } from './first-time';
+import { usesCategory, usesFirstTimeSender, type MatchContext } from './match';
 import {
   AUTO_DRAFT_ID,
   AUTO_DRAFT_NAME,
@@ -63,14 +65,27 @@ const wakeAtFor = (until: SnoozeUntil): Date => {
   return preset.at;
 };
 
-export const buildContext = (now: number, labelIndex: LabelIndex = useTriageStore.getState().labelIndex): MatchContext => ({
+export const buildContext = (
+  now: number,
+  labelIndex: LabelIndex = useTriageStore.getState().labelIndex,
+  firstTimeSenders: ReadonlySet<string> = NO_FIRST_TIME_SENDERS
+): MatchContext => ({
   now,
   categoryOf: (email) => categoryOf(email.labels, labelIndex),
+  firstTimeSenders,
 });
 
 const loadCategories = async (sources: PlanSource[]): Promise<void> => {
   if (!sources.some((source) => !source.rule || usesCategory(source.rule))) return;
   await labelService.load().catch((error: unknown) => console.error('Automation labels failed to load', errorMessage(error)));
+};
+
+const loadSenders = async (sources: PlanSource[], inbox: readonly Email[], account: string, now: number): Promise<ReadonlySet<string>> => {
+  if (!sources.some((source) => source.rule && usesFirstTimeSender(source.rule))) return NO_FIRST_TIME_SENDERS;
+  return loadFirstTimeSenders(inbox, account, now).catch((error: unknown) => {
+    console.error('First-time sender check failed', errorMessage(error));
+    return NO_FIRST_TIME_SENDERS;
+  });
 };
 
 const ledgerEntry = (account: string, ruleId: string, plan: EmailPlan, at: number, messageId = plan.email.id): LedgerEntry => ({
@@ -216,14 +231,16 @@ export const execute = async ({ voice, onlyRuleId, allowDrafts }: RunOptions): P
   await pruneLedger(ledgerEntries, now);
 
   await loadCategories(runnable);
+  const inbox = useAppStore.getState().emails.inbox;
+  const firstTimeSenders = await loadSenders(runnable, inbox, account, now);
   if (getAccount() !== account) return summary;
 
   const { plans, capped } = planRun({
     account,
-    emails: useAppStore.getState().emails.inbox,
+    emails: inbox,
     sources: runnable,
     ledger: new Set(ledgerEntries.map((entry) => entry.key)),
-    context: buildContext(now),
+    context: buildContext(now, undefined, firstTimeSenders),
     limits: { ...RUN_LIMITS, maxDrafts },
   });
   summary.capped = capped;

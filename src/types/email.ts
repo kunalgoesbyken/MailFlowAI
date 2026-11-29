@@ -24,6 +24,8 @@ export type Email = {
   hasListUnsubscribe?: boolean;
   isBulk?: boolean;
   hasCalendarPart?: boolean;
+  isReply?: boolean;
+  isAutoSubmitted?: boolean;
   cc?: EmailAddress[];
   bcc?: EmailAddress[];
 };

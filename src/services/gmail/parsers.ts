@@ -1,7 +1,7 @@
 import type { Email, EmailAddress, GmailMessage, GmailMessagePayload } from '@/types/email';
 import { parseAddressList } from '@/lib/address';
 import { base64UrlDecode } from '@/lib/base64';
-import { hasBulkPrecedence, hasHeaderValue } from '@/services/mail/header-tokens';
+import { hasHeaderValue, hasListHeaders, isAutoSubmitted } from '@/services/mail/header-tokens';
 import { headerValue } from './headers';
 import { collectAttachments } from './attachments';
 
@@ -55,6 +55,7 @@ export const parseMessage = (message: GmailMessage): Email => {
   const { body, isHtml } = extractBody(message.payload);
   const parts = message.payload?.parts;
   const cc = parseAddresses(header('Cc'));
+  const hasListUnsubscribe = header('List-Unsubscribe') !== '';
 
   return {
     id: message.id,
@@ -73,8 +74,10 @@ export const parseMessage = (message: GmailMessage): Email => {
     attachments: collectAttachments(message.id, message.payload),
     isUnread: message.labelIds?.includes('UNREAD') ?? false,
     labels: message.labelIds ?? [],
-    hasListUnsubscribe: header('List-Unsubscribe') !== '',
-    isBulk: hasHeaderValue(header('List-Id')) || hasBulkPrecedence(header('Precedence')),
+    hasListUnsubscribe,
+    isBulk: hasListHeaders(header('List-Id'), header('Precedence')),
+    isAutoSubmitted: isAutoSubmitted(header('Auto-Submitted')),
+    isReply: hasHeaderValue(header('In-Reply-To')) || hasHeaderValue(header('References')),
     hasCalendarPart: hasCalendarPart(message.payload),
   };
 };

@@ -2,10 +2,12 @@ import type { Email } from '@/types/email';
 import type { TriageCategory } from '@/features/triage/categories';
 import { cleanedBody } from '@/features/voice/clean-body';
 import { cleanLine } from '@/features/voice/text';
+import { normalizeAddress } from '@/lib/address';
 import { addLocalDays } from '@/lib/local-date';
 import { foldText } from '@/lib/text-fold';
 import { addressMatches, addressPattern } from './address-pattern';
 import type { Rule, RuleCondition } from './schema';
+import { startsConversation } from './starts-conversation';
 
 const BODY_MATCH_CHARS = 20_000;
 const FIELD_MATCH_CHARS = 2_000;
@@ -13,6 +15,7 @@ const FIELD_MATCH_CHARS = 2_000;
 export type MatchContext = {
   now: number;
   categoryOf: (email: Email) => TriageCategory | null;
+  firstTimeSenders: ReadonlySet<string>;
 };
 
 const fold = (value: string, max: number = FIELD_MATCH_CHARS): string => foldText(cleanLine(value, max));
@@ -34,10 +37,15 @@ const isOlderThan = (email: Email, days: number, now: number): boolean => {
   return Number.isFinite(sentAt) && sentAt < addLocalDays(now, -days).getTime();
 };
 
+const isFirstTimeSender = (email: Email, context: MatchContext): boolean =>
+  startsConversation(email) && context.firstTimeSenders.has(normalizeAddress(email.from.email));
+
 const conditionMatches = (condition: RuleCondition, email: Email, context: MatchContext): boolean => {
   switch (condition.field) {
     case 'listUnsubscribe':
       return email.hasListUnsubscribe === true;
+    case 'firstTimeSender':
+      return isFirstTimeSender(email, context);
     case 'category':
       return context.categoryOf(email) === condition.value;
     case 'olderThanDays':
@@ -54,6 +62,8 @@ const conditionMatches = (condition: RuleCondition, email: Email, context: Match
       return foldedBody(email).includes(fold(condition.value));
   }
 };
+
+export const usesFirstTimeSender = (rule: Rule): boolean => rule.conditions.some((condition) => condition.field === 'firstTimeSender');
 
 export const usesCategory = (rule: Rule): boolean => rule.conditions.some((condition) => condition.field === 'category');
 

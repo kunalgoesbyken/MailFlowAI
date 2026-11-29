@@ -9,6 +9,7 @@ import type {
   LabelCounts,
   LabelRef,
   MessageMeta,
+  MessageRef,
   ModifyOutcome,
   OutgoingMessage,
   Page,
@@ -23,6 +24,7 @@ export type MailReader = {
   profile(): Promise<AccountProfile>;
   list(scope: Scope, request: PageRequest): Promise<Page<Email>>;
   listIds(scope: Scope, request: PageRequest, signal?: AbortSignal): Promise<Page<string>>;
+  messageRefs(query: string, request: PageRequest): Promise<Page<MessageRef>>;
   meta(id: string, signal?: AbortSignal): Promise<MessageMeta>;
   get(id: string): Promise<Email>;
   thread(threadId: string): Promise<Email[]>;
