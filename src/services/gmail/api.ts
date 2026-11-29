@@ -1,14 +1,17 @@
+import { z } from 'zod';
 import type { Email, GmailMessage } from '@/types/email';
-import { base64UrlToBytes } from '@/lib/utils';
-import { toBase64, toBase64Url } from './base64';
+import { base64UrlToBytes, toBase64, toBase64Url } from '@/lib/base64';
+import { UserFacingError } from '@/lib/errors';
+import { isControl } from '@/lib/file-safety';
+import { MINUTE_MS } from '@/lib/time';
 import { gmailClient } from './client';
-import { GmailApiError, HTTP_STATUS, ensureOk } from './errors';
+import { HTTP_STATUS, ensureOk, readJson } from './response';
 import { parseMessage } from './parsers';
+import { gmailMessageSchema, gmailThreadSchema } from './schemas';
 import {
   MAX_SEND_ATTACHMENT_BYTES,
   buildMultipartMessage,
   buildUploadBody,
-  isControl,
   totalAttachmentBytes,
   type MimeAttachment,
 } from './mime';
@@ -16,7 +19,7 @@ import { GMAIL_UPLOAD_BASE } from './types';
 
 const CRLF = '\r\n';
 const BATCH_CONCURRENCY = 8;
-const UPLOAD_TIMEOUT_MS = 180_000;
+const UPLOAD_TIMEOUT_MS = 3 * MINUTE_MS;
 const DEFAULT_LIST_SIZE = 50;
 
 type SendEmailOptions = {
@@ -31,18 +34,23 @@ type SendEmailOptions = {
   attachments?: MimeAttachment[];
 };
 
-type MessageRef = { id: string; threadId: string };
+const profileSchema = z.object({ emailAddress: z.string(), messagesTotal: z.number().default(0) });
+const messageRefSchema = z.object({ id: z.string(), threadId: z.string() });
+const messagePageSchema = z.object({
+  messages: z.array(messageRefSchema).optional(),
+  nextPageToken: z.string().optional(),
+});
+const draftSchema = z.object({ id: z.string() });
+const attachmentSchema = z.object({ data: z.string().optional() });
 
-type MessagePage = {
-  messages?: MessageRef[];
-  nextPageToken?: string;
-  resultSizeEstimate: number;
-};
+type MessageRef = z.infer<typeof messageRefSchema>;
+
+type MessagePage = z.infer<typeof messagePageSchema>;
 
 type EmailPage = { emails: Email[]; nextPageToken: string | null };
 
 export type ApiMethods = {
-  getUserProfile(): Promise<{ emailAddress: string; messagesTotal: number }>;
+  getUserProfile(): Promise<z.infer<typeof profileSchema>>;
   listMessages(labelIds?: string[], maxResults?: number, pageToken?: string, signal?: AbortSignal): Promise<MessagePage>;
   listEmails(labelIds: string[], maxResults: number, pageToken?: string): Promise<EmailPage>;
   searchEmails(query: string, maxResults: number, pageToken?: string): Promise<EmailPage>;
@@ -127,9 +135,6 @@ export const createApiMethods = (token: string): ApiMethods => {
   const client = gmailClient(token, { throwHttpErrors: false });
   const uploadClient = gmailClient(token, { prefix: GMAIL_UPLOAD_BASE, throwHttpErrors: false, timeout: UPLOAD_TIMEOUT_MS });
 
-  const readJson = async <T>(action: string, request: Promise<Response>): Promise<T> =>
-    (await ensureOk(action, await request)).json() as Promise<T>;
-
   const listMessages = (
     labelIds = ['INBOX'],
     maxResults = DEFAULT_LIST_SIZE,
@@ -139,10 +144,11 @@ export const createApiMethods = (token: string): ApiMethods => {
     const searchParams = new URLSearchParams({ maxResults: String(maxResults) });
     for (const labelId of labelIds) searchParams.append('labelIds', labelId);
     if (pageToken) searchParams.set('pageToken', pageToken);
-    return readJson('list messages', client.get('users/me/messages', { searchParams, signal }));
+    return readJson('list messages', client.get('users/me/messages', { searchParams, signal }), messagePageSchema);
   };
 
-  const getMessage = (id: string): Promise<GmailMessage> => readJson('read message', client.get(messagePath(id)));
+  const getMessage = (id: string): Promise<GmailMessage> =>
+    readJson('read message', client.get(messagePath(id)), gmailMessageSchema);
 
   const getBatchMessages = async (ids: string[]): Promise<GmailMessage[]> => {
     const results = await mapWithConcurrency(ids, BATCH_CONCURRENCY, getMessage);
@@ -166,7 +172,7 @@ export const createApiMethods = (token: string): ApiMethods => {
 
   const uploadMessage = async (options: SendEmailOptions, attachments: MimeAttachment[]): Promise<Response> => {
     if (totalAttachmentBytes(attachments) > MAX_SEND_ATTACHMENT_BYTES) {
-      throw new GmailApiError('Attachments are larger than Gmail allows');
+      throw new UserFacingError('Attachments are larger than Gmail allows');
     }
     const message = await buildMultipartMessage(envelopeHeaders(options), options.body, attachments);
     const upload = buildUploadBody(message, { threadId: options.threadId });
@@ -178,7 +184,7 @@ export const createApiMethods = (token: string): ApiMethods => {
   };
 
   return {
-    getUserProfile: () => readJson('read profile', client.get('users/me/profile')),
+    getUserProfile: () => readJson('read profile', client.get('users/me/profile'), profileSchema),
 
     listMessages,
 
@@ -187,7 +193,9 @@ export const createApiMethods = (token: string): ApiMethods => {
     searchEmails: async (query, maxResults, pageToken) => {
       const searchParams = new URLSearchParams({ q: query, maxResults: String(maxResults) });
       if (pageToken) searchParams.set('pageToken', pageToken);
-      return toEmailPage(await readJson('search messages', client.get('users/me/messages', { searchParams })));
+      return toEmailPage(
+        await readJson('search messages', client.get('users/me/messages', { searchParams }), messagePageSchema)
+      );
     },
 
     getMessage,
@@ -195,11 +203,12 @@ export const createApiMethods = (token: string): ApiMethods => {
     getBatchMessages,
 
     async getThread(threadId) {
-      const data = await readJson<{ messages?: GmailMessage[] }>(
+      const data = await readJson(
         'read thread',
-        client.get(`users/me/threads/${encodeURIComponent(threadId)}`)
+        client.get(`users/me/threads/${encodeURIComponent(threadId)}`),
+        gmailThreadSchema
       );
-      return (data.messages ?? []).map(parseMessage);
+      return data.messages.map(parseMessage);
     },
 
     async sendEmail(options) {
@@ -209,17 +218,17 @@ export const createApiMethods = (token: string): ApiMethods => {
         : client.post('users/me/messages/send', {
             json: { raw: buildRawMessage(options), threadId: options.threadId },
           });
-      return readJson('send email', request);
+      return readJson('send email', request, messageRefSchema);
     },
 
     async createDraft(options) {
-      const data = await readJson<{ id: string }>(
+      return readJson(
         'create draft',
         client.post('users/me/drafts', {
           json: { message: { raw: buildRawMessage(options), threadId: options.threadId } },
-        })
+        }),
+        draftSchema
       );
-      return { id: data.id };
     },
 
     async deleteDraft(id) {
@@ -228,13 +237,14 @@ export const createApiMethods = (token: string): ApiMethods => {
     },
 
     async getAttachment(messageId, attachmentId) {
-      const { data } = await readJson<{ data?: string }>(
+      const { data } = await readJson(
         'download attachment',
         client.get(`${messagePath(messageId)}/attachments/${encodeURIComponent(attachmentId)}`, {
           timeout: UPLOAD_TIMEOUT_MS,
-        })
+        }),
+        attachmentSchema
       );
-      if (!data) throw new GmailApiError('Attachment is empty or unavailable');
+      if (!data) throw new UserFacingError('Attachment is empty or unavailable');
       return base64UrlToBytes(data);
     },
 

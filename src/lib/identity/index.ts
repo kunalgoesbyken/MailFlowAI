@@ -1,4 +1,4 @@
-import { HttpError } from '@/lib/http-error';
+import { HttpError } from '@/lib/errors';
 import { DEFAULT_PROVIDER_ID, isProviderId, type ProviderId } from '@/services/mail/provider-id';
 import { verifyGoogleIdentity } from './google';
 import { PROVIDER_HEADER } from './provider-header';

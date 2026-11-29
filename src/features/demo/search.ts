@@ -1,3 +1,4 @@
+import { DAY_MS } from '@/lib/time';
 import { SYSTEM_LABEL } from '@/services/mail/system-labels';
 import { CATEGORY_LABEL } from './label-ids';
 
@@ -23,7 +24,6 @@ type Term = (message: SearchableMessage) => boolean;
 
 export const HIDDEN_LABELS: ReadonlySet<string> = new Set([SYSTEM_LABEL.trash, SYSTEM_LABEL.spam]);
 
-const DAY_MS = 24 * 60 * 60 * 1000;
 const AGE_UNITS = new Map([
   ['d', DAY_MS],
   ['m', 30 * DAY_MS],

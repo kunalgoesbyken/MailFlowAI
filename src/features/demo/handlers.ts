@@ -1,5 +1,5 @@
 import type { GmailHeader } from '@/types/email';
-import { base64UrlDecode } from '@/lib/utils';
+import { base64UrlDecode } from '@/lib/base64';
 import { SYSTEM_LABEL } from '@/services/mail/system-labels';
 import { parseMessage, parseUpload } from './mime';
 import {

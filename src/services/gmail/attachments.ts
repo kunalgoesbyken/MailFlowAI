@@ -1,5 +1,5 @@
 import type { EmailAttachment, GmailMessagePayload } from '@/types/email';
-import { cleanFilename, sanitizeMimeType } from './mime';
+import { cleanFilename, sanitizeMimeType } from '@/lib/file-safety';
 
 const CONTENT_ID_OPEN = '<';
 const CONTENT_ID_CLOSE = '>';

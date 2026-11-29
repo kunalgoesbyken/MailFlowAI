@@ -1,6 +1,6 @@
 import { aiRoute } from '@/lib/ai-route';
 import { parseBody, runObject } from '@/lib/ai-model';
-import { HttpError } from '@/lib/http-error';
+import { HttpError } from '@/lib/errors';
 import { VOICE_LIMITS } from '@/features/voice/limits';
 import { draftOutputSchema, draftRequestSchema } from '@/features/voice/schemas';
 import { cleanMultiline } from '@/features/voice/text';

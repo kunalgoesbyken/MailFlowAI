@@ -10,6 +10,8 @@ import { getOAuthConfig, initiateOAuth } from '@/services/auth';
 import { clearAllTokens, getTimestamp, getToken, setTimestamp, storeToken } from '@/lib/token-storage';
 import { hasPendingSends } from '@/features/flow/undo-send';
 import { clearAccountData, sweepAccountData } from '@/lib/account-data';
+import { UserFacingError } from '@/lib/errors';
+import { session } from '@/lib/safe-storage';
 import { storageAccountOfKey } from '@/features/flow/account';
 
 export const MAX_ACCOUNTS = 3;
@@ -40,29 +42,7 @@ const canonicalKey = (stored: string): AccountKey => {
   return toAccountKey(provider, address);
 };
 
-const readSession = (key: string): string | null => {
-  try {
-    return typeof window === 'undefined' ? null : sessionStorage.getItem(key);
-  } catch {
-    return null;
-  }
-};
-
-const writeSession = (key: string, value: string | null): void => {
-  if (value === null) sessionStorage.removeItem(key);
-  else sessionStorage.setItem(key, value);
-};
-
-const readParked = (): StoredAccount[] => {
-  const raw = readSession(PARKED_KEY);
-  if (!raw) return [];
-  try {
-    const parsed = parkedSchema.safeParse(JSON.parse(raw));
-    return parsed.success ? parsed.data : [];
-  } catch {
-    return [];
-  }
-};
+const readParked = (): StoredAccount[] => session.readJson(PARKED_KEY, parkedSchema) ?? [];
 
 const readSlot = (): SlotTokens => ({ access: getToken('access'), refresh: getToken('refresh'), timestamp: getTimestamp() });
 
@@ -80,7 +60,13 @@ export const refreshVault = (): void => {
 };
 
 const writeParked = (accounts: StoredAccount[]): void => {
-  writeSession(PARKED_KEY, accounts.length ? JSON.stringify(accounts) : null);
+  if (accounts.length) session.writeJson(PARKED_KEY, accounts);
+  else session.remove(PARKED_KEY);
+};
+
+const writeActive = (key: AccountKey | null): void => {
+  if (key === null) session.remove(ACTIVE_KEY);
+  else session.set(ACTIVE_KEY, key);
 };
 
 const keyOfUser = (user: UserProfile | null): AccountKey | null =>
@@ -88,18 +74,18 @@ const keyOfUser = (user: UserProfile | null): AccountKey | null =>
 
 const getActiveAccount = (): AccountKey | null => {
   if (!hasSlot()) return null;
-  const recorded = readSession(ACTIVE_KEY);
+  const recorded = session.get(ACTIVE_KEY);
   return recorded ? canonicalKey(recorded) : keyOfUser(useAppStore.getState().user);
 };
 
 export const activeProviderId = (): ProviderId => {
-  const recorded = readSession(ACTIVE_KEY);
+  const recorded = session.get(ACTIVE_KEY);
   return recorded ? parseAccountKey(recorded).provider : DEFAULT_PROVIDER_ID;
 };
 
 const clearSlot = (): void => {
   clearAllTokens();
-  writeSession(ACTIVE_KEY, null);
+  writeActive(null);
 };
 
 const fillSlot = (account: StoredAccount): void => {
@@ -107,7 +93,7 @@ const fillSlot = (account: StoredAccount): void => {
   if (account.access) storeToken('access', account.access);
   if (account.refresh) storeToken('refresh', account.refresh);
   if (account.timestamp) setTimestamp(account.timestamp);
-  writeSession(ACTIVE_KEY, keyOf(account));
+  writeActive(keyOf(account));
 };
 
 const parkActive = (): void => {
@@ -118,18 +104,18 @@ const parkActive = (): void => {
 };
 
 const freshen = async (account: StoredAccount): Promise<StoredAccount> => {
-  if (!account.refresh) throw new Error(`${account.email} needs you to sign in again`);
+  if (!account.refresh) throw new UserFacingError(`${account.email} needs you to sign in again`);
   try {
     const tokens = await refreshToken(account.refresh);
     return { ...account, access: tokens.access_token, refresh: tokens.refresh_token ?? account.refresh, timestamp: Date.now() };
   } catch {
-    throw new Error(`Could not open ${account.email}. Try again, or sign out of it and add it again.`);
+    throw new UserFacingError(`Could not open ${account.email}. Try again, or sign out of it and add it again.`);
   }
 };
 
 const assertNothingUnsent = (): void => {
-  if (hasPendingSends()) throw new Error('A message is still sending. Wait a few seconds, then try again.');
-  if (useAppStore.getState().compose) throw new Error('Send or close the message you are writing first.');
+  if (hasPendingSends()) throw new UserFacingError('A message is still sending. Wait a few seconds, then try again.');
+  if (useAppStore.getState().compose) throw new UserFacingError('Send or close the message you are writing first.');
 };
 
 const reloadMailbox = (): void => {
@@ -138,7 +124,7 @@ const reloadMailbox = (): void => {
 
 const activate = async (key: AccountKey): Promise<void> => {
   const target = readParked().find((account) => keyOf(account) === key);
-  if (!target) throw new Error(`${parseAccountKey(key).address} is no longer signed in here`);
+  if (!target) throw new UserFacingError(`${parseAccountKey(key).address} is no longer signed in here`);
   const fresh = await freshen(target);
   parkActive();
   writeParked(readParked().filter((account) => keyOf(account) !== key));
@@ -179,9 +165,9 @@ export const signOutAccount = async (key: AccountKey): Promise<void> => {
 };
 
 export const startAddAccount = (): void => {
-  if (!getOAuthConfig().clientId) throw new Error('Google sign-in is not configured');
+  if (!getOAuthConfig().clientId) throw new UserFacingError('Google sign-in is not configured');
   if (getActiveAccount() && !hasRoomForAccount(readParked().length)) {
-    throw new Error(`You can keep up to ${MAX_ACCOUNTS} accounts signed in`);
+    throw new UserFacingError(`You can keep up to ${MAX_ACCOUNTS} accounts signed in`);
   }
   assertNothingUnsent();
   initiateOAuth(ADD_ACCOUNT_PROMPT);
@@ -227,10 +213,6 @@ export const completeSignIn = async (provider: ProviderId, tokens: TokenResponse
 useAppStore.subscribe((state, previous) => {
   const key = keyOfUser(state.user);
   if (!key || key === keyOfUser(previous.user) || !hasSlot()) return;
-  try {
-    writeSession(ACTIVE_KEY, key);
-  } catch {
-    return;
-  }
+  writeActive(key);
   refreshVault();
 });

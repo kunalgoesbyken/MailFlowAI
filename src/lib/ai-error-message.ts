@@ -1,8 +1,8 @@
-import { AiError } from './ai-client';
 import { AI_ERROR } from './ai-errors';
 import { creditsUsedMessage, useAiCredits } from './ai-credits-store';
+import { AiError, UserFacingError } from './errors';
 
-export class UserFacingError extends Error {}
+export { UserFacingError } from './errors';
 
 const NOT_CONFIGURED_MESSAGE = 'AI is not configured on this server.';
 
@@ -27,8 +27,8 @@ export const describeAiCode = (code: string): string | null => {
   return null;
 };
 
-export const describeAiError = (error: unknown): string => {
+export const describeAiError = (error: unknown, fallback: string = FALLBACK_MESSAGE): string => {
   if (error instanceof UserFacingError) return error.message;
-  if (error instanceof AiError) return describeAiCode(error.message) ?? MESSAGES_BY_STATUS[error.status] ?? FALLBACK_MESSAGE;
-  return FALLBACK_MESSAGE;
+  if (error instanceof AiError) return describeAiCode(error.message) ?? MESSAGES_BY_STATUS[error.status] ?? fallback;
+  return fallback;
 };

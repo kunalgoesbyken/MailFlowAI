@@ -1,4 +1,5 @@
 import { APP_PATH } from '@/lib/routes';
+import { session } from '@/lib/safe-storage';
 import { DEFAULT_DEMO_PROFILE_ID, isDemoProfileId, type DemoProfileId } from './profile-ids';
 
 const DEMO_HEADER = 'x-mailflow-demo';
@@ -18,16 +19,12 @@ export const SIGN_IN_PATH = `${APP_PATH}?${DEMO_PARAM}=${OFF}`;
 export const isDemoMode = (): boolean => {
   if (typeof window === 'undefined') return false;
   const param = new URLSearchParams(window.location.search).get(DEMO_PARAM);
-  try {
-    if (param === ON) sessionStorage.setItem(DEMO_FLAG, ON);
-    if (param === OFF) {
-      sessionStorage.removeItem(DEMO_FLAG);
-      sessionStorage.removeItem(PROFILE_FLAG);
-    }
-    return sessionStorage.getItem(DEMO_FLAG) === ON;
-  } catch {
-    return param === ON;
+  if (param === ON) session.set(DEMO_FLAG, ON);
+  if (param === OFF) {
+    session.remove(DEMO_FLAG);
+    session.remove(PROFILE_FLAG);
   }
+  return param === ON || session.get(DEMO_FLAG) === ON;
 };
 
 const requestedProfile = (params: URLSearchParams): string | null =>
@@ -36,14 +33,11 @@ const requestedProfile = (params: URLSearchParams): string | null =>
 export const demoProfileId = (): DemoProfileId => {
   if (typeof window === 'undefined') return DEFAULT_DEMO_PROFILE_ID;
   const requested = requestedProfile(new URLSearchParams(window.location.search));
-  try {
-    if (requested !== null && isDemoProfileId(requested)) sessionStorage.setItem(PROFILE_FLAG, requested);
-    else if (requested !== null) sessionStorage.removeItem(PROFILE_FLAG);
-    const stored = sessionStorage.getItem(PROFILE_FLAG);
-    return isDemoProfileId(stored) ? stored : DEFAULT_DEMO_PROFILE_ID;
-  } catch {
-    return isDemoProfileId(requested) ? requested : DEFAULT_DEMO_PROFILE_ID;
-  }
+  if (requested !== null && isDemoProfileId(requested)) session.set(PROFILE_FLAG, requested);
+  else if (requested !== null) session.remove(PROFILE_FLAG);
+  const stored = session.get(PROFILE_FLAG);
+  if (isDemoProfileId(stored)) return stored;
+  return isDemoProfileId(requested) ? requested : DEFAULT_DEMO_PROFILE_ID;
 };
 
 export const leaveDemo = (): void => {
@@ -52,12 +46,8 @@ export const leaveDemo = (): void => {
     url.searchParams.delete(DEMO_PARAM);
     window.history.replaceState(window.history.state, '', url);
   }
-  try {
-    sessionStorage.removeItem(DEMO_FLAG);
-    sessionStorage.removeItem(PROFILE_FLAG);
-  } catch {
-    return;
-  }
+  session.remove(DEMO_FLAG);
+  session.remove(PROFILE_FLAG);
 };
 
 export const demoScopedKey = (name: string): string => (isDemoMode() ? `${name}${DEMO_SUFFIX}` : name);

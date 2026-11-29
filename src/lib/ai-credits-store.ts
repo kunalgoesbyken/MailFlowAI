@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { z } from 'zod';
 import { AI_CREDIT_HEADERS } from '@/lib/ai-credit-headers';
+import { formatTime } from '@/lib/format';
 
 type CreditsState = { limit: number | null; remaining: number | null; resetAt: Date | null };
 
@@ -12,8 +13,6 @@ const countSchema = z
 const instantSchema = z.string().datetime();
 
 const EMPTY: CreditsState = { limit: null, remaining: null, resetAt: null };
-
-const timeFormat = new Intl.DateTimeFormat(undefined, { timeStyle: 'short' });
 
 export const useAiCredits = create<CreditsState>()(() => EMPTY);
 
@@ -54,7 +53,7 @@ export const recordAiCredits = (headers: Headers): void => {
 export const isAiExhausted = ({ remaining, resetAt }: CreditsState): boolean => remaining === 0 && resetAt !== null;
 
 export const creditsUsedMessage = (resetAt: Date | null): string =>
-  resetAt ? `Daily AI credits used. Resets at ${timeFormat.format(resetAt)}` : 'Daily AI credits used.';
+  resetAt ? `Daily AI credits used. Resets at ${formatTime(resetAt)}` : 'Daily AI credits used.';
 
 export const remainingAiCredits = (): number | null => useAiCredits.getState().remaining;
 

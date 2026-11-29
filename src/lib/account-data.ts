@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { local } from './safe-storage';
 
 export type AccountCleanup = (account: string) => Promise<void> | void;
 
@@ -12,22 +13,11 @@ export const registerAccountCleanup = (cleanup: AccountCleanup): void => {
   cleanups.add(cleanup);
 };
 
-const readPending = (): string[] => {
-  try {
-    const parsed = pendingSchema.safeParse(JSON.parse(localStorage.getItem(PENDING_KEY) ?? '[]'));
-    return parsed.success ? parsed.data : [];
-  } catch {
-    return [];
-  }
-};
+const readPending = (): string[] => local.readJson(PENDING_KEY, pendingSchema) ?? [];
 
 const writePending = (accounts: string[]): void => {
-  try {
-    if (accounts.length) localStorage.setItem(PENDING_KEY, JSON.stringify(accounts));
-    else localStorage.removeItem(PENDING_KEY);
-  } catch {
-    return;
-  }
+  if (accounts.length) local.writeJson(PENDING_KEY, accounts);
+  else local.remove(PENDING_KEY);
 };
 
 const setPending = (account: string, pending: boolean): void => {
