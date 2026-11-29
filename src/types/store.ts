@@ -16,7 +16,7 @@ export type ComposeDraft = {
   isAIComposed: boolean;
 };
 
-export type AppState = {
+type AppState = {
   user: UserProfile | null;
   isAuthenticated: boolean;
 
@@ -33,7 +33,7 @@ export type AppState = {
   sortOrder: SortOrder;
 };
 
-export type AppActions = {
+type AppActions = {
   setUser: (user: UserProfile | null) => void;
   logout: () => void;
 

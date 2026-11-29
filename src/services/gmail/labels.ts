@@ -3,7 +3,7 @@ import { GmailApiError, HTTP_STATUS, ensureOk } from './errors';
 
 export type GmailLabel = { id: string; name: string; type: 'system' | 'user' };
 
-export type GmailLabelCounts = { messagesTotal: number; messagesUnread: number };
+type GmailLabelCounts = { messagesTotal: number; messagesUnread: number };
 
 export type LabelMethods = {
   listLabels(): Promise<GmailLabel[]>;

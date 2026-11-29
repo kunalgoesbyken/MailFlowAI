@@ -1,12 +1,13 @@
-import { APP_PATH, HOME_PATH } from '@/lib/routes';
+import { APP_PATH } from '@/lib/routes';
 
-export const DEMO_HEADER = 'x-mailflow-demo';
+const DEMO_HEADER = 'x-mailflow-demo';
 export const DEMO_ACCOUNT = 'demo@mailflow.app';
 export const DEMO_TOKEN = 'demo';
 const DEMO_PARAM = 'demo';
 const DEMO_FLAG = 'mailflow-demo';
 const ON = '1';
 const OFF = '0';
+const DEMO_SUFFIX = '-demo';
 
 export const DEMO_ENTRY_PATH = `${APP_PATH}?${DEMO_PARAM}=${ON}`;
 export const SIGN_IN_PATH = `${APP_PATH}?${DEMO_PARAM}=${OFF}`;
@@ -36,12 +37,9 @@ export const leaveDemo = (): void => {
   }
 };
 
-export const exitDemo = (): void => {
-  leaveDemo();
-  window.location.assign(HOME_PATH);
-};
+export const demoScopedKey = (name: string): string => (isDemoMode() ? `${name}${DEMO_SUFFIX}` : name);
 
-export const demoScopedKey = (name: string): string => (isDemoMode() ? `${name}-demo` : name);
+export const isDemoScoped = (name: string): boolean => name.endsWith(DEMO_SUFFIX);
 
 export const demoHeaders = (): Record<string, string> => ({ [DEMO_HEADER]: ON });
 

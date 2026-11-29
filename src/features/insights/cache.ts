@@ -1,9 +1,10 @@
 import { registerAccountCleanup } from '@/lib/account-data';
 import { openIdb } from '@/lib/idb';
+import { demoScopedKey } from '@/features/demo/is-demo';
 import type { InsightsSnapshot } from './types';
 
 const STORE = 'snapshots';
-const db = openIdb('mailflow-insights', 1, [{ name: STORE, keyPath: 'account' }]);
+const db = openIdb(demoScopedKey('mailflow-insights'), 1, [{ name: STORE, keyPath: 'account' }]);
 export const SNAPSHOT_VERSION = 1;
 
 export const readSnapshot = async (account: string): Promise<InsightsSnapshot | null> => {

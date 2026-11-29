@@ -41,7 +41,7 @@ const useVoiceStore = create<VoiceState>()(
     }),
     {
       name: STORAGE_KEY,
-      storage: accountScopedStorage(STORAGE_KEY, legacyOwner),
+      storage: accountScopedStorage(legacyOwner),
       skipHydration: true,
       partialize: (state) => ({ voice: state.voice }),
       merge: (persisted, current) => {

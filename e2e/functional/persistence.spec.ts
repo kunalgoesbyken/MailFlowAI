@@ -66,7 +66,7 @@ test.describe('offline', () => {
     test('reloading while offline shows the saved inbox instead of the landing page', async ({ page, context }) => {
       await openDemo(page);
       await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker?.controller)), { timeout: 20_000 }).toBe(true);
-      await expect.poll(() => indexedDbNames(page), { timeout: 10_000 }).toContain('mailflow-offline');
+      await expect.poll(() => indexedDbNames(page), { timeout: 10_000 }).toContain('mailflow-offline-demo');
       await context.setOffline(true);
       await page.reload();
       await expect(page.getByRole('link', { name: 'Try the demo' })).toHaveCount(0);

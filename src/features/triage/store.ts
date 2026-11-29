@@ -64,7 +64,7 @@ export const useTriageStore = create<TriageState & TriageActions>()(
     }),
     {
       name: STORAGE_KEY,
-      storage: accountScopedStorage(STORAGE_KEY),
+      storage: accountScopedStorage(),
       partialize: (state) => ({ mode: state.mode, lastDigestAt: state.lastDigestAt }),
       skipHydration: true,
       onRehydrateStorage: () => () => useTriageStore.setState({ hydrated: true }),

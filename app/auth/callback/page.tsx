@@ -102,7 +102,7 @@ function AuthCallbackContent() {
         setTimeout(() => router.replace(APP_PATH), REDIRECT_DELAY_MS);
       } catch (err) {
         const message = err instanceof Error ? err.message : EXCHANGE_FAILED;
-        logError(createAuthError({ userMessage: message, originalError: err instanceof Error ? err : undefined }));
+        logError(createAuthError({ userMessage: message, originalError: err }));
         fail({ code: 'exchange_failed', message, showCode: false });
       }
     };

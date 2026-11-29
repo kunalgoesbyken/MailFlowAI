@@ -1,5 +1,5 @@
 import type { z } from 'zod';
-import { isDemoMode } from '@/features/demo/is-demo';
+import { demoScopedKey, isDemoMode } from '@/features/demo/is-demo';
 import { registerAccountCleanup } from '@/lib/account-data';
 import { belongsTo, openIdb } from '@/lib/idb';
 
@@ -10,7 +10,7 @@ export const STORES = {
 
 export type StoreName = (typeof STORES)[keyof typeof STORES]['name'];
 
-const db = openIdb('mailflow-flow', 1, Object.values(STORES));
+const db = openIdb(demoScopedKey('mailflow-flow'), 1, Object.values(STORES));
 
 type MemoryStores = Map<StoreName, Map<string, unknown>>;
 

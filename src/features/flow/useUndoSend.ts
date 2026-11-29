@@ -1,7 +1,7 @@
 import { useCallback, useEffect } from 'react';
 import { toast } from 'sonner';
 import { refreshFolder } from '@/features/mail/mailbox';
-import { showSendSuccess } from '@/lib/toast';
+import { showSendSuccess } from './send-toasts';
 import { useFlowStore } from './flow-store';
 import { hasWaitingRestores, restoreToComposer, restoreWaitingOnClose, type RestoreOutcome } from './compose-restore';
 import { trackReply } from './reminders';
@@ -20,7 +20,7 @@ export function useUndoSend() {
 
     const handlers: SendHandlers = {
       onSent: (sent, sentOptions, result) => {
-        showSendSuccess(sent.to);
+        showSendSuccess();
         if (sentOptions.remindInDays) {
           trackReply({
             threadId: result.threadId,

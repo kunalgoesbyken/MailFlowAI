@@ -1,9 +1,10 @@
 import type { Email } from '@/types/email';
 import { registerAccountCleanup } from '@/lib/account-data';
 import { openIdb } from '@/lib/idb';
+import { demoScopedKey } from '@/features/demo/is-demo';
 
 const STORE = 'inbox';
-const db = openIdb('mailflow-offline', 1, [{ name: STORE, keyPath: 'account' }]);
+const db = openIdb(demoScopedKey('mailflow-offline'), 1, [{ name: STORE, keyPath: 'account' }]);
 
 const INBOX_CACHE_LIMIT = 100;
 const MAX_BODY_CHARS = 200_000;

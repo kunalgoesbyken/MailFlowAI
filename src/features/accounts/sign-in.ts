@@ -14,7 +14,7 @@ export const signIn = (): void => {
   try {
     initiateOAuth();
   } catch (error) {
-    logError(createAuthError({ userMessage: LOGIN_FAILED, originalError: error instanceof Error ? error : undefined }));
+    logError(createAuthError({ userMessage: LOGIN_FAILED, originalError: error }));
     alert(LOGIN_FAILED);
   }
 };

@@ -82,7 +82,7 @@ export type GmailHeader = {
   value: string;
 };
 
-export type GmailMessageBody = {
+type GmailMessageBody = {
   attachmentId?: string;
   data?: string;
   size?: number;

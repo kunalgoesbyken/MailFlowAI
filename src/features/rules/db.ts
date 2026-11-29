@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { registerAccountCleanup } from '@/lib/account-data';
 import { belongsTo, openIdb } from '@/lib/idb';
+import { demoScopedKey } from '@/features/demo/is-demo';
 import { ruleSchema } from './schema';
 
 const ACCOUNT_INDEX = 'account';
@@ -62,7 +63,7 @@ export type HistoryEntry = z.infer<typeof historyEntrySchema>;
 export type RuleSettings = z.infer<typeof ruleSettingsSchema>;
 
 const db = openIdb(
-  'mailflow-rules',
+  demoScopedKey('mailflow-rules'),
   1,
   Object.values(STORES).map((store) => ({ ...store, indexes: store.keyPath === ACCOUNT_INDEX ? [] : [ACCOUNT_INDEX] }))
 );

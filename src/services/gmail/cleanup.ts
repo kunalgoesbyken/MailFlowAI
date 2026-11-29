@@ -4,9 +4,9 @@ import { GmailApiError } from './errors';
 import { createLabelMethods, type GmailLabel } from './labels';
 
 export const BATCH_MODIFY_LIMIT = 1000;
-export const LIST_PAGE_SIZE = 500;
+const LIST_PAGE_SIZE = 500;
 
-export type MessageIdPage = { ids: string[]; nextPageToken?: string };
+type MessageIdPage = { ids: string[]; nextPageToken?: string };
 
 export type CleanupApi = {
   listMessageIds(labelId: string, pageToken?: string, signal?: AbortSignal): Promise<MessageIdPage>;

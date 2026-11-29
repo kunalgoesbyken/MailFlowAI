@@ -16,6 +16,7 @@ import {
 import { registerCommands } from '@/features/flow/commands';
 import {
   MAX_ACCOUNTS,
+  hasRoomForAccount,
   refreshVault,
   signOutAccount,
   signOutAll,
@@ -63,7 +64,7 @@ export function AccountSwitcher() {
           title: 'Add another Google account',
           group: 'Accounts',
           keywords: ['account', 'sign in', 'login'],
-          isAvailable: () => useAppStore.getState().isAuthenticated && useVaultStore.getState().parked.length + 1 < MAX_ACCOUNTS,
+          isAvailable: () => useAppStore.getState().isAuthenticated && hasRoomForAccount(useVaultStore.getState().parked.length),
           run: () => attempt(startAddAccount),
         },
       ]),
@@ -81,7 +82,7 @@ export function AccountSwitcher() {
   }
 
   const current = active ?? (userEmail ? normalizeAccount(userEmail) : '');
-  const canAdd = parked.length + 1 < MAX_ACCOUNTS;
+  const canAdd = hasRoomForAccount(parked.length);
   const run = (action: () => Promise<void>) => async () => {
     setBusy(true);
     await action();

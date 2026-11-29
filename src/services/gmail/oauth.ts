@@ -16,7 +16,7 @@ const tokenErrorSchema = z.object({ error: z.string() });
 
 export type TokenResponse = z.infer<typeof tokenResponseSchema>;
 
-export class OAuthTokenError extends Error {
+class OAuthTokenError extends Error {
   constructor(
     message: string,
     readonly code: string | null
