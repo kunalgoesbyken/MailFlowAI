@@ -26,13 +26,13 @@ function ListPositionNav({ emailId }: { emailId: string }) {
   if (!list) return null;
 
   return (
-    <div className="ms-auto flex shrink-0 items-center gap-1">
+    <nav aria-label="Conversations" className="ms-auto flex shrink-0 items-center gap-1">
       <span className="px-2 text-xs tabular-nums text-ink-muted max-sm:hidden">
         {formatCount(list.position)} of {formatCount(list.total)}
       </span>
       <IconButton icon={ChevronLeft} label="Newer" disabled={!list.goToPrevious} onClick={list.goToPrevious ?? undefined} />
       <IconButton icon={ChevronRight} label="Older" disabled={!list.goToNext} onClick={list.goToNext ?? undefined} />
-    </div>
+    </nav>
   );
 }
 

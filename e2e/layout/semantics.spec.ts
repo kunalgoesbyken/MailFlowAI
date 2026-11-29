@@ -77,18 +77,21 @@ for (const { name, size, touch } of sizes) {
 
     test('compose, palette and assistant fields have real labels, not just placeholders', async ({ page }) => {
       await openDemo(page);
+      const unlabeled = async (): Promise<string[]> =>
+        page.evaluate(() =>
+          Array.from(document.querySelectorAll('input:not([type="hidden"]), textarea, select'))
+            .filter((el) => el.checkVisibility())
+            .filter((el) => {
+              const labelled = el.getAttribute('aria-label') || el.getAttribute('aria-labelledby') || (el as HTMLInputElement).labels?.length;
+              return !labelled;
+            })
+            .map((el) => `${el.tagName.toLowerCase()}[placeholder=${el.getAttribute('placeholder') ?? ''}]`)
+        );
       await openCompose(page);
+      const composeFields = await unlabeled();
+      await composeDialog(page).getByRole('button', { name: 'Close', exact: true }).click();
       await openAssistant(page);
-      const unlabeled = await page.evaluate(() =>
-        Array.from(document.querySelectorAll('input:not([type="hidden"]), textarea, select'))
-          .filter((el) => el.checkVisibility())
-          .filter((el) => {
-            const labelled = el.getAttribute('aria-label') || el.getAttribute('aria-labelledby') || (el as HTMLInputElement).labels?.length;
-            return !labelled;
-          })
-          .map((el) => `${el.tagName.toLowerCase()}[placeholder=${el.getAttribute('placeholder') ?? ''}]`)
-      );
-      expect(unlabeled, 'fields named only by their placeholder').toEqual([]);
+      expect([...composeFields, ...(await unlabeled())], 'fields named only by their placeholder').toEqual([]);
     });
 
     test(`inputs use at least ${IOS_ZOOM_SAFE_FONT_PX}px text so iOS does not zoom on focus`, async ({ page }) => {
