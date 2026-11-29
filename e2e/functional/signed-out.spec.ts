@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import { emailRows, expect, test } from '../fixtures';
 
 const SETUP_PATH = '**/api/setup';
-const READY = { googleClientId: true, googleClientSecret: true, groqApiKey: true };
+const READY = { googleClientId: true, groqApiKey: true };
 const SETUP_GUIDE = /docs\/self-hosting\.md$/;
 
 const mockSetup = (page: Page, status: Record<string, boolean>) => page.route(SETUP_PATH, (route) => route.fulfill({ status: 200, json: status }));
@@ -35,13 +35,13 @@ test.describe('opening the app without a session', () => {
 
 test.describe('a server that is missing settings', () => {
   test('lists the missing settings and links the guide instead of a broken Sign in', async ({ page }) => {
-    await mockSetup(page, { ...READY, googleClientSecret: false, groqApiKey: false });
+    await mockSetup(page, { googleClientId: false, groqApiKey: false });
     await page.goto('/app?demo=0');
     await expect(page.getByRole('heading', { level: 1, name: 'Finish setting up MailFlowAI' })).toBeVisible();
     const list = page.getByRole('list', { name: 'Missing settings' });
-    await expect(list.getByText('GMAIL_CLIENT_SECRET')).toBeVisible();
+    await expect(list.getByText('NEXT_PUBLIC_GMAIL_CLIENT_ID')).toBeVisible();
     await expect(list.getByText('GROQ_API_KEY')).toBeVisible();
-    await expect(list.getByText('NEXT_PUBLIC_GMAIL_CLIENT_ID')).toHaveCount(0);
+    await expect(list.getByText('GMAIL_CLIENT_SECRET')).toHaveCount(0);
     await expect(page.getByRole('link', { name: 'Open the setup guide' })).toHaveAttribute('href', SETUP_GUIDE);
     await expect(page.getByRole('link', { name: 'Try the demo' })).toHaveAttribute('href', '/app?demo=1');
     await expect(page.getByRole('button', { name: 'Sign in with Google' })).toHaveCount(0);
@@ -58,7 +58,7 @@ test.describe('a server that is missing settings', () => {
     const response = await request.get('/api/setup');
     expect(response.ok()).toBe(true);
     const body = (await response.json()) as Record<string, unknown>;
-    expect(Object.keys(body).sort()).toEqual(['googleClientId', 'googleClientSecret', 'groqApiKey']);
+    expect(Object.keys(body).sort()).toEqual(['googleClientId', 'groqApiKey']);
     expect(Object.values(body).every((value) => typeof value === 'boolean')).toBe(true);
   });
 });

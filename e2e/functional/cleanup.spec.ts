@@ -68,12 +68,12 @@ test.describe('cleanup senders', () => {
   test('one-click unsubscribe marks the sender and offers to clear the rest', async ({ demoPage: page }) => {
     await scan(page);
     await senderRow(page, OAKLINE).getByRole('button', { name: 'Unsubscribe' }).click();
-    await expect(toast(page, 'Unsubscribed from Oakline Outfitters')).toBeVisible();
-    const followUp = planDialog(page, 'Unsubscribed from Oakline Outfitters');
+    await expect(toast(page, 'Unsubscribe request sent to Oakline Outfitters')).toBeVisible();
+    const followUp = planDialog(page, 'Unsubscribe request sent to Oakline Outfitters');
     await expect(followUp).toContainText('3 messages from this sender are still in your inbox.');
     await followUp.getByRole('button', { name: 'Keep them' }).click();
     await expect(followUp).toBeHidden();
-    await expect(senderRow(page, OAKLINE)).toContainText('Unsubscribed');
+    await expect(senderRow(page, OAKLINE)).toContainText('Request sent');
   });
 
   test('archiving a sender from cleanup also removes their mail from the inbox view', async ({ demoPage: page }) => {
@@ -124,7 +124,7 @@ test.describe('cleanup senders', () => {
     await expect(toast(page, 'Review the unsubscribe email and send it')).toBeVisible();
     await expect(composer(page).getByPlaceholder('To')).toHaveValue('leave@mosaicroasters.example');
     await expect(composer(page).getByPlaceholder('Subject')).toHaveValue('unsubscribe');
-    await expect(senderRow(page, MOSAIC)).not.toContainText('Unsubscribed');
+    await expect(senderRow(page, MOSAIC)).not.toContainText('Request sent');
   });
 
   test('bulk unsubscribe skips senders without one-click support and says so', async ({ demoPage: page }) => {
@@ -135,9 +135,9 @@ test.describe('cleanup senders', () => {
     const plan = planDialog(page, 'Unsubscribe from 1 sender?');
     await expect(plan).toContainText('1 selected sender without one-click support will be skipped.');
     await plan.getByRole('button', { name: 'Unsubscribe', exact: true }).click();
-    await expect(toast(page, 'Unsubscribed from 1 sender')).toBeVisible();
-    await expect(senderRow(page, OAKLINE)).toContainText('Unsubscribed');
-    await expect(senderRow(page, MOSAIC)).not.toContainText('Unsubscribed');
+    await expect(toast(page, 'Unsubscribe request sent to 1 sender')).toBeVisible();
+    await expect(senderRow(page, OAKLINE)).toContainText('Request sent');
+    await expect(senderRow(page, MOSAIC)).not.toContainText('Request sent');
   });
 
   test('bulk unsubscribe with only mailto senders explains why nothing happens', async ({ demoPage: page }) => {
@@ -158,11 +158,11 @@ test.describe('cleanup senders', () => {
   test('a rescan resets selections and unsubscribed marks are kept for the session', async ({ demoPage: page }) => {
     await scan(page);
     await senderRow(page, OAKLINE).getByRole('button', { name: 'Unsubscribe' }).click();
-    await planDialog(page, 'Unsubscribed from Oakline Outfitters').getByRole('button', { name: 'Keep them' }).click();
+    await planDialog(page, 'Unsubscribe request sent to Oakline Outfitters').getByRole('button', { name: 'Keep them' }).click();
     await senderBox(page, FIELD_NOTES).check();
     await page.getByRole('button', { name: 'Rescan' }).click();
     await expect(senderBox(page, FIELD_NOTES)).not.toBeChecked();
-    await expect(senderRow(page, OAKLINE)).toContainText('Unsubscribed');
+    await expect(senderRow(page, OAKLINE)).toContainText('Request sent');
   });
 });
 

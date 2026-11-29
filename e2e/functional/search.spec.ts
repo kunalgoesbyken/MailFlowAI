@@ -121,7 +121,7 @@ test.describe('natural-language search', () => {
     await expect(draft).toHaveValue('from:"hannah"');
     const call = aiCalls.find((item) => item.path === '/api/ai/search');
     expect(call?.headers[DEMO_HEADER]).toBe('1');
-    expect(call?.headers[PROVIDER_HEADER]).toBe('gmail');
+    expect(call?.headers[PROVIDER_HEADER]).toBeUndefined();
     expect(call?.headers.authorization).toBeUndefined();
     expect(call?.body).toMatchObject({ text: 'mail from Hannah about the bakery', labels: ['Hiking', 'Receipts', 'Travel'], categories: true });
     expect((call?.body as { searchFields: string[] }).searchFields).toEqual(

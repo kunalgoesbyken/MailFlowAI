@@ -650,6 +650,7 @@ export type MockMessage = {
   labels?: string[];
   minutesAgo?: number;
   attachments?: MockAttachment[];
+  headers?: Record<string, string>;
 };
 export type MockLabel = { id: string; name: string; type: 'system' | 'user' };
 export type MockMailbox = { account: string; messages: MockMessage[]; labels?: MockLabel[] };
@@ -666,6 +667,7 @@ const messageResource = (mailbox: MockMailbox, message: MockMessage, index: numb
     { name: 'Subject', value: message.subject },
     { name: 'Date', value: new Date(FIXED_NOW.getTime() - minutes * 60_000).toUTCString() },
     { name: 'Message-ID', value: `<${message.id}@layout.test>` },
+    ...Object.entries(message.headers ?? {}).map(([name, value]) => ({ name, value })),
   ];
   const textPart = { partId: '0', mimeType: message.html ? 'text/html' : 'text/plain', body: { data: b64(message.body), size: message.body.length } };
   const attachments = (message.attachments ?? []).map((file, i) => ({
