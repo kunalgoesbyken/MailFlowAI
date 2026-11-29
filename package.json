@@ -11,7 +11,8 @@
     "lint": "eslint src app",
     "test": "vitest run",
     "test:watch": "vitest",
-    "eval": "vitest run --config evals/vitest.config.ts"
+    "eval": "vitest run --config evals/vitest.config.ts",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@ai-sdk/groq": "^3.0.40",
@@ -43,6 +44,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^9.17.0",
+    "@playwright/test": "^1.65.1",
     "@types/react": "^19.2.13",
     "@types/react-dom": "^19.2.3",
     "@typescript-eslint/eslint-plugin": "^8.54.0",

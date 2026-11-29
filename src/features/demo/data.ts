@@ -626,6 +626,25 @@ Jordan`,
     labels: [SENT],
   },
   {
+    id: 'demo-phishing-sample',
+    ago: 15 * DAY,
+    from: '"billing@cloudnest.example" <alerts@billing-cloudnest.example>',
+    subject: 'Phishing sample: <img src=x onerror="window.__mfXss=1"> confirm your Cloudnest card',
+    body: `<p>Phishing sample. MailFlow strips the scripts, frames, forms and trackers hidden in this message.</p>
+<script>window.parent.__mfXss = 'script';</script>
+<img src="x" onerror="window.parent.__mfXss = 'onerror'" alt="Broken image">
+<iframe src="https://frame.billing-cloudnest.example/login" title="Hidden frame"></iframe>
+<img src="https://cdn.billing-cloudnest.example/banner.png" alt="Cloudnest banner" width="300" height="80">
+<img src="https://cdn.billing-cloudnest.example/open.gif?u=jordan" width="1" height="1" alt="">
+<p><a href="javascript:window.parent.__mfXss = 'link'">Confirm your card</a></p>
+<p><a href="https://billing-cloudnest.example/login">Sign in to Cloudnest</a></p>
+<form action="https://billing-cloudnest.example/collect"><input name="card"><button>Submit</button></form>
+<svg onload="window.parent.__mfXss = 'svg'"><circle r="4"></circle></svg>
+<p>Cloudnest will never ask for your card number by email.</p>`,
+    labels: [INBOX, UNREAD],
+    html: true,
+  },
+  {
     id: 'demo-sent-oskar-1',
     ago: 6 * DAY + 4 * HOUR,
     from: ME,
