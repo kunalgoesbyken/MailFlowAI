@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { senderKey } from './sender-key';
 import { DEFAULT_FILTERS, filterSenders, groupBySender, isInInbox, sortSenders } from './senders';
 import type { ScannedMessage, SenderStats, UnsubscribeInfo } from './types';
 
@@ -9,10 +10,13 @@ const message = (id: string, senderEmail: string, overrides: Partial<ScannedMess
   threadId: `t-${id}`,
   labelIds: ['INBOX'],
   senderEmail,
+  senderKey: senderKey(senderEmail),
   senderName: senderEmail,
   subject: '',
   snippet: '',
   dateMs: 1000,
+  hasReplyHeaders: false,
+  isAutomated: false,
   unsubscribe: null,
   ...overrides,
 });
@@ -55,6 +59,20 @@ describe('groupBySender', () => {
     expect(group.unsubscribe?.httpsUrl).toBe('https://o.example/u');
   });
 
+  it('merges case, plus tag and IDN spellings of one mailbox and shows the newest spelling', () => {
+    const groups = groupBySender([
+      message('1', 'news+promo@shop.io', { dateMs: 1000 }),
+      message('2', 'News+Weekly@Shop.IO', { dateMs: 2000 }),
+      message('3', 'news@shop.io', { dateMs: 3000 }),
+      message('4', 'info@bücher.de', { dateMs: 1000 }),
+      message('5', 'info@xn--bcher-kva.de', { dateMs: 500 }),
+    ]);
+    expect(groups.map((group) => [group.email, group.count])).toEqual([
+      ['news@shop.io', 3],
+      ['info@bücher.de', 2],
+    ]);
+  });
+
   it('does not lose the name when the newest message has an empty one', () => {
     const [group] = groupBySender([
       message('old', 'a@x.io', { dateMs: 1000, senderName: 'Ann' }),
@@ -73,6 +91,7 @@ describe('isInInbox', () => {
 });
 
 const stats = (email: string, overrides: Partial<SenderStats> = {}): SenderStats => ({
+  key: senderKey(email),
   email,
   name: email,
   count: 1,
@@ -100,6 +119,12 @@ describe('filterSenders', () => {
     expect(filterSenders(senders, { ...DEFAULT_FILTERS, query: 'nobody' })).toEqual([]);
   });
 
+  it('ignores accents and case in the query', () => {
+    const people = [stats('jose@x.io', { name: 'José Álvarez' }), stats('zoe@x.io', { name: 'Zoë' })];
+    expect(filterSenders(people, { ...DEFAULT_FILTERS, query: 'jose alvarez' }).map((s) => s.email)).toEqual(['jose@x.io']);
+    expect(filterSenders(people, { ...DEFAULT_FILTERS, query: 'ZOE' }).map((s) => s.email)).toEqual(['zoe@x.io']);
+  });
+
   it('combines the toggles', () => {
     expect(filterSenders(senders, { ...DEFAULT_FILTERS, unsubscribableOnly: true })).toHaveLength(1);
     expect(filterSenders(senders, { ...DEFAULT_FILTERS, unreadOnly: true })).toHaveLength(1);
@@ -120,6 +145,11 @@ describe('sortSenders', () => {
     expect(order('unread')).toEqual(['a@x.io', 'c@x.io', 'b@x.io']);
     expect(order('recent')).toEqual(['c@x.io', 'b@x.io', 'a@x.io']);
     expect(order('name')).toEqual(['a@x.io', 'b@x.io', 'c@x.io']);
+  });
+
+  it('sorts names with accents and numbers the way people read them', () => {
+    const named = [stats('a', { name: 'Zed' }), stats('b', { name: 'émile' }), stats('c', { name: 'Shop 10' }), stats('d', { name: 'Shop 2' })];
+    expect(sortSenders(named, 'name').map((s) => s.name)).toEqual(['émile', 'Shop 2', 'Shop 10', 'Zed']);
   });
 
   it('sorts least read first and breaks ties by volume', () => {

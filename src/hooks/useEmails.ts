@@ -1,6 +1,7 @@
 import { toast } from 'sonner';
 import { useCallback } from 'react';
 import { useAppStore } from '@/store';
+import { replySubject } from '@/lib/subject';
 import { createGmailService } from '@/services/gmail';
 import { getValidAccessToken } from '@/services/auth';
 import { createEmailFetchError, createEmailSendError, createGmailApiError, logError } from '@/lib/errors';
@@ -312,9 +313,7 @@ export function useEmails() {
 
         const result = await gmail.sendEmail({
           to,
-          subject: email.subject.startsWith('Re:')
-            ? email.subject
-            : `Re: ${email.subject}`,
+          subject: replySubject(email.subject),
           body,
           threadId: email.threadId,
           inReplyTo: email.messageId,

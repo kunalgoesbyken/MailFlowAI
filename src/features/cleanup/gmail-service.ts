@@ -3,13 +3,13 @@ import { getValidAccessToken } from '@/services/auth';
 import { isDemoMode } from '@/features/demo/is-demo';
 import { BATCH_MODIFY_LIMIT, createCleanupApi, type CleanupApi } from '@/services/gmail/cleanup';
 import { COLD_LABEL_NAME, chunk } from './actions';
-import { RECIPIENT_HEADERS, SCAN_HEADERS, parseRecipients, parseScannedMessage } from './parse-message';
+import { RECIPIENT_HEADERS, SCAN_HEADERS, parseRecipientKeys, parseScannedMessage } from './parse-message';
+import { COLD_AI_LIMITS } from './limits';
 import { runPool } from './pool';
 import type { CleanupService } from './service';
 import type { ChangeOutcome, ColdVerdict, ScannedMessage, UnsubscribeResult } from './types';
 
 const FETCH_CONCURRENCY = 8;
-const AI_BATCH_SIZE = 20;
 const DEMO_UNSUBSCRIBE_RESULT: UnsubscribeResult = { ok: true, status: 200 };
 
 const openApi = async (): Promise<CleanupApi> => {
@@ -17,14 +17,14 @@ const openApi = async (): Promise<CleanupApi> => {
   return createCleanupApi(() => token);
 };
 
-const listIds = async (api: CleanupApi, labelId: string, limit: number, signal: AbortSignal): Promise<string[]> => {
+const listIds = async (api: CleanupApi, labelId: string, limit: number, signal?: AbortSignal): Promise<string[]> => {
   const ids: string[] = [];
   let pageToken: string | undefined;
   do {
     const page = await api.listMessageIds(labelId, pageToken, signal);
     ids.push(...page.ids);
     pageToken = page.nextPageToken;
-  } while (pageToken && ids.length < limit && !signal.aborted);
+  } while (pageToken && ids.length < limit && !signal?.aborted);
   return ids.slice(0, limit);
 };
 
@@ -72,7 +72,7 @@ export const createGmailCleanupService = (): CleanupService => ({
       FETCH_CONCURRENCY,
       async (id) => {
         try {
-          for (const address of parseRecipients(await api.getMetadata(id, RECIPIENT_HEADERS, signal))) {
+          for (const address of parseRecipientKeys(await api.getMetadata(id, RECIPIENT_HEADERS, signal))) {
             known.add(address);
           }
         } catch {
@@ -119,7 +119,7 @@ export const createGmailCleanupService = (): CleanupService => ({
 
   async classifyCold(items) {
     const verdicts: ColdVerdict[] = [];
-    for (const batch of chunk(items, AI_BATCH_SIZE)) {
+    for (const batch of chunk(items, COLD_AI_LIMITS.batchSize)) {
       const response = await aiPost<{ verdicts: ColdVerdict[] }>('/api/ai/cold', { items: batch });
       verdicts.push(...response.verdicts);
     }

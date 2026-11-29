@@ -1,36 +1,63 @@
 import type { GmailMessage } from '@/types/email';
-import { extractEmailAddress, extractName } from '@/lib/utils';
+import { parseAddress, parseAddressList } from '@/services/gmail/address';
+import { headerValue, messageTimeMs } from '@/services/gmail/headers';
+import { senderKey } from './sender-key';
 import { parseListUnsubscribe } from './unsubscribe';
 import type { ScannedMessage } from './types';
 
-export const SCAN_HEADERS = ['From', 'List-Unsubscribe', 'List-Unsubscribe-Post', 'Subject', 'Date'] as const;
+export const SCAN_HEADERS = [
+  'From',
+  'Subject',
+  'Date',
+  'List-Unsubscribe',
+  'List-Unsubscribe-Post',
+  'List-Id',
+  'In-Reply-To',
+  'References',
+  'Auto-Submitted',
+  'Precedence',
+] as const;
+
 export const RECIPIENT_HEADERS = ['To', 'Cc'] as const;
 
 const UNKNOWN_SENDER = 'unknown sender';
+const NOT_AUTO_SUBMITTED = 'no';
+const BULK_PRECEDENCE = new Set(['bulk', 'list', 'junk']);
+const PARAMETER_SEPARATOR = ';';
 
-const headerValue = (message: GmailMessage, name: string): string | undefined =>
-  message.payload?.headers?.find((header) => header.name.toLowerCase() === name.toLowerCase())?.value;
+const headerToken = (message: GmailMessage, name: string): string =>
+  (headerValue(message, name) ?? '').split(PARAMETER_SEPARATOR)[0].trim().toLowerCase();
 
-const messageTimeMs = (message: GmailMessage): number => {
-  const internal = Number(message.internalDate);
-  if (Number.isFinite(internal) && internal > 0) return internal;
-  const parsed = Date.parse(headerValue(message, 'Date') ?? '');
-  return Number.isNaN(parsed) ? 0 : parsed;
+const hasHeader = (message: GmailMessage, name: string): boolean => Boolean(headerValue(message, name)?.trim());
+
+const isAutomated = (message: GmailMessage): boolean => {
+  const autoSubmitted = headerToken(message, 'Auto-Submitted');
+  return (
+    (autoSubmitted !== '' && autoSubmitted !== NOT_AUTO_SUBMITTED) ||
+    BULK_PRECEDENCE.has(headerToken(message, 'Precedence')) ||
+    hasHeader(message, 'List-Id')
+  );
 };
 
+const isAddress = (value: string): boolean => value.includes('@');
+
 export const parseScannedMessage = (message: GmailMessage): ScannedMessage => {
-  const from = headerValue(message, 'From') ?? '';
-  const email = extractEmailAddress(from).trim().toLowerCase();
+  const from = parseAddress(headerValue(message, 'From') ?? '');
+  const email = from.email.toLowerCase();
+  const known = isAddress(email);
 
   return {
     id: message.id,
     threadId: message.threadId,
     labelIds: message.labelIds ?? [],
-    senderEmail: email.includes('@') ? email : UNKNOWN_SENDER,
-    senderName: extractName(from) || email,
+    senderEmail: known ? email : UNKNOWN_SENDER,
+    senderKey: known ? senderKey(email) : UNKNOWN_SENDER,
+    senderName: from.name || email,
     subject: headerValue(message, 'Subject') ?? '',
     snippet: message.snippet ?? '',
     dateMs: messageTimeMs(message),
+    hasReplyHeaders: hasHeader(message, 'In-Reply-To') || hasHeader(message, 'References'),
+    isAutomated: isAutomated(message),
     unsubscribe: parseListUnsubscribe(
       headerValue(message, 'List-Unsubscribe'),
       headerValue(message, 'List-Unsubscribe-Post')
@@ -38,7 +65,8 @@ export const parseScannedMessage = (message: GmailMessage): ScannedMessage => {
   };
 };
 
-export const parseRecipients = (message: GmailMessage): string[] =>
-  RECIPIENT_HEADERS.flatMap((name) => (headerValue(message, name) ?? '').split(','))
-    .map((part) => extractEmailAddress(part.trim()).trim().toLowerCase())
-    .filter((address) => address.includes('@'));
+export const parseRecipientKeys = (message: GmailMessage): string[] =>
+  RECIPIENT_HEADERS.flatMap((name) => parseAddressList(headerValue(message, name) ?? ''))
+    .map(({ email }) => email)
+    .filter(isAddress)
+    .map(senderKey);

@@ -3,9 +3,8 @@ import { aiRoute } from '@/lib/ai-route';
 import { keepKnown, parseBody, runObject } from '@/lib/ai-model';
 import { clean } from '@/lib/chat-guard';
 import { UNTRUSTED_DATA_RULE, toPromptBlock } from '@/lib/prompt';
+import { COLD_AI_LIMITS } from '@/features/cleanup/limits';
 
-const MAX_ITEMS = 20;
-const MAX_REASON_CHARS = 100;
 const TARGET_REASON_CHARS = 80;
 const MAX_OUTPUT_TOKENS = 2000;
 
@@ -13,14 +12,14 @@ const requestSchema = z.object({
   items: z
     .array(
       z.object({
-        id: z.string().min(1).max(64),
-        from: z.string().max(200),
-        subject: z.string().max(200),
-        snippet: z.string().max(300),
+        id: z.string().min(1).max(COLD_AI_LIMITS.idChars),
+        from: z.string().max(COLD_AI_LIMITS.fromChars),
+        subject: z.string().max(COLD_AI_LIMITS.subjectChars),
+        snippet: z.string().max(COLD_AI_LIMITS.snippetChars),
       })
     )
     .min(1)
-    .max(MAX_ITEMS),
+    .max(COLD_AI_LIMITS.batchSize),
 });
 
 const outputSchema = z.object({
@@ -49,7 +48,7 @@ export const POST = aiRoute(async ({ body, model }) => {
     verdicts: keepKnown(verdicts, items).map(({ id, cold, reason }) => ({
       id,
       cold,
-      reason: clean(reason, MAX_REASON_CHARS),
+      reason: clean(reason, COLD_AI_LIMITS.reasonChars),
     })),
   });
 });

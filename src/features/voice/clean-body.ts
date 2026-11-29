@@ -1,33 +1,48 @@
 import type { Email } from '@/types/email';
+import { htmlToText } from './html-text';
+import { splitQuote } from './reply-compose';
 import { cleanMultiline, stripUnsafe } from './text';
 
 const QUOTE_MARKER = '>';
 const SIGNATURE_DELIMITER = '--';
-const ATTRIBUTION_END = ':';
-const HTML_DROP_SELECTOR = 'blockquote, .gmail_quote, .gmail_signature, script, style';
-const HTML_BLOCK_SELECTOR = 'p, div, li, tr, h1, h2, h3, h4, h5, h6';
+const ATTRIBUTION_ENDINGS = [':', '：'];
+const ORIGINAL_MESSAGE_FENCE = '-----';
+const OUTLOOK_RULE_CHAR = '_';
+const OUTLOOK_RULE_MIN_LENGTH = 20;
 
-const htmlToText = (html: string): string => {
-  const doc = new DOMParser().parseFromString(html, 'text/html');
-  doc.querySelectorAll(HTML_DROP_SELECTOR).forEach((node) => node.remove());
-  doc.querySelectorAll('br').forEach((node) => node.replaceWith('\n'));
-  doc.querySelectorAll(HTML_BLOCK_SELECTOR).forEach((node) => node.append('\n'));
-  return doc.body.textContent ?? '';
+const isSignatureDelimiter = (line: string): boolean => line.trimEnd() === SIGNATURE_DELIMITER;
+
+const isOriginalMessageMarker = (line: string): boolean => {
+  const trimmed = line.trim();
+  const title = trimmed.slice(ORIGINAL_MESSAGE_FENCE.length, -ORIGINAL_MESSAGE_FENCE.length);
+  const fenced =
+    trimmed.startsWith(ORIGINAL_MESSAGE_FENCE) &&
+    trimmed.endsWith(ORIGINAL_MESSAGE_FENCE) &&
+    Array.from(title).some((char) => char !== ORIGINAL_MESSAGE_FENCE[0] && char.trim() !== '');
+  const rule = trimmed.length >= OUTLOOK_RULE_MIN_LENGTH && Array.from(trimmed).every((char) => char === OUTLOOK_RULE_CHAR);
+  return fenced || rule;
+};
+
+const isAttribution = (line: string): boolean => {
+  const trimmed = line.trimEnd();
+  return ATTRIBUTION_ENDINGS.some((ending) => trimmed.endsWith(ending));
+};
+
+const ownLines = (text: string): string[] => {
+  const lines = splitQuote(text).own.split('\n');
+  const cutAt = lines.findIndex((line) => isSignatureDelimiter(line) || isOriginalMessageMarker(line));
+  return cutAt === -1 ? lines : lines.slice(0, cutAt);
 };
 
 export const stripQuotedAndSignature = (text: string): string => {
-  const lines = text.split('\n');
-
-  const signatureAt = lines.findIndex((line) => line.trimEnd() === SIGNATURE_DELIMITER);
-  const withoutSignature = signatureAt === -1 ? lines : lines.slice(0, signatureAt);
-
-  const quoteAt = withoutSignature.findIndex((line) => line.trimStart().startsWith(QUOTE_MARKER));
-  if (quoteAt === -1) return withoutSignature.join('\n').trim();
+  const lines = ownLines(text);
+  const quoteAt = lines.findIndex((line) => line.trimStart().startsWith(QUOTE_MARKER));
+  if (quoteAt === -1) return lines.join('\n').trim();
 
   let end = quoteAt;
-  while (end > 0 && withoutSignature[end - 1].trim() === '') end -= 1;
-  if (end > 0 && withoutSignature[end - 1].trimEnd().endsWith(ATTRIBUTION_END)) end -= 1;
-  return withoutSignature.slice(0, end).join('\n').trim();
+  while (end > 0 && lines[end - 1].trim() === '') end -= 1;
+  if (end > 0 && isAttribution(lines[end - 1])) end -= 1;
+  return lines.slice(0, end).join('\n').trim();
 };
 
 export const cleanedBody = (email: Pick<Email, 'body' | 'bodyIsHtml'>, max: number): string => {

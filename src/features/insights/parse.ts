@@ -1,5 +1,6 @@
 import type { GmailMessage } from '@/types/email';
-import { extractEmailAddress, extractName } from '@/lib/utils';
+import { parseAddress } from '@/services/gmail/address';
+import { headerValue, messageTimeMs } from '@/services/gmail/headers';
 import { UNKNOWN_SENDER } from './limits';
 import type { MessageRecord } from './types';
 
@@ -7,22 +8,12 @@ export const INSIGHT_HEADERS = ['From', 'Date', 'List-Unsubscribe', 'List-Id'] a
 
 const SKIPPED_LABELS = ['DRAFT', 'CHAT'];
 
-const headerValue = (message: GmailMessage, name: string): string | undefined =>
-  message.payload?.headers?.find((header) => header.name.toLowerCase() === name.toLowerCase())?.value;
-
-const messageTimeMs = (message: GmailMessage): number => {
-  const internal = Number(message.internalDate);
-  if (Number.isFinite(internal) && internal > 0) return internal;
-  const parsed = Date.parse(headerValue(message, 'Date') ?? '');
-  return Number.isNaN(parsed) ? 0 : parsed;
-};
-
 export const toRecord = (message: GmailMessage): MessageRecord | null => {
   const labels = message.labelIds ?? [];
   if (labels.some((label) => SKIPPED_LABELS.includes(label))) return null;
 
-  const from = headerValue(message, 'From') ?? '';
-  const email = extractEmailAddress(from).trim().toLowerCase();
+  const from = parseAddress(headerValue(message, 'From') ?? '');
+  const email = from.email.toLowerCase();
   const senderEmail = email.includes('@') ? email : UNKNOWN_SENDER;
 
   return {
@@ -34,6 +25,6 @@ export const toRecord = (message: GmailMessage): MessageRecord | null => {
     unread: labels.includes('UNREAD'),
     newsletter: Boolean(headerValue(message, 'List-Unsubscribe') || headerValue(message, 'List-Id')),
     senderEmail,
-    senderName: extractName(from).trim() || senderEmail,
+    senderName: from.name || senderEmail,
   };
 };
