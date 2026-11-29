@@ -2,41 +2,39 @@
 
 import { useEffect, useRef, useState, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { CheckCircle2, AlertTriangle } from 'lucide-react';
-import { exchangeCodeForToken } from '@/services/gmail/oauth';
+import { CheckCircle2 } from 'lucide-react';
+import { exchangeCodeForToken, tokenErrorCode } from '@/services/gmail/oauth';
 import { consumeOAuthState, getOAuthConfig, type OAuthStateCheck } from '@/services/auth';
 import { completeSignIn } from '@/features/accounts/vault';
 import { signIn } from '@/features/accounts/sign-in';
-import { messageOf } from '@/lib/error-message';
+import { AuthCard } from '@/features/auth/AuthCard';
+import { describeSignInError } from '@/features/auth/sign-in-errors';
+import { DEMO_ENTRY_PATH } from '@/features/demo/is-demo';
 import { createAuthError, logError } from '@/lib/errors';
+import { SELF_HOSTING_URL } from '@/lib/links';
 import { APP_PATH } from '@/lib/routes';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 
 const REDIRECT_DELAY_MS = 500;
 const EXCHANGE_FAILED = 'Failed to exchange authorization code for tokens.';
+const EXCHANGE_FAILED_CODE = 'exchange_failed';
 
-type CallbackError = { code: string; message: string; showCode: boolean };
+type CallbackStatus = { kind: 'loading' } | { kind: 'success' } | { kind: 'error'; code: string };
 
-type CallbackStatus = { kind: 'loading' } | { kind: 'success' } | { kind: 'error'; error: CallbackError };
-
-const STATE_ERRORS: Record<Exclude<OAuthStateCheck, 'valid'>, CallbackError> = {
-  missing: { code: 'invalid_state', message: 'OAuth state mismatch. Please try signing in again.', showCode: true },
-  expired: { code: 'expired_state', message: 'Authorization session expired. Please try signing in again.', showCode: true },
-  mismatch: { code: 'state_mismatch', message: 'Security verification failed. Please try signing in again.', showCode: true },
+const STATE_ERROR_CODES: Record<Exclude<OAuthStateCheck, 'valid'>, string> = {
+  missing: 'invalid_state',
+  expired: 'expired_state',
+  mismatch: 'state_mismatch',
 };
 
-const readCallbackError = (params: URLSearchParams): CallbackError | null => {
+const readCallbackError = (params: URLSearchParams): string | null => {
   const providerError = params.get('error');
-  if (providerError) {
-    return { code: providerError, message: params.get('error_description') || `OAuth error: ${providerError}`, showCode: true };
-  }
-  if (!params.get('code')) return { code: 'missing_code', message: 'No authorization code received from Google.', showCode: false };
+  if (providerError) return providerError;
+  if (!params.get('code')) return 'missing_code';
   const state = consumeOAuthState(params.get('state'));
-  if (state !== 'valid') return STATE_ERRORS[state];
-  if (!getOAuthConfig().clientId) {
-    return { code: 'config_error', message: 'OAuth configuration is missing. Please check your environment variables.', showCode: true };
-  }
+  if (state !== 'valid') return STATE_ERROR_CODES[state];
+  if (!getOAuthConfig().clientId) return 'oauth_not_configured';
   return null;
 };
 
@@ -59,26 +57,29 @@ function Pending() {
   );
 }
 
-function FailedSignIn({ error, onHome, onRetry }: { error: CallbackError; onHome: () => void; onRetry: () => void }) {
+function FailedSignIn({ code, onRetry }: { code: string; onRetry: () => void }) {
+  const { title, message, reference } = describeSignInError(code);
   return (
-    <main className="flex min-h-dvh items-center justify-center bg-canvas px-4">
-      <div role="alert" className="w-full max-w-md rounded-lg bg-surface-raised p-8">
-        <div className="mb-4 flex items-center gap-3">
-          <AlertTriangle aria-hidden className="size-6 shrink-0 text-error" />
-          <h1 className="text-xl font-semibold">Sign in failed</h1>
-        </div>
-        <p className="mb-2 text-ink-muted">{error.message}</p>
-        {error.showCode && <p className="text-sm text-ink-muted">Error code: {error.code}</p>}
-        <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-          <Button className="flex-1" onClick={onHome}>
-            Go to Home
+    <AuthCard
+      alert
+      title={title}
+      actions={
+        <>
+          <Button onClick={onRetry}>Try again</Button>
+          <Button asChild variant="outline">
+            <a href={DEMO_ENTRY_PATH}>Try the demo</a>
           </Button>
-          <Button variant="outline" className="flex-1" onClick={onRetry}>
-            Try Again
+          <Button asChild variant="ghost">
+            <a href={SELF_HOSTING_URL} target="_blank" rel="noopener noreferrer">
+              Run your own copy
+            </a>
           </Button>
-        </div>
-      </div>
-    </main>
+        </>
+      }
+    >
+      <p>{message}</p>
+      {reference && <p className="text-xs">Reference: {reference}</p>}
+    </AuthCard>
   );
 }
 
@@ -92,7 +93,7 @@ function AuthCallbackContent() {
     if (handled.current) return;
     handled.current = true;
 
-    const fail = (error: CallbackError) => setStatus({ kind: 'error', error });
+    const fail = (code: string) => setStatus({ kind: 'error', code });
 
     const complete = async () => {
       const error = readCallbackError(searchParams);
@@ -103,9 +104,8 @@ function AuthCallbackContent() {
         setStatus({ kind: 'success' });
         setTimeout(() => router.replace(APP_PATH), REDIRECT_DELAY_MS);
       } catch (err) {
-        const message = messageOf(err, EXCHANGE_FAILED);
-        logError(createAuthError({ userMessage: message, originalError: err }));
-        fail({ code: 'exchange_failed', message, showCode: false });
+        logError(createAuthError({ userMessage: EXCHANGE_FAILED, originalError: err }));
+        fail(tokenErrorCode(err) ?? EXCHANGE_FAILED_CODE);
       }
     };
 
@@ -115,13 +115,7 @@ function AuthCallbackContent() {
   if (status.kind === 'loading') return <Pending />;
 
   if (status.kind === 'error') {
-    return (
-      <FailedSignIn
-        error={status.error}
-        onHome={() => router.replace(APP_PATH)}
-        onRetry={signIn}
-      />
-    );
+    return <FailedSignIn code={status.code} onRetry={signIn} />;
   }
 
   return (

@@ -10,7 +10,7 @@ export async function POST(req: Request) {
   const clientSecret = process.env.GMAIL_CLIENT_SECRET;
 
   if (!clientId || !clientSecret) {
-    return Response.json({ error: 'OAuth is not configured' }, { status: 500 });
+    return Response.json({ error: 'oauth_not_configured' }, { status: 500 });
   }
 
   let body: Record<string, unknown>;
