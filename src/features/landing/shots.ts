@@ -1,7 +1,8 @@
 export type Scheme = 'light' | 'dark';
 export type Device = 'desktop' | 'phone';
 export type Size = { width: number; height: number };
-export type Rect = Size & { x: number; y: number };
+export type Point = { x: number; y: number };
+export type Rect = Size & Point;
 
 export type ShotState =
   | 'inbox-unsorted'
@@ -16,42 +17,58 @@ export type ShotState =
   | 'palette-open'
   | 'palette-typed';
 
+export type StageId = 'hero' | 'replies' | 'cleanup' | 'palette';
+
 export type ShotSpec = {
   id: string;
+  stage: StageId;
   device: Device;
   state: ShotState;
   crop: Rect;
   alt: string;
+  place?: Point;
+  pill?: true;
 };
 
 export const SCALE = 2;
 export const SCHEMES: readonly Scheme[] = ['light', 'dark'];
 
 export const VIEWPORTS: Record<Device, Size> = {
-  desktop: { width: 768, height: 560 },
-  phone: { width: 320, height: 568 },
+  desktop: { width: 1280, height: 800 },
+  phone: { width: 390, height: 844 },
 };
 
-const full = (device: Device): Rect => ({ x: 0, y: 0, ...VIEWPORTS[device] });
+export const STAGES: Record<StageId, Partial<Record<Device, Rect>>> = {
+  hero: { desktop: { x: 0, y: 0, width: 720, height: 520 }, phone: { x: 0, y: 0, width: 390, height: 600 } },
+  replies: { desktop: { x: 256, y: 272, width: 1008, height: 528 }, phone: { x: 0, y: 0, width: 390, height: 600 } },
+  cleanup: { desktop: { x: 256, y: 64, width: 1008, height: 560 }, phone: { x: 0, y: 0, width: 390, height: 600 } },
+  palette: { desktop: { x: 272, y: 120, width: 672, height: 480 } },
+};
+
+const frame = (stage: StageId, device: Device): Rect => {
+  const rect = STAGES[stage][device];
+  if (!rect) throw new Error(`Stage ${stage} has no ${device} frame`);
+  return rect;
+};
 
 export const SHOTS = [
-  { id: 'inbox', device: 'desktop', state: 'inbox-unsorted', crop: full('desktop'), alt: 'The MailFlowAI inbox with the sample mailbox from the demo.' },
-  { id: 'inbox-sorting', device: 'desktop', state: 'inbox-sorting', crop: { x: 72, y: 64, width: 680, height: 56 }, alt: '' },
-  { id: 'inbox-sorted', device: 'desktop', state: 'inbox-sorted', crop: full('desktop'), alt: '' },
-  { id: 'inbox-needs-reply', device: 'desktop', state: 'inbox-needs-reply', crop: full('desktop'), alt: '' },
-  { id: 'thread', device: 'desktop', state: 'thread', crop: full('desktop'), alt: 'An open email thread with the reply buttons at the bottom.' },
-  { id: 'thread-menu', device: 'desktop', state: 'thread-draft-menu', crop: { x: 181, y: 170, width: 400, height: 340 }, alt: '' },
-  { id: 'thread-draft', device: 'desktop', state: 'thread-draft', crop: { x: 192, y: 112, width: 576, height: 448 }, alt: '' },
-  { id: 'cleanup', device: 'desktop', state: 'cleanup-idle', crop: full('desktop'), alt: 'The cleanup screen before a scan.' },
-  { id: 'cleanup-scanned', device: 'desktop', state: 'cleanup-scanned', crop: full('desktop'), alt: '' },
-  { id: 'palette', device: 'desktop', state: 'palette-open', crop: full('desktop'), alt: '' },
-  { id: 'palette-typed', device: 'desktop', state: 'palette-typed', crop: full('desktop'), alt: '' },
-  { id: 'inbox-phone', device: 'phone', state: 'inbox-unsorted', crop: full('phone'), alt: 'The MailFlowAI inbox on a phone with the sample mailbox from the demo.' },
-  { id: 'inbox-sorting-phone', device: 'phone', state: 'inbox-sorting', crop: { x: 0, y: 64, width: 320, height: 48 }, alt: '' },
-  { id: 'inbox-sorted-phone', device: 'phone', state: 'inbox-sorted', crop: full('phone'), alt: '' },
-  { id: 'inbox-needs-reply-phone', device: 'phone', state: 'inbox-needs-reply', crop: full('phone'), alt: '' },
-  { id: 'thread-draft-phone', device: 'phone', state: 'thread-draft', crop: full('phone'), alt: 'A reply drafted by the assistant, open in the composer on a phone.' },
-  { id: 'cleanup-scanned-phone', device: 'phone', state: 'cleanup-scanned', crop: full('phone'), alt: 'The cleanup screen listing senders after a scan, on a phone.' },
+  { id: 'hero-unsorted', stage: 'hero', device: 'desktop', state: 'inbox-unsorted', crop: frame('hero', 'desktop'), alt: 'The MailFlowAI inbox with the sample mailbox from the demo.' },
+  { id: 'hero-sorting', stage: 'hero', device: 'desktop', state: 'inbox-sorting', crop: { x: 968, y: 76, width: 144, height: 32 }, place: { x: 288, y: 448 }, pill: true, alt: '' },
+  { id: 'hero-sorted-tabs', stage: 'hero', device: 'desktop', state: 'inbox-sorted', crop: { x: 256, y: 64, width: 464, height: 56 }, alt: '' },
+  { id: 'hero-needs-reply', stage: 'hero', device: 'desktop', state: 'inbox-needs-reply', crop: frame('hero', 'desktop'), alt: '' },
+  { id: 'replies-thread', stage: 'replies', device: 'desktop', state: 'thread', crop: frame('replies', 'desktop'), alt: 'An open email thread with the Reply, Forward and Reply with AI buttons.' },
+  { id: 'replies-menu', stage: 'replies', device: 'desktop', state: 'thread-draft-menu', crop: { x: 492, y: 343, width: 408, height: 397 }, alt: '' },
+  { id: 'replies-draft', stage: 'replies', device: 'desktop', state: 'thread-draft', crop: { x: 712, y: 268, width: 552, height: 532 }, alt: '' },
+  { id: 'cleanup-idle', stage: 'cleanup', device: 'desktop', state: 'cleanup-idle', crop: frame('cleanup', 'desktop'), alt: 'The cleanup screen before a scan.' },
+  { id: 'cleanup-scanned', stage: 'cleanup', device: 'desktop', state: 'cleanup-scanned', crop: frame('cleanup', 'desktop'), alt: '' },
+  { id: 'palette-base', stage: 'palette', device: 'desktop', state: 'inbox-unsorted', crop: frame('palette', 'desktop'), alt: 'The inbox, ready for the command palette.' },
+  { id: 'palette-open', stage: 'palette', device: 'desktop', state: 'palette-open', crop: frame('palette', 'desktop'), alt: '' },
+  { id: 'palette-typed', stage: 'palette', device: 'desktop', state: 'palette-typed', crop: frame('palette', 'desktop'), alt: '' },
+  { id: 'hero-unsorted-phone', stage: 'hero', device: 'phone', state: 'inbox-unsorted', crop: frame('hero', 'phone'), alt: 'The MailFlowAI inbox on a phone with the sample mailbox from the demo.' },
+  { id: 'hero-sorted-phone', stage: 'hero', device: 'phone', state: 'inbox-sorted', crop: frame('hero', 'phone'), alt: '' },
+  { id: 'hero-needs-reply-phone', stage: 'hero', device: 'phone', state: 'inbox-needs-reply', crop: frame('hero', 'phone'), alt: '' },
+  { id: 'replies-phone', stage: 'replies', device: 'phone', state: 'thread-draft', crop: frame('replies', 'phone'), alt: 'A reply drafted by the assistant, open in the composer on a phone.' },
+  { id: 'cleanup-phone', stage: 'cleanup', device: 'phone', state: 'cleanup-scanned', crop: frame('cleanup', 'phone'), alt: 'The cleanup screen listing senders after a scan, on a phone.' },
 ] as const satisfies readonly ShotSpec[];
 
 export type ShotId = (typeof SHOTS)[number]['id'];
@@ -62,6 +79,16 @@ export const shotOf = (id: ShotId): ShotSpec => {
   const shot = SHOT_BY_ID.get(id);
   if (!shot) throw new Error(`Unknown shot ${id}`);
   return shot;
+};
+
+export const stageWidth = (stage: StageId): number => frame(stage, 'desktop').width;
+
+export const stageRect = (stage: StageId, device: Device): Rect | undefined => STAGES[stage][device];
+
+export const placementOf = (shot: ShotSpec): Point => {
+  if (shot.place) return shot.place;
+  const origin = frame(shot.stage, shot.device);
+  return { x: shot.crop.x - origin.x, y: shot.crop.y - origin.y };
 };
 
 export const shotSrc = (id: ShotId, scheme: Scheme): string => `/landing/${id}-${scheme}.webp`;

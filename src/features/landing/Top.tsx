@@ -1,7 +1,9 @@
+import type { CSSProperties } from 'react';
 import { Eraser, PenLine, Tags, type LucideIcon } from 'lucide-react';
 import { Actions } from './Actions';
 import { Demo } from './Demo';
 import { hero, intro, signIn, tryDemo, type IntroIcon } from './content';
+import { stageWidth } from './shots';
 
 const SHEETS = ['marigold', 'blue', 'ink'] as const;
 
@@ -69,7 +71,7 @@ function Stage() {
 
 export function Top() {
   return (
-    <div className="top">
+    <div className="top" style={{ '--stage-w': `${stageWidth('hero')}px` } as CSSProperties}>
       <HeroText />
       <Stage />
       <Intro />
