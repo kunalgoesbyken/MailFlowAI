@@ -20,7 +20,7 @@ export const RULE_LIMITS = {
 const MATCH_MODES = ['all', 'any'] as const;
 const ADDRESS_FIELDS = ['from', 'to'] as const;
 const CONTENT_FIELDS = ['subject', 'body'] as const;
-const CONDITION_FIELDS = [...ADDRESS_FIELDS, ...CONTENT_FIELDS, 'listUnsubscribe', 'category', 'olderThanDays'] as const;
+const CONDITION_FIELDS = [...ADDRESS_FIELDS, ...CONTENT_FIELDS, 'listUnsubscribe', 'firstTimeSender', 'category', 'olderThanDays'] as const;
 const FLAG_ACTIONS = ['archive', 'markRead', 'star'] as const;
 const ACTION_TYPES = ['label', ...FLAG_ACTIONS, 'snooze', 'draftReply'] as const;
 export const SNOOZE_UNTIL = ['tomorrow', 'weekend', 'next-week'] as const;
@@ -56,6 +56,7 @@ const conditionSchema = z.discriminatedUnion('field', [
   z.object({ field: z.enum(ADDRESS_FIELDS), value: addressValue }),
   z.object({ field: z.enum(CONTENT_FIELDS), value: line(RULE_LIMITS.valueChars) }),
   z.object({ field: z.literal('listUnsubscribe') }),
+  z.object({ field: z.literal('firstTimeSender') }),
   z.object({ field: z.literal('category'), value: z.enum(TRIAGE_CATEGORIES) }),
   z.object({ field: z.literal('olderThanDays'), days: z.number().int().min(1).max(RULE_LIMITS.maxOlderThanDays) }),
 ]);
@@ -109,7 +110,7 @@ export const ruleOutputSchema = z.object({
 type RuleOutput = z.infer<typeof ruleOutputSchema>;
 
 const toCondition = ({ field, value }: RuleOutput['conditions'][number]): unknown => {
-  if (field === 'listUnsubscribe') return { field };
+  if (field === 'listUnsubscribe' || field === 'firstTimeSender') return { field };
   if (field === 'olderThanDays') return { field, days: Number(value.trim()) };
   return { field, value };
 };
@@ -161,6 +162,8 @@ export const describeCondition = (condition: RuleCondition): string => {
   switch (condition.field) {
     case 'listUnsubscribe':
       return 'Is a mailing list (has an unsubscribe header)';
+    case 'firstTimeSender':
+      return 'First-time sender (you have never written to them, new conversation, not a mailing list)';
     case 'category':
       return `AI sorted it as ${categoryName(condition.value)}`;
     case 'olderThanDays':

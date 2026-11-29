@@ -6,6 +6,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { Switch } from '@/components/ui/switch';
 import { AiCost } from '@/features/assistant/AiCost';
 import { FlowViewShell } from '@/features/flow/components/FlowViewShell';
+import { ReplyTrackingCard } from '@/features/replies/components/ReplyTrackingCard';
 import { formatWhen } from '@/lib/format';
 import { plural } from '@/lib/plural';
 import { useTriageStore } from '@/features/triage/store';
@@ -152,6 +153,7 @@ export function AutomationsView() {
       <div className="grid gap-4 p-4">
         <RuleComposer />
         <AutoDraftCard />
+        <ReplyTrackingCard />
         <Card role="region" aria-label="Rules" className="p-0">
           <div className="border-b border-line px-4 py-2">
             <h2 className="text-base font-normal">Rules</h2>

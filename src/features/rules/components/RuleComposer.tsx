@@ -11,6 +11,7 @@ import { parseRuleText } from '../api';
 import { clearRuleSeed, peekRuleSeed } from '../composer-seed';
 import type { StoredRule } from '../db';
 import { reservedLabelProblem } from '../labels';
+import { FIRST_TIME_SENDER_PRESET, type RulePreset } from '../presets';
 import { RULE_LIMITS, type Rule } from '../schema';
 import { errorMessage } from '../errors';
 import { useRulesStore } from '../store';
@@ -61,6 +62,12 @@ export function RuleComposer({ editing, onDone }: RuleComposerProps) {
     }
   };
 
+  const applyPreset = ({ text: presetText, rule }: RulePreset): void => {
+    setError(null);
+    setText(presetText);
+    setPending({ text: presetText, rule });
+  };
+
   const persist = async (save: (next: Pending) => Promise<void>, message: string): Promise<void> => {
     if (!pending || busy) return;
     setBusy(true);
@@ -109,6 +116,9 @@ export function RuleComposer({ editing, onDone }: RuleComposerProps) {
               {example}
             </Chip>
           ))}
+        {!editing && (
+          <Chip onClick={() => applyPreset(FIRST_TIME_SENDER_PRESET)}>{FIRST_TIME_SENDER_PRESET.label}</Chip>
+        )}
         {editing && (
           <Button size="sm" variant="ghost" disabled={busy} onClick={onDone}>
             Cancel
