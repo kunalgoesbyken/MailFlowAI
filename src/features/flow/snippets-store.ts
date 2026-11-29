@@ -2,10 +2,9 @@ import { z } from 'zod';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { accountScopedStorage, rehydrateOnAccountChange } from '@/features/accounts/scoped-storage';
-import { demoScopedKey } from '@/features/demo/is-demo';
 import { normalizeTrigger, type Snippet, type SnippetDraft } from './snippets';
 
-const STORAGE_KEY = demoScopedKey('mailflow-snippets');
+const STORAGE_KEY = 'mailflow-snippets';
 
 const storedSnippetsSchema = z.array(z.object({ id: z.string(), trigger: z.string(), body: z.string() }));
 
@@ -39,7 +38,7 @@ export const useSnippetsStore = create<SnippetsState>()(
     }),
     {
       name: STORAGE_KEY,
-      storage: accountScopedStorage(STORAGE_KEY),
+      storage: accountScopedStorage(),
       partialize: (state) => ({ snippets: state.snippets }),
       merge: (persisted, current) => {
         const parsed = storedSnippetsSchema.safeParse((persisted as { snippets?: unknown } | undefined)?.snippets);

@@ -85,3 +85,17 @@ export const belongsTo =
   (account: string) =>
   (record: unknown): boolean =>
     typeof record === 'object' && record !== null && (record as { account?: unknown }).account === account;
+
+const deleteDatabase = (name: string): Promise<void> =>
+  new Promise<void>((resolve, reject) => {
+    const request = indexedDB.deleteDatabase(name);
+    request.onsuccess = () => resolve();
+    request.onblocked = () => resolve();
+    request.onerror = () => reject(request.error);
+  });
+
+export const deleteIdbDatabases = async (matches: (name: string) => boolean): Promise<void> => {
+  if (typeof indexedDB?.databases !== 'function') return;
+  const names = (await indexedDB.databases()).flatMap(({ name }) => (name && matches(name) ? [name] : []));
+  await Promise.all(names.map(deleteDatabase));
+};

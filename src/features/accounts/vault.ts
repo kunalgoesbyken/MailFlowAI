@@ -10,6 +10,8 @@ import { clearAccountData, normalizeAccount, sweepAccountData } from '@/lib/acco
 
 export const MAX_ACCOUNTS = 3;
 
+export const hasRoomForAccount = (parkedCount: number): boolean => parkedCount + 1 < MAX_ACCOUNTS;
+
 const ADD_ACCOUNT_PROMPT = 'select_account consent';
 const ACTIVE_KEY = 'mailflow_active_account';
 const PARKED_KEY = 'mailflow_parked_accounts';
@@ -61,7 +63,7 @@ type VaultState = { active: string | null; parked: string[] };
 
 export const useVaultStore = create<VaultState>(() => ({ active: null, parked: [] }));
 
-const publish = (): void => {
+export const refreshVault = (): void => {
   useVaultStore.setState({ active: getActiveAccount(), parked: readParked().map((account) => account.email) });
 };
 
@@ -75,8 +77,6 @@ const getActiveAccount = (): string | null => {
   const signedIn = useAppStore.getState().user?.emailAddress;
   return recorded ?? (signedIn ? normalizeAccount(signedIn) : null);
 };
-
-export const refreshVault = publish;
 
 const clearSlot = (): void => {
   clearAllTokens();
@@ -123,7 +123,7 @@ const activate = async (email: string): Promise<void> => {
   parkActive();
   writeParked(readParked().filter((account) => account.email !== email));
   fillSlot(fresh);
-  publish();
+  refreshVault();
   reloadMailbox();
 };
 
@@ -136,7 +136,7 @@ export const switchAccount = async (email: string): Promise<void> => {
 export const signOutAccount = async (email: string): Promise<void> => {
   if (email !== getActiveAccount()) {
     writeParked(readParked().filter((account) => account.email !== email));
-    publish();
+    refreshVault();
     await clearAccountData(email);
     return;
   }
@@ -154,13 +154,13 @@ export const signOutAccount = async (email: string): Promise<void> => {
       continue;
     }
   }
-  publish();
+  refreshVault();
   reloadMailbox();
 };
 
 export const startAddAccount = (): void => {
   if (!getOAuthConfig().clientId) throw new Error('Google sign-in is not configured');
-  if (getActiveAccount() && readParked().length + 1 >= MAX_ACCOUNTS) {
+  if (getActiveAccount() && !hasRoomForAccount(readParked().length)) {
     throw new Error(`You can keep up to ${MAX_ACCOUNTS} accounts signed in`);
   }
   assertNothingUnsent();
@@ -176,7 +176,7 @@ export const signOutAll = async (): Promise<void> => {
   clearSlot();
   writeParked([]);
   useAppStore.getState().logout();
-  publish();
+  refreshVault();
   await Promise.all(accounts.map(clearAccountData));
   reloadMailbox();
 };
@@ -199,7 +199,7 @@ export const completeSignIn = async (tokens: TokenResponse): Promise<string> => 
     timestamp: Date.now(),
   });
   useAppStore.getState().setUser({ emailAddress: profile.emailAddress });
-  publish();
+  refreshVault();
   return email;
 };
 
@@ -211,5 +211,5 @@ useAppStore.subscribe((state, previous) => {
   } catch {
     return;
   }
-  publish();
+  refreshVault();
 });

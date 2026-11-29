@@ -2,7 +2,7 @@ import { DEMO_TOKEN, isDemoMode, leaveDemo } from '@/features/demo/is-demo';
 import { clearAllTokens, getTimestamp, getToken, setTimestamp, storeToken } from '@/lib/token-storage';
 import { getAuthUrl, isRevokedGrant, refreshToken } from './gmail/oauth';
 
-export const ACCESS_TOKEN_LIFETIME_MS = 55 * 60 * 1000;
+const ACCESS_TOKEN_LIFETIME_MS = 55 * 60 * 1000;
 const OAUTH_STATE_BYTES = 16;
 
 export type OAuthConfig = {
@@ -22,7 +22,7 @@ const generateState = (): string => {
 
 const OAUTH_STATE_KEY = 'oauth_state';
 const OAUTH_TIMESTAMP_KEY = 'oauth_timestamp';
-export const OAUTH_STATE_MAX_AGE_MS = 10 * 60 * 1000;
+const OAUTH_STATE_MAX_AGE_MS = 10 * 60 * 1000;
 
 export type OAuthStateCheck = 'valid' | 'missing' | 'expired' | 'mismatch';
 
@@ -31,13 +31,13 @@ const storeOAuthState = (state: string): void => {
   sessionStorage.setItem(OAUTH_TIMESTAMP_KEY, Date.now().toString());
 };
 
-export const consumeOAuthState = (returned: string | null, now = Date.now()): OAuthStateCheck => {
+export const consumeOAuthState = (returned: string | null): OAuthStateCheck => {
   const stored = sessionStorage.getItem(OAUTH_STATE_KEY);
   const storedAt = Number(sessionStorage.getItem(OAUTH_TIMESTAMP_KEY));
   sessionStorage.removeItem(OAUTH_STATE_KEY);
   sessionStorage.removeItem(OAUTH_TIMESTAMP_KEY);
   if (!stored || !storedAt) return 'missing';
-  if (now - storedAt > OAUTH_STATE_MAX_AGE_MS) return 'expired';
+  if (Date.now() - storedAt > OAUTH_STATE_MAX_AGE_MS) return 'expired';
   return returned === stored ? 'valid' : 'mismatch';
 };
 

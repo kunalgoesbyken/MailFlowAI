@@ -37,7 +37,7 @@ const findPart = (parts: GmailMessagePayload[], mimeType: string): GmailMessageP
 const decodePart = (part: GmailMessagePayload | undefined, isHtml: boolean): ExtractedBody | null =>
   part?.body?.data ? { body: base64UrlDecode(part.body.data), isHtml } : null;
 
-export const extractBodyFromParts = (parts: GmailMessagePayload[]): ExtractedBody =>
+const extractBodyFromParts = (parts: GmailMessagePayload[]): ExtractedBody =>
   decodePart(findPart(parts, PLAIN), false) ?? decodePart(findPart(parts, HTML), true) ?? EMPTY_BODY;
 
 const extractBody = (payload?: GmailMessagePayload): ExtractedBody => {

@@ -1,15 +1,16 @@
 import { getValidAccessToken } from '@/services/auth';
 import { GROQ_KEY_HEADER } from '@/lib/groq';
-import { demoHeaders, isDemoMode } from '@/features/demo/is-demo';
+import { demoHeaders, demoScopedKey, isDemoMode } from '@/features/demo/is-demo';
 
 const GROQ_KEY_STORAGE = 'mailflow_groq_key';
 
 export const getGroqKey = (): string | null =>
-  typeof window === 'undefined' ? null : localStorage.getItem(GROQ_KEY_STORAGE);
+  typeof window === 'undefined' ? null : localStorage.getItem(demoScopedKey(GROQ_KEY_STORAGE));
 
 export const setGroqKey = (key: string | null): void => {
-  if (key) localStorage.setItem(GROQ_KEY_STORAGE, key);
-  else localStorage.removeItem(GROQ_KEY_STORAGE);
+  const storageKey = demoScopedKey(GROQ_KEY_STORAGE);
+  if (key) localStorage.setItem(storageKey, key);
+  else localStorage.removeItem(storageKey);
 };
 
 export const aiHeaders = async (): Promise<Record<string, string>> => {

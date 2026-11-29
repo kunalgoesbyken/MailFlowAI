@@ -19,8 +19,9 @@ import {
 } from '../fixtures';
 
 const banner = (page: Page) => page.getByRole('status').filter({ hasText: "You're in the demo." });
-const landing = (page: Page) => page.getByRole('link', { name: 'Try the demo' });
-const APP_DATABASES = ['mailflow-flow', 'mailflow-insights', 'mailflow-offline', 'mailflow-rules'];
+const landing = (page: Page) => page.getByRole('link', { name: 'Try the demo' }).first();
+const demoDatabase = (name: string): string => `${name}-demo`;
+const isDemoKey = (key: string): boolean => key.endsWith('-demo') || key.includes(DEMO_ACCOUNT);
 
 const exitDemo = async (page: Page): Promise<void> => {
   await page.getByRole('button', { name: 'Exit demo' }).first().click();
@@ -28,7 +29,9 @@ const exitDemo = async (page: Page): Promise<void> => {
 };
 
 const appDatabases = async (page: Page): Promise<string[]> =>
-  (await indexedDbNames(page)).filter((name) => APP_DATABASES.includes(name));
+  (await indexedDbNames(page)).filter((name) => name.startsWith('mailflow-'));
+
+const demoKeys = async (page: Page): Promise<string[]> => (await localStorageKeys(page)).filter(isDemoKey);
 
 test.describe('demo session', () => {
   test('the banner says nothing is sent and links to the source safely', async ({ demoPage: page }) => {
@@ -87,9 +90,9 @@ test.describe('demo session', () => {
 
 test.describe('nothing from the demo is left behind after Exit demo', () => {
   test('the offline inbox copy of the demo mailbox is deleted', async ({ demoPage: page }) => {
-    await expect.poll(() => appDatabases(page), { timeout: 10_000 }).toContain('mailflow-offline');
+    await expect.poll(() => appDatabases(page), { timeout: 10_000 }).toContain(demoDatabase('mailflow-offline'));
     await exitDemo(page);
-    expect(await appDatabases(page)).not.toContain('mailflow-offline');
+    expect(await appDatabases(page)).toEqual([]);
   });
 
   test('automation rules and history created in the demo are deleted', async ({ demoPage: page, aiCalls }) => {
@@ -101,16 +104,17 @@ test.describe('nothing from the demo is left behind after Exit demo', () => {
     await page.getByRole('button', { name: 'Create rule' }).click();
     await page.getByRole('button', { name: 'Save and turn on' }).click();
     await expect(page.getByRole('region', { name: 'Rules' })).toContainText('Star hikes');
+    await expect.poll(() => appDatabases(page)).toContain(demoDatabase('mailflow-rules'));
     await exitDemo(page);
-    expect(await appDatabases(page)).not.toContain('mailflow-rules');
+    expect(await appDatabases(page)).toEqual([]);
   });
 
   test('insights computed in the demo are deleted', async ({ demoPage: page }) => {
     await goTo(page, 'insights');
     await page.getByRole('region', { name: 'Insights' }).getByRole('button', { name: 'Scan mailbox' }).first().click();
-    await expect.poll(() => appDatabases(page), { timeout: 15_000 }).toContain('mailflow-insights');
+    await expect.poll(() => appDatabases(page), { timeout: 15_000 }).toContain(demoDatabase('mailflow-insights'));
     await exitDemo(page);
-    expect(await appDatabases(page)).not.toContain('mailflow-insights');
+    expect(await appDatabases(page)).toEqual([]);
   });
 
   test('no demo-scoped localStorage keys survive', async ({ demoPage: page }) => {
@@ -120,10 +124,9 @@ test.describe('nothing from the demo is left behind after Exit demo', () => {
     await page.getByRole('button', { name: 'Add snippet' }).click();
     await page.keyboard.press('Escape');
     await page.getByRole('button', { name: 'Not now' }).click();
-    await expect.poll(() => localStorageKeys(page)).toEqual(expect.arrayContaining(['mailflow-snippets-demo']));
+    await expect.poll(() => demoKeys(page)).toContainEqual(expect.stringContaining('mailflow-snippets'));
     await exitDemo(page);
-    const leftovers = (await localStorageKeys(page)).filter((key) => key.endsWith('-demo') || key.includes(DEMO_ACCOUNT));
-    expect(leftovers).toEqual([]);
+    expect(await demoKeys(page)).toEqual([]);
   });
 
   test('a remote-image allowance granted in the demo does not survive', async ({ demoPage: page }) => {
@@ -141,7 +144,9 @@ test.describe('nothing from the demo is left behind after Exit demo', () => {
     await page.getByRole('button', { name: 'Assistant settings' }).click();
     await page.getByLabel('Groq API key').fill('gsk_demo_visitor_key');
     await page.getByRole('button', { name: 'Save key' }).click();
+    await expect.poll(() => demoKeys(page)).toContainEqual(expect.stringContaining('mailflow_groq_key'));
     await exitDemo(page);
     expect(await page.evaluate(() => localStorage.getItem('mailflow_groq_key'))).toBeNull();
+    expect(await demoKeys(page)).toEqual([]);
   });
 });

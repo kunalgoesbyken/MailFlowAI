@@ -17,7 +17,7 @@ MailFlowAI has no database and no analytics. This page lists what is kept where 
 | Other signed-in accounts | Browser `sessionStorage` (`mailflow_parked_accounts`, `mailflow_active_account`) | Address and tokens of up to two more accounts, so you can switch without signing in again. Cleared like the tokens above. |
 | Groq API key you pasted | Browser `localStorage` (`mailflow_groq_key`) | Sent to the MailFlowAI server in the `x-groq-key` header on AI requests, used for that request only, never stored server side. |
 | Writing style profile | Browser `localStorage` (`mailflow-voice-profile:<account>`) | Summary of habits such as greeting and sign-off, one per account. Not the raw samples. |
-| Snippets | Browser `localStorage` (`mailflow-snippets`, `mailflow-snippets-demo` in the demo) | Your trigger and text pairs, stored per account. |
+| Snippets | Browser `localStorage` (`mailflow-snippets:<account>`) | Your trigger and text pairs, stored per account. |
 | Triage settings | Browser `localStorage` (`mailflow-triage:<account>`) | On or off, and when you last opened the digest, one per account. |
 | Remote image choices | Browser `localStorage` (`mailflow-remote-images`) | Pairs of account and sender address for which you chose to load images. |
 | Pending sign-out cleanup | Browser `localStorage` (`mailflow-accounts-pending-clear`) | Addresses whose local data is still being removed after a sign-out, so the removal can finish on the next start. |
@@ -30,6 +30,8 @@ MailFlowAI has no database and no analytics. This page lists what is kept where 
 | Saved inbox for offline reading | Browser IndexedDB (`mailflow-offline`) | Up to 100 recent inbox messages per account, including their bodies. |
 | Labels added by automations | Gmail labels you name, created under `MailFlow/` | Visible in Gmail. |
 | Reply drafts from automations | Gmail drafts | Saved, never sent. Undo in the run history deletes them. |
+
+The demo keeps its own copies: IndexedDB databases and the Groq key get a `-demo` suffix, and per-account entries use the demo address. Exit demo deletes all of them.
 
 Because the browser holds snoozes, reminders and rules, clearing site data or switching browsers loses them. Snoozed mail is still in Gmail under `MailFlow/Snoozed`, but it will not come back on its own without the stored record.
 

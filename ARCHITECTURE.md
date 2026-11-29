@@ -41,7 +41,7 @@ graph TD
 | App shell and static assets | Service worker cache (`public/sw.js`), never mail |
 | Rate-limit counters, verified-token cache | Server memory, per instance |
 
-Every IndexedDB store goes through the small typed helper in `src/lib/idb.ts`. Every feature that keeps data per account registers a cleanup with `registerAccountCleanup()` in `src/lib/account-data.ts`. Signing out of an account awaits all of them before the page reloads, and a startup sweep retries any cleanup that did not finish.
+Every IndexedDB store goes through the small typed helper in `src/lib/idb.ts`. Every feature that keeps data per account registers a cleanup with `registerAccountCleanup()` in `src/lib/account-data.ts`. Signing out of an account awaits all of them before the page reloads, and a startup sweep retries any cleanup that did not finish. The demo keeps its databases and Groq key under `-demo` names (`demoScopedKey()`), and Exit demo runs the demo account's cleanups and then deletes those names (`src/features/demo/exit.ts`).
 
 Exact keys and what is sent to Groq are in [docs/privacy.md](docs/privacy.md).
 

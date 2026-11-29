@@ -1,7 +1,8 @@
 import { Button } from '@/components/ui/button';
 import { Notice } from '@/components/ui/notice';
 import { signIn } from '@/features/accounts/sign-in';
-import { exitDemo, isDemoMode } from '../is-demo';
+import { exitDemo } from '../exit';
+import { isDemoMode } from '../is-demo';
 
 const SOURCE_URL = 'https://github.com/kunalgoesbyken/MailFlowAI';
 
@@ -20,7 +21,7 @@ export function DemoBanner() {
       <Button size="sm" className="h-7" onClick={signIn}>
         Sign in with Google
       </Button>
-      <button type="button" onClick={exitDemo} className="underline underline-offset-2 pointer-coarse:min-h-11">
+      <button type="button" onClick={() => void exitDemo()} className="underline underline-offset-2 pointer-coarse:min-h-11">
         Exit demo
       </button>
     </Notice>

@@ -22,7 +22,7 @@ const guarded = <T>(action: string, run: () => T, fallback: T): T => {
   try {
     return run();
   } catch (error) {
-    logError(createTokenError({ userMessage: `Failed to ${action}.`, originalError: error instanceof Error ? error : undefined }));
+    logError(createTokenError({ userMessage: `Failed to ${action}.`, originalError: error }));
     return fallback;
   }
 };

@@ -21,7 +21,7 @@ const BATCH_CONCURRENCY = 8;
 const UPLOAD_TIMEOUT_MS = 180_000;
 const DEFAULT_LIST_SIZE = 50;
 
-export type SendEmailOptions = {
+type SendEmailOptions = {
   to: string[];
   subject: string;
   body: string;
@@ -33,15 +33,15 @@ export type SendEmailOptions = {
   attachments?: MimeAttachment[];
 };
 
-export type MessageRef = { id: string; threadId: string };
+type MessageRef = { id: string; threadId: string };
 
-export type MessagePage = {
+type MessagePage = {
   messages?: MessageRef[];
   nextPageToken?: string;
   resultSizeEstimate: number;
 };
 
-export type EmailPage = { emails: Email[]; nextPageToken: string | null };
+type EmailPage = { emails: Email[]; nextPageToken: string | null };
 
 export type ApiMethods = {
   getUserProfile(): Promise<{ emailAddress: string; messagesTotal: number }>;

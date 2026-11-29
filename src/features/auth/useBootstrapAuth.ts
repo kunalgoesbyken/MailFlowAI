@@ -6,15 +6,15 @@ import { isRevokedGrant } from '@/services/gmail/oauth';
 import { sweepSignedOutAccounts } from '@/features/accounts/vault';
 import { createAuthError, logError } from '@/lib/errors';
 
-export type RestoredSession = { kind: 'signed-out' } | { kind: 'signed-in'; emailAddress: string };
+type RestoredSession = { kind: 'signed-out' } | { kind: 'signed-in'; emailAddress: string };
 
-export type BootstrapState = { status: 'initializing' } | { status: 'ready' } | { status: 'failed'; error: Error };
+type BootstrapState = { status: 'initializing' } | { status: 'ready' } | { status: 'failed'; error: Error };
 
 export type BootstrapResult = BootstrapState & { retry: () => void };
 
 const SIGNED_OUT: RestoredSession = { kind: 'signed-out' };
 
-export const restoreSession = async (): Promise<RestoredSession> => {
+const restoreSession = async (): Promise<RestoredSession> => {
   if (!hasStoredSession()) return SIGNED_OUT;
   const token = await getValidAccessToken().catch((error: unknown) => {
     if (isRevokedGrant(error)) return null;
