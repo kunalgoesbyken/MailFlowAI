@@ -18,7 +18,7 @@ import { ScanBar } from './ScanBar';
 import { VolumeChart, VolumeLegend } from './VolumeChart';
 
 const PRIVACY_NOTE =
-  'Insights read only labels and the From, Date and mailing-list headers of your messages, never their content, and are computed in your browser. MailFlow has no server running in the background, so nothing updates while it is closed. The weekly digest sends only these totals and the display names (or domains) of your top senders to the AI model.';
+  'Insights read only labels and the From, Date and mailing-list headers of your messages, never their content, and are computed in your browser. MailFlow has no server running in the background, so nothing updates while it is closed. The weekly digest sends only these totals, your browser language and the display names (or domains) of your top senders to the AI model.';
 
 function Message({ title, children }: { title: string; children: ReactNode }) {
   return (

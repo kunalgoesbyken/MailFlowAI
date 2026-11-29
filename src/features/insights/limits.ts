@@ -11,6 +11,7 @@ export const DIGEST_LIMITS = {
   maxSenders: 12,
   maxSenderNameChars: 40,
   maxSenderIdChars: 8,
+  maxLocaleChars: 35,
   maxCount: 1_000_000,
   maxMinutes: 10 * 365 * 24 * 60,
   maxSummaryChars: 900,

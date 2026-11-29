@@ -10,7 +10,26 @@ const NAME_UNITS_PER_CHAR = 2;
 const count = z.number().int().min(0).max(DIGEST_LIMITS.maxCount);
 const share = z.number().int().min(0).max(MAX_PERCENT);
 
+const canonicalLocale = (value: string): string | null => {
+  try {
+    return Intl.getCanonicalLocales(value)[0] ?? null;
+  } catch {
+    return null;
+  }
+};
+
+const locale = z
+  .string()
+  .max(DIGEST_LIMITS.maxLocaleChars)
+  .transform((value, context) => {
+    const canonical = canonicalLocale(value);
+    if (canonical) return canonical;
+    context.addIssue({ code: 'custom', message: 'Invalid locale' });
+    return z.NEVER;
+  });
+
 const requestSchema = z.object({
+  locale,
   days: z.number().int().min(0).max(DIGEST_DAYS),
   received: count,
   sent: count,
