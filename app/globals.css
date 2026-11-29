@@ -196,17 +196,19 @@ body {
   }
 }
 
-button:not(:disabled) {
-  cursor: pointer;
-}
+@layer base {
+  button:not(:disabled) {
+    cursor: pointer;
+  }
 
-:focus-visible {
-  outline: 2px solid var(--color-ring);
-  outline-offset: -2px;
-}
+  :focus-visible {
+    outline: 2px solid var(--color-ring);
+    outline-offset: -2px;
+  }
 
-[role="separator"]:focus-visible {
-  outline-offset: 0;
+  [role="separator"]:focus-visible {
+    outline-offset: 0;
+  }
 }
 
 [data-sonner-toast]:focus-visible {
