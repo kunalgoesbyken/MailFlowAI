@@ -1,0 +1,147 @@
+import type { Page } from '@playwright/test';
+import {
+  DEMO_ACCOUNT,
+  emailRow,
+  expect,
+  goTo,
+  indexedDbNames,
+  isDesktop,
+  localStorageKeys,
+  loadAllPages,
+  mockAi,
+  openDemo,
+  openEmail,
+  openPalette,
+  runCommand,
+  sidebar,
+  test,
+  toast,
+} from '../fixtures';
+
+const banner = (page: Page) => page.getByRole('status').filter({ hasText: "You're in the demo." });
+const landing = (page: Page) => page.getByRole('link', { name: 'Try the demo' });
+const APP_DATABASES = ['mailflow-flow', 'mailflow-insights', 'mailflow-offline', 'mailflow-rules'];
+
+const exitDemo = async (page: Page): Promise<void> => {
+  await page.getByRole('button', { name: 'Exit demo' }).first().click();
+  await expect(landing(page)).toBeVisible();
+};
+
+const appDatabases = async (page: Page): Promise<string[]> =>
+  (await indexedDbNames(page)).filter((name) => APP_DATABASES.includes(name));
+
+test.describe('demo session', () => {
+  test('the banner says nothing is sent and links to the source safely', async ({ demoPage: page }) => {
+    await expect(banner(page)).toContainText('Sample mailbox, nothing is sent.');
+    const source = banner(page).getByRole('link', { name: 'Open source on GitHub' });
+    await expect(source).toHaveAttribute('target', '_blank');
+    await expect(source).toHaveAttribute('rel', /noopener/);
+  });
+
+  test('the sidebar footer names the demo account and offers Exit demo instead of the account switcher', async ({ demoPage: page }) => {
+    test.skip(!isDesktop(page), 'the account footer lives in the desktop sidebar');
+    await expect(sidebar(page).getByText(`Demo (${DEMO_ACCOUNT})`)).toBeVisible();
+    await expect(sidebar(page).getByRole('button', { name: 'Exit demo' })).toBeVisible();
+    await expect(page.getByRole('button', { name: /^Account: / })).toHaveCount(0);
+  });
+
+  test('the add-account command is not offered inside the demo', async ({ demoPage: page }) => {
+    await openPalette(page);
+    await page.getByRole('combobox', { name: 'Search commands and emails' }).fill('Add another Google account');
+    await expect(page.getByRole('option').filter({ hasText: 'Add another Google account' })).toHaveCount(0);
+  });
+
+  test('Exit demo lands on the home page and /app no longer opens the demo', async ({ demoPage: page }) => {
+    await exitDemo(page);
+    expect(await page.evaluate(() => sessionStorage.getItem('mailflow-demo'))).toBeNull();
+    await page.goto('/app');
+    await expect(page.getByText('Loading MailFlowAI')).toHaveCount(0, { timeout: 15_000 });
+    await expect(banner(page)).toHaveCount(0);
+    await expect(emailRow(page, 'Saturday hike?')).toHaveCount(0);
+  });
+
+  test('?demo=0 leaves the demo even with the session flag set', async ({ demoPage: page }) => {
+    await page.goto('/app?demo=0');
+    await expect(page.getByText('Loading MailFlowAI')).toHaveCount(0, { timeout: 15_000 });
+    await expect(banner(page)).toHaveCount(0);
+  });
+
+  test('re-entering the demo starts from a fresh sample mailbox', async ({ demoPage: page }) => {
+    await openEmail(page, 'Saturday hike?');
+    await page.locator('#main-content').getByRole('button', { name: 'Archive', exact: true }).click();
+    await exitDemo(page);
+    await landing(page).click();
+    await expect(emailRow(page, 'Saturday hike?')).toBeVisible({ timeout: 20_000 });
+  });
+
+  test('two demo tabs have independent mailboxes', async ({ demoPage: page, context }) => {
+    const second = await context.newPage();
+    await openDemo(second);
+    await openEmail(page, 'Saturday hike?');
+    await page.locator('#main-content').getByRole('button', { name: 'Archive', exact: true }).click();
+    await expect(toast(page, 'Archived')).toBeVisible();
+    await second.getByRole('button', { name: 'Refresh' }).click();
+    await expect(emailRow(second, 'Saturday hike?')).toBeVisible();
+  });
+});
+
+test.describe('nothing from the demo is left behind after Exit demo', () => {
+  test('the offline inbox copy of the demo mailbox is deleted', async ({ demoPage: page }) => {
+    await expect.poll(() => appDatabases(page), { timeout: 10_000 }).toContain('mailflow-offline');
+    await exitDemo(page);
+    expect(await appDatabases(page)).not.toContain('mailflow-offline');
+  });
+
+  test('automation rules and history created in the demo are deleted', async ({ demoPage: page, aiCalls }) => {
+    await mockAi(page, aiCalls, '/api/ai/rule', (route) =>
+      route.fulfill({ json: { rule: { name: 'Star hikes', match: 'all', conditions: [{ field: 'subject', value: 'hike' }], actions: [{ type: 'star' }] } } })
+    );
+    await goTo(page, 'automations');
+    await page.getByLabel('Describe a rule in plain English').fill('star hikes');
+    await page.getByRole('button', { name: 'Create rule' }).click();
+    await page.getByRole('button', { name: 'Save and turn on' }).click();
+    await expect(page.getByRole('region', { name: 'Rules' })).toContainText('Star hikes');
+    await exitDemo(page);
+    expect(await appDatabases(page)).not.toContain('mailflow-rules');
+  });
+
+  test('insights computed in the demo are deleted', async ({ demoPage: page }) => {
+    await goTo(page, 'insights');
+    await page.getByRole('region', { name: 'Insights' }).getByRole('button', { name: 'Scan mailbox' }).first().click();
+    await expect.poll(() => appDatabases(page), { timeout: 15_000 }).toContain('mailflow-insights');
+    await exitDemo(page);
+    expect(await appDatabases(page)).not.toContain('mailflow-insights');
+  });
+
+  test('no demo-scoped localStorage keys survive', async ({ demoPage: page }) => {
+    await runCommand(page, 'Settings: Snippets');
+    await page.getByLabel('Trigger').fill('sig');
+    await page.getByLabel('Text to insert').fill('Demo signature');
+    await page.getByRole('button', { name: 'Add snippet' }).click();
+    await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: 'Not now' }).click();
+    await expect.poll(() => localStorageKeys(page)).toEqual(expect.arrayContaining(['mailflow-snippets-demo']));
+    await exitDemo(page);
+    const leftovers = (await localStorageKeys(page)).filter((key) => key.endsWith('-demo') || key.includes(DEMO_ACCOUNT));
+    expect(leftovers).toEqual([]);
+  });
+
+  test('a remote-image allowance granted in the demo does not survive', async ({ demoPage: page }) => {
+    await loadAllPages(page);
+    await openEmail(page, 'Phishing sample');
+    await page.getByRole('button', { name: 'Always load from alerts@billing-cloudnest.example' }).click();
+    await expect(page.getByText('Images from alerts@billing-cloudnest.example load automatically')).toBeVisible();
+    await exitDemo(page);
+    const stored = await page.evaluate(() => localStorage.getItem('mailflow-remote-images') ?? '');
+    expect(stored).not.toContain(DEMO_ACCOUNT);
+  });
+
+  test('a Groq key typed into the demo is not kept for the next visitor', async ({ demoPage: page }) => {
+    if (!(await page.getByRole('complementary', { name: 'Assistant' }).isVisible())) await page.getByRole('button', { name: 'Toggle assistant' }).click();
+    await page.getByRole('button', { name: 'Assistant settings' }).click();
+    await page.getByLabel('Groq API key').fill('gsk_demo_visitor_key');
+    await page.getByRole('button', { name: 'Save key' }).click();
+    await exitDemo(page);
+    expect(await page.evaluate(() => localStorage.getItem('mailflow_groq_key'))).toBeNull();
+  });
+});
