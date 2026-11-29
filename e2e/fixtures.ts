@@ -177,7 +177,13 @@ export const loadMoreButton = (page: Page): Locator => page.getByRole('button', 
 
 const SIDEBAR_LABELS = {
   inbox: 'Inbox',
+  starred: 'Starred',
   sent: 'Sent',
+  drafts: 'Drafts',
+  important: 'Important',
+  all: 'All Mail',
+  spam: 'Spam',
+  trash: 'Trash',
   cleanup: 'Cleanup',
   waiting: 'Waiting on reply',
   snoozed: 'Snoozed',
@@ -187,12 +193,18 @@ const SIDEBAR_LABELS = {
 
 export type View = keyof typeof SIDEBAR_LABELS;
 
+const MORE_VIEWS: readonly View[] = ['important', 'all', 'spam', 'trash'];
+
 const startsWith = (label: string): RegExp => new RegExp(`^${label}`);
 
 export const navButton = (page: Page, view: View): Locator => sidebar(page).getByRole('button', { name: startsWith(SIDEBAR_LABELS[view]) });
 
 export const goTo = async (page: Page, view: View): Promise<void> => {
   if (!hasSidebar(page)) await openNavDrawer(page);
+  if (MORE_VIEWS.includes(view)) {
+    const more = sidebar(page).getByRole('button', { name: 'More', exact: true });
+    if ((await more.getAttribute('aria-expanded')) !== 'true') await more.click();
+  }
   await navButton(page, view).click();
 };
 

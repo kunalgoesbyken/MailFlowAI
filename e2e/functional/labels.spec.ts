@@ -246,11 +246,37 @@ test.describe('applying labels', () => {
   });
 });
 
-test('system labels stay hidden until asked for', async ({ demoPage: page }) => {
+test('system labels stay hidden until asked for, and then show friendly names, never raw ids', async ({ demoPage: page }) => {
   test.skip(!isDesktop(page), 'the internal label toggle lives in the desktop sidebar');
-  await expect(labelsRegion(page).getByRole('button', { name: 'INBOX', exact: true })).toHaveCount(0);
+  await expect(labelsRegion(page).getByRole('button', { name: 'Unread', exact: true })).toHaveCount(0);
   await labelsRegion(page).getByRole('button', { name: 'Show system and MailFlow labels' }).click();
-  await expect(labelsRegion(page).getByRole('button', { name: 'INBOX', exact: true })).toBeVisible();
+  await expect(labelsRegion(page).getByRole('button', { name: 'Unread', exact: true })).toBeVisible();
+  await expect(labelsRegion(page).getByRole('button', { name: 'Forums', exact: true })).toBeVisible();
+  await expect(labelsRegion(page).getByRole('button', { name: /^(INBOX|UNREAD|CATEGORY_|SENT|TRASH|SPAM|DRAFT|STARRED|IMPORTANT)/ })).toHaveCount(0);
   await labelsRegion(page).getByRole('button', { name: 'Hide system and MailFlow labels' }).click();
-  await expect(labelsRegion(page).getByRole('button', { name: 'INBOX', exact: true })).toHaveCount(0);
+  await expect(labelsRegion(page).getByRole('button', { name: 'Unread', exact: true })).toHaveCount(0);
+});
+
+test.describe('demo labels', () => {
+  test('the demo mailbox ships labels to try, and they are listed and applied to real mail', async ({ demoPage: page }) => {
+    expect(await knownLabels(page)).toEqual(expect.arrayContaining(['Hiking', 'Receipts', 'Travel']));
+    await filterByLabel(page, 'Receipts');
+    await expect(page.getByText('Label: Receipts')).toBeVisible();
+    await expect(emailRow(page, 'Your Tuesday evening ride')).toBeVisible();
+  });
+
+  test('the label picker opens right under its button, not over the subject', async ({ demoPage: page }) => {
+    await openEmail(page, 'Saturday hike?');
+    const button = page.locator('#main-content header').getByRole('button', { name: 'Labels' });
+    await button.click();
+    const menu = page.getByRole('menu');
+    await expect(menu).toBeVisible();
+    const trigger = await button.boundingBox();
+    const box = await menu.boundingBox();
+    const viewportWidth = page.viewportSize()?.width ?? 0;
+    const startsAtButton = (box?.x ?? 0) >= (trigger?.x ?? 0) - 8;
+    const pushedBackByTheScreenEdge = (box?.x ?? 0) + (box?.width ?? 0) >= viewportWidth - 16;
+    expect(startsAtButton || pushedBackByTheScreenEdge).toBe(true);
+    expect((box?.y ?? 0) >= (trigger?.y ?? 0) + (trigger?.height ?? 0) - 2).toBe(true);
+  });
 });

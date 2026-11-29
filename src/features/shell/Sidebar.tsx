@@ -1,4 +1,5 @@
-import { LogIn, LogOut, Search } from 'lucide-react';
+import { useEffect, useState, type ReactNode } from 'react';
+import { ChevronDown, ChevronUp, LogIn, LogOut, Search } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useAppStore } from '@/store';
 import { Logo } from '@/components/Logo';
@@ -9,10 +10,11 @@ import { isDemoMode } from '@/features/demo/is-demo';
 import { signIn } from '@/features/accounts/sign-in';
 import { exitDemo } from '@/features/demo/exit';
 import { LabelsSection } from '@/features/labels/components/LabelsSection';
+import { useProviderCapabilities } from '@/features/mail/useProviderCapabilities';
 import { ComposeButton } from './ComposeButton';
 import { MenuButton } from './MenuButton';
 import { NavButton } from './NavButton';
-import { NAV_VIEWS, formatBadge } from './nav';
+import { formatBadge, navViewsIn, type NavView } from './nav';
 import { useNavBadges } from './useNavBadges';
 import { useThemeToggle } from './useThemeToggle';
 import type { ShellNav } from './useShellNav';
@@ -47,11 +49,40 @@ export function Sidebar({ placement, isRail, navRef, toggleMenu, closeOverlay, i
   const isAuthenticated = useAppStore((state) => state.isAuthenticated);
   const openOverlay = useFlowStore((state) => state.openOverlay);
   const badges = useNavBadges();
+  const capabilities = useProviderCapabilities();
+  const mailViews = navViewsIn('mail', capabilities);
+  const moreViews = navViewsIn('more', capabilities);
+  const toolViews = navViewsIn('tools', capabilities);
+  const isMoreActive = moreViews.some(({ id }) => id === currentView);
+  const [isMoreOpen, setIsMoreOpen] = useState(false);
+
+  useEffect(() => {
+    if (isMoreActive) setIsMoreOpen(true);
+  }, [isMoreActive]);
   const theme = useThemeToggle();
 
   const goTo = (view: ViewType): void => {
     setCurrentView(view);
     closeOverlay();
+  };
+
+  const renderView = ({ id, label, icon }: NavView): ReactNode => {
+    const badge = badges[id];
+    return (
+      <NavButton
+        key={id}
+        icon={icon}
+        label={label}
+        isRail={isRail}
+        isActive={currentView === id}
+        onClick={() => goTo(id)}
+        trailing={
+          !!badge?.count && (
+            <span className={cn('text-xs tabular-nums', badge.tone === 'attention' && 'text-warning-ink')}>{formatBadge(badge.count)}</span>
+          )
+        }
+      />
+    );
   };
 
   return (
@@ -78,24 +109,20 @@ export function Sidebar({ placement, isRail, navRef, toggleMenu, closeOverlay, i
       </div>
 
       <nav className={cn('flex flex-col', isRail && 'items-center gap-1')}>
-        {NAV_VIEWS.map(({ id, label, icon }) => {
-          const badge = badges[id];
-          return (
+        {mailViews.map(renderView)}
+        {moreViews.length > 0 && (
+          <>
             <NavButton
-              key={id}
-              icon={icon}
-              label={label}
+              icon={isMoreOpen ? ChevronUp : ChevronDown}
+              label="More"
               isRail={isRail}
-              isActive={currentView === id}
-              onClick={() => goTo(id)}
-              trailing={
-                !!badge?.count && (
-                  <span className={cn('text-xs tabular-nums', badge.tone === 'attention' && 'text-warning-ink')}>{formatBadge(badge.count)}</span>
-                )
-              }
+              isExpanded={isMoreOpen}
+              onClick={() => setIsMoreOpen((open) => !open)}
             />
-          );
-        })}
+            {isMoreOpen && moreViews.map(renderView)}
+          </>
+        )}
+        {toolViews.map(renderView)}
       </nav>
 
       {isAuthenticated && (

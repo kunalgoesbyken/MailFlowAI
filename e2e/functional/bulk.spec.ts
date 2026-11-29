@@ -124,7 +124,7 @@ test.describe('bulk actions', () => {
     await select(page, 'Saturday hike?').check();
     await toolbar(page).getByRole('checkbox', { name: 'Select all loaded messages' }).check();
     await toolbar(page).getByRole('button', { name: 'Archive' }).click();
-    await expect(toast(page, /^Archived \d+ messages$/)).toBeVisible();
+    await expect(toast(page, /^Archived \d+ messages/)).toBeVisible();
     await page.getByRole('button', { name: 'Refresh' }).click();
     await expect(emailRow(page, 'Your Tuesday evening ride')).toBeVisible();
   });

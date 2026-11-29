@@ -1,5 +1,5 @@
 import type { ComponentType } from 'react';
-import { isFolder, type Email, type ViewType } from '@/types/email';
+import { isFolder, type Email, type Folder, type ViewType } from '@/types/email';
 import { InlineErrorBoundary } from '@/components/ErrorBoundary';
 import { CleanupScreen } from '@/features/cleanup/components/CleanupScreen';
 import { SnoozedView } from '@/features/flow/components/SnoozedView';
@@ -9,7 +9,7 @@ import { MailboxView } from '@/features/mail/list/MailboxView';
 import { AutomationsView } from '@/features/rules/components/AutomationsView';
 import type { NavView } from './nav';
 
-const PANELS: Record<Exclude<ViewType, 'inbox' | 'sent'>, ComponentType> = {
+const PANELS: Record<Exclude<ViewType, Folder>, ComponentType> = {
   cleanup: CleanupScreen,
   waiting: WaitingView,
   snoozed: SnoozedView,

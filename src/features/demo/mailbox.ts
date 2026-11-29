@@ -1,16 +1,20 @@
 import type { GmailHeader } from '@/types/email';
 import { GMAIL_API_BASE, GMAIL_UPLOAD_BASE } from '@/services/gmail/types';
 import { SYSTEM_LABEL } from '@/services/mail/system-labels';
-import { DEMO_SEEDS, type DemoSeed } from './data';
+import { DEMO_LABELS, DEMO_SEEDS, type DemoSeed } from './data';
 import {
   batchModify,
+  createDraft,
   createLabel,
+  deleteDraft,
   deleteLabel,
+  deleteMessage,
   failure,
   getAttachment,
   getLabel,
   getThread,
   json,
+  listDrafts,
   listMessages,
   modifyMessage,
   notFound,
@@ -20,7 +24,7 @@ import {
 } from './handlers';
 import { DEMO_ACCOUNT } from './is-demo';
 import { CATEGORY_LABEL } from './label-ids';
-import { ME, headerOf, latestInThread, messageIdFor, toResource, toSnippet, type DemoMailbox, type StoredMessage } from './model';
+import { ME, headerOf, latestInThread, messageIdFor, toResource, toSnippet, type DemoMailbox, type StoredLabel, type StoredMessage } from './model';
 
 const SYSTEM_LABELS: string[] = [
   SYSTEM_LABEL.inbox,
@@ -57,7 +61,10 @@ const buildHeaders = (seed: DemoSeed, time: number, parent: StoredMessage | unde
 export const createDemoMailbox = (now: number = Date.now()): DemoMailbox => {
   const mailbox: DemoMailbox = {
     messages: new Map(),
-    labels: new Map(SYSTEM_LABELS.map((id) => [id, { id, name: id, type: 'system' }])),
+    labels: new Map<string, StoredLabel>([
+      ...SYSTEM_LABELS.map((id): [string, StoredLabel] => [id, { id, name: id, type: 'system' }]),
+      ...DEMO_LABELS.map(({ id, name }): [string, StoredLabel] => [id, { id, name, type: 'user' }]),
+    ]),
     sequence: 0,
   };
 
@@ -107,10 +114,20 @@ const route = async (mailbox: DemoMailbox, request: Request): Promise<Response> 
     if (method === 'GET' && segments.length === 2) {
       return json(toResource(message, params.get('format') ?? 'full', params.getAll('metadataHeaders')));
     }
+    if (method === 'DELETE' && segments.length === 2) return deleteMessage(mailbox, message);
     if (method === 'POST' && action === 'modify' && segments.length === 3) {
       return modifyMessage(mailbox, message, await readBody());
     }
     if (method === 'GET' && action === 'attachments' && segments.length === 4) return getAttachment(message, segments[3]);
+  }
+
+  if (resource === 'drafts' && segments.length === 1) {
+    if (method === 'GET') return listDrafts(mailbox);
+    if (method === 'POST') return createDraft(mailbox, await readBody());
+  }
+
+  if (method === 'DELETE' && resource === 'drafts' && id !== undefined && segments.length === 2) {
+    return deleteDraft(mailbox, id);
   }
 
   if (method === 'GET' && resource === 'threads' && id !== undefined && segments.length === 2) {

@@ -8,16 +8,18 @@ type NavButtonProps = {
   label: string;
   isRail: boolean;
   isActive?: boolean;
+  isExpanded?: boolean;
   trailing?: ReactNode;
   onClick: () => void;
 };
 
-export function NavButton({ icon: Icon, label, isRail, isActive = false, trailing, onClick }: NavButtonProps) {
+export function NavButton({ icon: Icon, label, isRail, isActive = false, isExpanded, trailing, onClick }: NavButtonProps) {
   const button = (
     <button
       type="button"
       onClick={onClick}
       aria-current={isActive ? 'page' : undefined}
+      aria-expanded={isExpanded}
       className={cn(
         'flex items-center text-sm text-ink pointer-coarse:min-h-11',
         isRail ? 'h-8 w-14 justify-center rounded-full' : 'h-8 w-full gap-3 rounded-r-full pl-6 pr-3',

@@ -12,7 +12,7 @@ export const SEARCH_LIMITS = {
   maxQueryChars: 1500,
 } as const;
 
-const FOLDERS = ['any', 'inbox', 'sent', 'trash', 'spam', 'anywhere'] as const;
+const FOLDERS = ['any', 'inbox', 'sent', 'drafts', 'trash', 'spam', 'anywhere'] as const;
 const CATEGORIES = ['any', 'primary', 'social', 'promotions', 'updates', 'forums'] as const;
 const STATUSES = ['unread', 'read', 'starred', 'important'] as const;
 

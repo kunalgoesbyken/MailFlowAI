@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Search, X } from 'lucide-react';
 import { useAppStore } from '@/store';
+import { isFolder } from '@/types/email';
 import { plural } from '@/lib/plural';
 import { Button } from '@/components/ui/button';
 import { Tag } from '@/components/ui/chip';
@@ -8,6 +9,8 @@ import { Input } from '@/components/ui/input';
 import { Spinner } from '@/components/ui/spinner';
 import { registerCommands } from '@/features/flow/commands';
 import { getProviderId } from '@/features/flow/account';
+import { FOLDER_META } from '@/features/mail/folders';
+import { useCurrentFilters, useVisibleEmails } from '@/features/mail/list/useVisibleEmails';
 import { useProviderCapabilities } from '@/features/mail/useProviderCapabilities';
 import { SEARCH_LIMITS } from '@/services/mail/search/filters';
 import { notAppliedText, toFilterChips } from '../filter-chips';
@@ -99,6 +102,9 @@ export function SearchModeBar() {
   const resultCount = useAppStore((state) => state.search.results.length);
   const clearSearch = useAppStore((state) => state.clearSearch);
   const { nativeSearch } = useProviderCapabilities();
+  const view = useAppStore((state) => state.currentView);
+  const typedQuery = useCurrentFilters().query?.trim();
+  const typedCount = useVisibleEmails().length;
 
   useEffect(
     () =>
@@ -141,6 +147,17 @@ export function SearchModeBar() {
       <div className={BAR_CLASS} role="status">
         <Spinner className="text-ink-muted" />
         <span className="min-w-0 flex-1 truncate">Searching {scopeTitle(running)}</span>
+      </div>
+    );
+  }
+
+  if (!isSearchMode && typedQuery && isFolder(view)) {
+    return (
+      <div className={BAR_CLASS}>
+        <span className="min-w-0 flex-1 truncate">
+          <bdi className="font-medium">{`Results for “${typedQuery}”`}</bdi>
+          <span className="text-ink-muted">{` in ${FOLDER_META[view].title} · ${plural(typedCount, 'message')}`}</span>
+        </span>
       </div>
     );
   }

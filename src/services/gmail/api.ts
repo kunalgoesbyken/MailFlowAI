@@ -21,6 +21,7 @@ const CRLF = '\r\n';
 const BATCH_CONCURRENCY = 8;
 const UPLOAD_TIMEOUT_MS = 3 * MINUTE_MS;
 const DEFAULT_LIST_SIZE = 50;
+const MAX_DRAFT_PAGE = 500;
 
 type SendEmailOptions = {
   to: string[];
@@ -41,11 +42,17 @@ const messagePageSchema = z.object({
   nextPageToken: z.string().optional(),
 });
 const draftSchema = z.object({ id: z.string() });
+const draftPageSchema = z.object({
+  drafts: z.array(z.object({ id: z.string(), message: messageRefSchema })).optional(),
+  nextPageToken: z.string().optional(),
+});
 const attachmentSchema = z.object({ data: z.string().optional() });
 
 type MessageRef = z.infer<typeof messageRefSchema>;
 
 type MessagePage = z.infer<typeof messagePageSchema>;
+
+type DraftPage = z.infer<typeof draftPageSchema>;
 
 type EmailPage = { emails: Email[]; nextPageToken: string | null };
 
@@ -60,6 +67,8 @@ export type ApiMethods = {
   sendEmail(options: SendEmailOptions): Promise<MessageRef>;
   createDraft(options: SendEmailOptions): Promise<{ id: string }>;
   deleteDraft(id: string): Promise<void>;
+  listDrafts(pageToken?: string): Promise<DraftPage>;
+  deleteMessage(id: string): Promise<void>;
   getAttachment(messageId: string, attachmentId: string): Promise<Uint8Array<ArrayBuffer>>;
   modifyMessage(id: string, addLabels?: string[], removeLabels?: string[]): Promise<void>;
 };
@@ -234,6 +243,17 @@ export const createApiMethods = (token: string): ApiMethods => {
     async deleteDraft(id) {
       const res = await client.delete(`users/me/drafts/${encodeURIComponent(id)}`);
       if (res.status !== HTTP_STATUS.notFound) await ensureOk('delete draft', res);
+    },
+
+    listDrafts(pageToken) {
+      const searchParams = new URLSearchParams({ maxResults: String(MAX_DRAFT_PAGE) });
+      if (pageToken) searchParams.set('pageToken', pageToken);
+      return readJson('list drafts', client.get('users/me/drafts', { searchParams }), draftPageSchema);
+    },
+
+    async deleteMessage(id) {
+      const res = await client.delete(messagePath(id));
+      if (res.status !== HTTP_STATUS.notFound) await ensureOk('delete message', res);
     },
 
     async getAttachment(messageId, attachmentId) {

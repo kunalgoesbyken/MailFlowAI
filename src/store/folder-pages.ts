@@ -6,6 +6,9 @@ export const withoutEmail = (emails: Email[], emailId: string): Email[] => email
 
 export const withEmailFirst = (emails: Email[], email: Email): Email[] => [email, ...withoutEmail(emails, email.id)];
 
+export const withEmailsNewestFirst = (emails: Email[], added: Email[]): Email[] =>
+  [...emails, ...added].sort((a, b) => timeOf(b) - timeOf(a));
+
 export const mergeFirstPage = (loaded: FolderPage, first: FolderPage): FolderPage => {
   if (first.nextPageToken === null || first.emails.length === 0) return first;
 

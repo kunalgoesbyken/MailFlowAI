@@ -19,6 +19,8 @@ export type DemoSeed = {
   html?: boolean;
 };
 
+export type DemoLabelSeed = { id: string; name: string };
+
 export type DemoReminderSeed = {
   threadId: string;
   to: string;
@@ -27,9 +29,17 @@ export type DemoReminderSeed = {
   remindAgo: number;
 };
 
+export const DEMO_LABELS: DemoLabelSeed[] = [
+  { id: 'Label_demo_hiking', name: 'Hiking' },
+  { id: 'Label_demo_receipts', name: 'Receipts' },
+  { id: 'Label_demo_travel', name: 'Travel' },
+];
+
+const [HIKING, RECEIPTS, TRAVEL] = DEMO_LABELS.map(({ id }) => id);
+
 const ME = `${DEMO_USER_NAME} <${DEMO_ACCOUNT}>`;
 
-const { inbox: INBOX, sent: SENT, unread: UNREAD, starred: STARRED, important: IMPORTANT } = SYSTEM_LABEL;
+const { inbox: INBOX, sent: SENT, unread: UNREAD, starred: STARRED, important: IMPORTANT, draft: DRAFT, trash: TRASH, spam: SPAM } = SYSTEM_LABEL;
 const { personal: PERSONAL, promotions: PROMOTIONS, updates: UPDATES, social: SOCIAL, forums: FORUMS } = CATEGORY_LABEL;
 
 const oneClick = (domain: string, token: string): Record<string, string> => ({
@@ -263,7 +273,7 @@ Carla`,
     body: `Hi!! Finally uploaded the photos from Mum's birthday. The one of you and the cake is my favourite. Shared album is in your inbox from the photo app. Call this week?
 
 Ana x`,
-    labels: [INBOX, PERSONAL],
+    labels: [INBOX, PERSONAL, HIKING],
   },
   {
     id: 'demo-fieldnotes-1',
@@ -462,7 +472,7 @@ Trip: Harbour Street to Central Station
 Total: 14.80
 
 Rate your driver in the app.`,
-    labels: [INBOX, UPDATES],
+    labels: [INBOX, UPDATES, RECEIPTS, TRAVEL],
   },
   {
     id: 'demo-shipyard-1',
@@ -575,7 +585,7 @@ Where: video call link in the calendar invite`,
     from: 'Bramblewood Credit Union <statements@bramblewood.example>',
     subject: 'Your October statement is ready',
     body: `Your October statement for the account ending 0921 is ready to view in online banking.`,
-    labels: [INBOX, UPDATES],
+    labels: [INBOX, UPDATES, RECEIPTS],
   },
   {
     id: 'demo-building',
@@ -760,6 +770,65 @@ Looks like I was charged twice for my Starter VPS on October 3. Could you refund
 Cheers,
 Jordan`,
     labels: [SENT],
+  },
+  {
+    id: 'demo-draft-gareth',
+    ago: 6 * HOUR_MS,
+    from: ME,
+    to: 'Gareth Holm <gareth@holmjoinery.example>',
+    subject: 'Joinery site: two follow-up questions',
+    body: `Hi Gareth,
+
+Two quick things before I close out the handoff:
+- Which host are the order emails sent from?
+- Is the old booking form still linked from the footer?
+
+Thanks,
+Jordan`,
+    labels: [DRAFT],
+  },
+  {
+    id: 'demo-draft-standup',
+    ago: 2 * DAY_MS,
+    from: ME,
+    to: '',
+    subject: 'Notes for Thursday standup',
+    body: `- checkout retry PR waiting on review
+- staging flakiness: check the seed script
+- ask Theo about the deploy freeze`,
+    labels: [DRAFT],
+  },
+  {
+    id: 'demo-trash-oakline',
+    ago: 7 * HOUR_MS,
+    from: 'Oakline Outfitters <deals@oakline.example>',
+    subject: 'Last chance: free shipping ends tonight',
+    body: `Free shipping on every order ends at midnight. Shop the Ridgeline range before it is gone.`,
+    labels: [TRASH, PROMOTIONS],
+  },
+  {
+    id: 'demo-trash-notedeck',
+    ago: 9 * HOUR_MS,
+    from: 'Notedeck <updates@notedeck.example>',
+    subject: 'Your Notedeck trial ends in 3 days',
+    body: `Your trial ends soon. Pick a plan to keep your notes synced across devices.`,
+    labels: [TRASH, UPDATES],
+  },
+  {
+    id: 'demo-spam-prize',
+    ago: 6 * HOUR_MS,
+    from: 'Prize Desk <winner@lucky-draw-now.example>',
+    subject: 'You have been selected: claim your reward',
+    body: `Congratulations! Reply with your bank details to claim a reward you never entered for.`,
+    labels: [SPAM],
+  },
+  {
+    id: 'demo-spam-seo',
+    ago: 8 * HOUR_MS,
+    from: 'Rank Boost <offers@rank-boost-fast.example>',
+    subject: 'Page one on Google in 7 days, guaranteed',
+    body: `We can put your site on page one of Google in a week. Reply YES for a free audit.`,
+    labels: [SPAM],
   },
 ];
 

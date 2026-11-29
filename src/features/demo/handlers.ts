@@ -101,10 +101,17 @@ export const batchModify = (mailbox: DemoMailbox, payload: unknown): Response =>
   return noContent();
 };
 
-const storeSent = (mailbox: DemoMailbox, raw: string, metadata: unknown): Response => {
+type StoredKind = { label: string; idPrefix: string };
+
+const SENT_KIND: StoredKind = { label: SYSTEM_LABEL.sent, idPrefix: 'demo-new' };
+const DRAFT_KIND: StoredKind = { label: SYSTEM_LABEL.draft, idPrefix: 'demo-draft' };
+
+export const draftIdFor = (messageId: string): string => `draft-${messageId}`;
+
+const storeMessage = (mailbox: DemoMailbox, raw: string, metadata: unknown, kind: StoredKind): StoredMessage => {
   const { headers, body, files } = parseMessage(raw);
   mailbox.sequence += 1;
-  const id = `demo-new-${mailbox.sequence}`;
+  const id = `${kind.idPrefix}-${mailbox.sequence}`;
   const requestedThread = isRecord(metadata) && typeof metadata.threadId === 'string' ? metadata.threadId : '';
   const threadId = latestInThread(mailbox, requestedThread) ? requestedThread : id;
   const time = Date.now();
@@ -115,23 +122,56 @@ const storeSent = (mailbox: DemoMailbox, raw: string, metadata: unknown): Respon
     { name: 'Message-ID', value: messageIdFor(id) },
   ];
 
-  mailbox.messages.set(id, {
+  const message: StoredMessage = {
     id,
     threadId,
-    labelIds: new Set([SYSTEM_LABEL.sent]),
+    labelIds: new Set([kind.label]),
     time,
     headers: stored,
     body,
     html: false,
     snippet: toSnippet(body),
     files,
-  });
+  };
+  mailbox.messages.set(id, message);
+  return message;
+};
+
+const storeSent = (mailbox: DemoMailbox, raw: string, metadata: unknown): Response => {
+  const { id, threadId } = storeMessage(mailbox, raw, metadata, SENT_KIND);
   return json({ id, threadId, labelIds: [SYSTEM_LABEL.sent] });
 };
 
 export const sendMessage = (mailbox: DemoMailbox, payload: unknown): Response => {
   if (!isRecord(payload) || typeof payload.raw !== 'string') return failure(400, 'Missing raw message');
   return storeSent(mailbox, base64UrlDecode(payload.raw), payload);
+};
+
+export const createDraft = (mailbox: DemoMailbox, payload: unknown): Response => {
+  const message = isRecord(payload) ? payload.message : null;
+  if (!isRecord(message) || typeof message.raw !== 'string') return failure(400, 'Missing raw message');
+  const { id, threadId } = storeMessage(mailbox, base64UrlDecode(message.raw), message, DRAFT_KIND);
+  return json({ id: draftIdFor(id), message: { id, threadId, labelIds: [SYSTEM_LABEL.draft] } });
+};
+
+const draftMessages = (mailbox: DemoMailbox): StoredMessage[] =>
+  [...mailbox.messages.values()].filter((message) => message.labelIds.has(SYSTEM_LABEL.draft));
+
+export const listDrafts = (mailbox: DemoMailbox): Response =>
+  json({
+    drafts: draftMessages(mailbox).map(({ id, threadId }) => ({ id: draftIdFor(id), message: { id, threadId } })),
+  });
+
+export const deleteDraft = (mailbox: DemoMailbox, draftId: string): Response => {
+  const message = draftMessages(mailbox).find(({ id }) => draftIdFor(id) === draftId);
+  if (!message) return notFound();
+  mailbox.messages.delete(message.id);
+  return noContent();
+};
+
+export const deleteMessage = (mailbox: DemoMailbox, message: StoredMessage): Response => {
+  mailbox.messages.delete(message.id);
+  return noContent();
 };
 
 export const sendUpload = (mailbox: DemoMailbox, content: string, contentType: string): Response => {

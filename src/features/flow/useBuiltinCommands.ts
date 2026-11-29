@@ -2,22 +2,43 @@ import { useEffect, useRef } from 'react';
 import { useTheme } from 'next-themes';
 import { toast } from 'sonner';
 import { useAppStore } from '@/store';
+import { useMultiSelect } from '@/features/bulk/multi-select';
 import type { Email, ViewType } from '@/types/email';
 import { normalizeAccount } from '@/lib/account-data';
 import { getAccount } from './account';
-import { registerCommands } from './commands';
+import { registerCommands, type Command } from './commands';
 import { useFlowStore } from './flow-store';
 import { trackReply } from './reminders';
-import { canSnooze, getSelectedEmail, requestSnooze } from './selection';
+import { canSnooze, getActionTargets, getSelectedEmail, requestSnooze } from './selection';
+import { getCapabilities } from './mail-service';
 import { insertIntoComposer } from './composer-bridge';
 import { useSnippetsStore } from './snippets-store';
 import { SHORTCUT_KEYS } from './shortcuts';
-import { archiveEmail, markAsRead, starEmail } from '@/features/mail/actions';
+import {
+  ARCHIVE,
+  DELETE_FOREVER,
+  MARK_READ,
+  MARK_UNREAD,
+  MOVE_TO_INBOX,
+  TRASH,
+  performBulkAction,
+  type BulkAction,
+} from '@/features/bulk/actions';
+import { archiveEmail, deleteEmail, markAsRead, moveEmailToInbox, starEmail } from '@/features/mail/actions';
 import { startCompose, startForward, startReply } from '@/features/mail/compose/start';
+import { kindOf } from '@/features/mail/email-state';
+import { isViewSupported, navView } from '@/features/shell/nav';
 
 const DEFAULT_FOLLOW_UP_DAYS = 3;
 
 const hasSelection = () => getSelectedEmail() !== null;
+
+const hasSingleTarget = () => getActionTargets().length === 1;
+
+const allTargetsAre = (...kinds: ReturnType<typeof kindOf>[]) => () => {
+  const targets = getActionTargets();
+  return targets.length > 0 && targets.every((email) => kinds.includes(kindOf(email)));
+};
 
 const withSelected = (action: (emailId: string) => void, closeAfter = false) => () => {
   const email = getSelectedEmail();
@@ -26,7 +47,35 @@ const withSelected = (action: (emailId: string) => void, closeAfter = false) => 
   if (closeAfter) useAppStore.getState().setSelectedEmailId(null);
 };
 
+const onSingleTarget = (action: (emailId: string) => void) => () => {
+  const [email] = getActionTargets();
+  if (email) action(email.id);
+};
+
+const onTargets = (single: (emailId: string) => void, many: BulkAction, closeAfter = false) => () => {
+  if (useMultiSelect.getState().ids.size > 0) {
+    void performBulkAction(many, getActionTargets());
+    return;
+  }
+  withSelected(single, closeAfter)();
+};
+
 const goTo = (view: ViewType) => () => useAppStore.getState().setCurrentView(view);
+
+const GO_TO_VIEWS: ViewType[] = ['inbox', 'starred', 'snoozed', 'sent', 'drafts', 'important', 'all', 'spam', 'trash', 'waiting'];
+
+const goToCommands = (): Command[] =>
+  GO_TO_VIEWS.map((id) => {
+    const { label } = navView(id);
+    return {
+      id: `go-${id}`,
+      title: `Go to ${label}`,
+      group: 'Go to',
+      keywords: id === 'waiting' ? ['follow up', 'reminders'] : [],
+      isAvailable: () => isViewSupported(id, getCapabilities()),
+      run: goTo(id),
+    };
+  });
 
 const otherParticipant = (email: Email, account: string | null): string | undefined =>
   [email.from, ...email.to].map((person) => person.email).find((address) => address && normalizeAccount(address) !== account);
@@ -57,26 +106,55 @@ export function useBuiltinCommands(onOpenAssistant: () => void): void {
   useEffect(() => {
     const flow = useFlowStore.getState();
 
-    return registerCommands([
+    const builtin: Command[] = [
       { id: 'compose', title: 'New message', group: 'Compose', shortcut: SHORTCUT_KEYS.compose, keywords: ['write', 'email'], run: startCompose },
-      { id: 'go-inbox', title: 'Go to Inbox', group: 'Go to', run: goTo('inbox') },
-      { id: 'go-sent', title: 'Go to Sent', group: 'Go to', run: goTo('sent') },
-      { id: 'go-waiting', title: 'Go to Waiting on reply', group: 'Go to', keywords: ['follow up', 'reminders'], run: goTo('waiting') },
-      { id: 'go-snoozed', title: 'Go to Snoozed', group: 'Go to', run: goTo('snoozed') },
-      { id: 'reply', title: 'Reply', group: 'Email', shortcut: SHORTCUT_KEYS.reply, isAvailable: hasSelection, run: withSelected(startReply) },
-      { id: 'forward', title: 'Forward', group: 'Email', shortcut: SHORTCUT_KEYS.forward, isAvailable: hasSelection, run: withSelected(startForward) },
-      { id: 'star', title: 'Star or unstar', group: 'Email', shortcut: SHORTCUT_KEYS.star, isAvailable: hasSelection, run: withSelected(starEmail) },
-      { id: 'archive', title: 'Archive', group: 'Email', shortcut: SHORTCUT_KEYS.archive, isAvailable: hasSelection, run: withSelected(archiveEmail, true) },
-      { id: 'mark-read', title: 'Mark as read', group: 'Email', isAvailable: hasSelection, run: withSelected((id) => markAsRead(id, true)) },
-      { id: 'mark-unread', title: 'Mark as unread', group: 'Email', shortcut: SHORTCUT_KEYS.markUnread, isAvailable: hasSelection, run: withSelected((id) => markAsRead(id, false), true) },
+      ...goToCommands(),
+      { id: 'reply', title: 'Reply', group: 'Email', shortcut: SHORTCUT_KEYS.reply, isAvailable: hasSingleTarget, run: onSingleTarget(startReply) },
+      { id: 'forward', title: 'Forward', group: 'Email', shortcut: SHORTCUT_KEYS.forward, isAvailable: hasSingleTarget, run: onSingleTarget(startForward) },
+      { id: 'star', title: 'Star or unstar', group: 'Email', shortcut: SHORTCUT_KEYS.star, isAvailable: hasSingleTarget, run: onSingleTarget(starEmail) },
+      { id: 'archive', title: 'Archive', group: 'Email', shortcut: SHORTCUT_KEYS.archive, isAvailable: allTargetsAre('normal'), run: onTargets(archiveEmail, ARCHIVE, true) },
+      {
+        id: 'trash',
+        title: 'Move to trash',
+        group: 'Email',
+        shortcut: SHORTCUT_KEYS.trash,
+        keywords: ['delete', 'remove'],
+        isAvailable: allTargetsAre('normal'),
+        run: onTargets(deleteEmail, TRASH),
+      },
+      {
+        id: 'move-to-inbox',
+        title: 'Move to inbox',
+        group: 'Email',
+        keywords: ['restore', 'not spam', 'undelete'],
+        isAvailable: allTargetsAre('trash', 'spam'),
+        run: onTargets(moveEmailToInbox, MOVE_TO_INBOX, true),
+      },
+      {
+        id: 'delete-forever',
+        title: 'Delete forever',
+        group: 'Email',
+        keywords: ['permanently', 'remove'],
+        isAvailable: allTargetsAre('trash', 'spam'),
+        run: () => void performBulkAction(DELETE_FOREVER, getActionTargets()),
+      },
+      { id: 'mark-read', title: 'Mark as read', group: 'Email', isAvailable: allTargetsAre('normal', 'trash', 'spam'), run: onTargets((id) => markAsRead(id, true), MARK_READ) },
+      {
+        id: 'mark-unread',
+        title: 'Mark as unread',
+        group: 'Email',
+        shortcut: SHORTCUT_KEYS.markUnread,
+        isAvailable: allTargetsAre('normal', 'trash', 'spam'),
+        run: onTargets((id) => markAsRead(id, false), MARK_UNREAD, true),
+      },
       {
         id: 'snooze',
         title: 'Snooze',
         group: 'Email',
         shortcut: SHORTCUT_KEYS.snooze,
         keywords: ['remind', 'later'],
-        isAvailable: () => canSnooze(getSelectedEmail()),
-        run: withSelected(requestSnooze),
+        isAvailable: () => getActionTargets().length === 1 && canSnooze(getActionTargets()[0]),
+        run: () => requestSnooze(getActionTargets()[0].id),
       },
       {
         id: 'follow-up',
@@ -96,7 +174,9 @@ export function useBuiltinCommands(onOpenAssistant: () => void): void {
       },
       { id: 'snippets', title: 'Settings: Snippets', group: 'Settings', keywords: ['templates', 'canned', 'text expander'], run: () => flow.openOverlay('snippets') },
       { id: 'shortcuts', title: 'Settings: Keyboard shortcuts', group: 'Settings', shortcut: SHORTCUT_KEYS.help, keywords: ['help', 'keys'], run: () => flow.openOverlay('help') },
-    ]);
+    ];
+
+    return registerCommands(builtin.map((command, priority) => ({ ...command, priority })));
   }, []);
 
   const snippets = useSnippetsStore((state) => state.snippets);

@@ -2,7 +2,6 @@ import { memo, type MouseEvent } from 'react';
 import { Paperclip, Star } from 'lucide-react';
 import { cn, truncate } from '@/lib/utils';
 import { formatDate } from '@/lib/format';
-import { senderLabel } from '@/lib/sender';
 import type { Email } from '@/types/email';
 import { IconButton } from '@/components/ui/icon-button';
 import { CategoryMenu } from '@/features/triage/components/CategoryMenu';
@@ -15,6 +14,7 @@ import { selectEmail } from '../select';
 import { useProviderCapabilities } from '../useProviderCapabilities';
 import { RowActions, rowActionName } from './RowActions';
 import { RowLabels } from './RowLabels';
+import { RowParticipants } from './RowParticipants';
 import { useLongPress } from './useLongPress';
 
 type EmailRowProps = {
@@ -91,7 +91,7 @@ export const EmailRow = memo(function EmailRow({ email, isSelected }: EmailRowPr
         className="flex h-full min-w-0 flex-1 text-start after:absolute after:inset-0 max-md:flex-col max-md:justify-center max-md:ps-2 max-md:pe-16 md:items-center md:gap-3 md:ps-2"
       >
         <span dir="auto" className={cn('truncate', SENDER_COLUMN)}>
-          {senderLabel(email.from)}
+          <RowParticipants email={email} />
         </span>
         <span dir="auto" className="min-w-0 max-md:flex max-md:flex-col md:flex-1 md:truncate">
           <bdi className="max-md:truncate">{email.subject || '(no subject)'}</bdi>

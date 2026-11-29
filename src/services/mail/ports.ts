@@ -29,10 +29,12 @@ export type MailReader = {
   search(filters: SearchFilters, request: PageRequest): Promise<SearchPage>;
   searchNative(text: string, request: PageRequest): Promise<Page<Email>>;
   attachment(ref: AttachmentRef): Promise<Uint8Array<ArrayBuffer>>;
+  draftIds(messageIds: string[]): Promise<Map<string, string>>;
 };
 
 export type MailWriter = {
   modify(ids: string[], change: LabelChange): Promise<ModifyOutcome>;
+  deleteForever(ids: string[]): Promise<ModifyOutcome>;
   send(message: OutgoingMessage): Promise<SentMessage>;
   createDraft(message: OutgoingMessage): Promise<{ id: string }>;
   deleteDraft(id: string): Promise<void>;

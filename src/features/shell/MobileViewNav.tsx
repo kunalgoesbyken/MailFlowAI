@@ -4,7 +4,8 @@ import { useAppStore } from '@/store';
 import { Button } from '@/components/ui/button';
 import { AiCreditsIndicator } from '@/features/assistant/AiCreditsIndicator';
 import { useFlowStore } from '@/features/flow/flow-store';
-import { NAV_VIEWS } from './nav';
+import { useProviderCapabilities } from '@/features/mail/useProviderCapabilities';
+import { NAV_VIEWS, isViewSupported } from './nav';
 
 const revealFocused = (event: FocusEvent<HTMLElement>): void => {
   event.target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
@@ -16,6 +17,7 @@ export function MobileViewNav({ isCopilotOpen, onToggleCopilot }: MobileViewNavP
   const currentView = useAppStore((state) => state.currentView);
   const setCurrentView = useAppStore((state) => state.setCurrentView);
   const openOverlay = useFlowStore((state) => state.openOverlay);
+  const capabilities = useProviderCapabilities();
 
   return (
     <div className="flex shrink-0 items-center gap-2 pb-2 pl-3">
@@ -30,7 +32,7 @@ export function MobileViewNav({ isCopilotOpen, onToggleCopilot }: MobileViewNavP
         <AiCreditsIndicator className="text-current" />
       </Button>
       <nav aria-label="Views" onFocus={revealFocused} className="flex min-w-0 flex-1 scroll-px-3 gap-2 overflow-x-auto pr-3">
-        {NAV_VIEWS.map(({ id, label, icon: Icon }) => (
+        {NAV_VIEWS.filter(({ id }) => isViewSupported(id, capabilities)).map(({ id, label, icon: Icon }) => (
           <Button
             key={id}
             variant={currentView === id ? 'tonal' : 'outline'}

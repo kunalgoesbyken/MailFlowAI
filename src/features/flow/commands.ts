@@ -4,6 +4,7 @@ export type Command = {
   group: string;
   keywords?: string[];
   shortcut?: string;
+  priority?: number;
   isAvailable?: () => boolean;
   run: () => void | Command[] | Promise<void | Command[]>;
 };
@@ -41,3 +42,15 @@ export const subscribeCommands = (listener: () => void): (() => void) => {
     listeners.delete(listener);
   };
 };
+
+const GROUP_ORDER = ['Compose', 'Email', 'Go to', 'Search', 'Labels', 'Insights', 'Automations', 'Snippets', 'View', 'Accounts', 'Settings'];
+
+const groupRank = (group: string): number => {
+  const rank = GROUP_ORDER.indexOf(group);
+  return rank === -1 ? GROUP_ORDER.length : rank;
+};
+
+const priorityOf = ({ priority }: Command): number => priority ?? Number.MAX_SAFE_INTEGER;
+
+export const byGroupOrder = (commands: Command[]): Command[] =>
+  [...commands].sort((a, b) => groupRank(a.group) - groupRank(b.group) || priorityOf(a) - priorityOf(b));

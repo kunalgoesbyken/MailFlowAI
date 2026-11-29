@@ -47,13 +47,30 @@ export type FilterState = {
   isUnread?: boolean;
 };
 
-export const VIEWS = ['inbox', 'sent', 'cleanup', 'waiting', 'snoozed', 'insights', 'automations'] as const;
+export const FOLDERS = ['inbox', 'starred', 'sent', 'drafts', 'important', 'all', 'spam', 'trash'] as const;
+
+export type Folder = (typeof FOLDERS)[number];
+
+export const VIEWS = [
+  'inbox',
+  'starred',
+  'snoozed',
+  'sent',
+  'drafts',
+  'important',
+  'all',
+  'spam',
+  'trash',
+  'waiting',
+  'cleanup',
+  'insights',
+  'automations',
+] as const;
 
 export type ViewType = (typeof VIEWS)[number];
 
-export const FOLDERS = ['inbox', 'sent'] as const;
-
-export type Folder = (typeof FOLDERS)[number];
+export const mapFolders = <Value>(make: (folder: Folder) => Value): Record<Folder, Value> =>
+  Object.fromEntries(FOLDERS.map((folder) => [folder, make(folder)])) as Record<Folder, Value>;
 
 export const isFolder = (view: ViewType): view is Folder => (FOLDERS as readonly string[]).includes(view);
 

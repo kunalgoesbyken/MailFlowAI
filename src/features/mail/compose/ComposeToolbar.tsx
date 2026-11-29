@@ -15,13 +15,14 @@ const COUNTER_THRESHOLD = 0.9;
 type ComposeToolbarProps = {
   bodyRef: RefObject<HTMLTextAreaElement | null>;
   body: string;
+  totalLength: number;
   onBodyChange: (body: string) => void;
   onDiscard: () => void;
   isSubmitting: boolean;
 };
 
-export function ComposeToolbar({ bodyRef, body, onBodyChange, onDiscard, isSubmitting }: ComposeToolbarProps) {
-  const showCounter = body.length > MAX_BODY_LENGTH * COUNTER_THRESHOLD;
+export function ComposeToolbar({ bodyRef, body, totalLength, onBodyChange, onDiscard, isSubmitting }: ComposeToolbarProps) {
+  const showCounter = totalLength > MAX_BODY_LENGTH * COUNTER_THRESHOLD;
 
   return (
     <div className="sticky z-10 flex shrink-0 flex-wrap items-center gap-1 bg-surface px-3 py-2 max-sm:top-0 max-sm:order-first max-sm:border-b max-sm:border-line sm:bottom-0">
@@ -34,8 +35,8 @@ export function ComposeToolbar({ bodyRef, body, onBodyChange, onDiscard, isSubmi
       <ImproveMenu bodyRef={bodyRef} body={body} setBody={onBodyChange} />
       <ReminderPicker />
       {showCounter && (
-        <span className={cn('ml-2 text-xs tabular-nums', body.length > MAX_BODY_LENGTH ? 'text-error' : 'text-ink-muted')}>
-          {formatCount(body.length)} / {formatCount(MAX_BODY_LENGTH)}
+        <span className={cn('ml-2 text-xs tabular-nums', totalLength > MAX_BODY_LENGTH ? 'text-error' : 'text-ink-muted')}>
+          {formatCount(totalLength)} / {formatCount(MAX_BODY_LENGTH)}
         </span>
       )}
       <IconButton type="button" icon={Trash2} label="Discard draft" className="ml-auto" onClick={onDiscard} />

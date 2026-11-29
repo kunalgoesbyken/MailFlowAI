@@ -12,6 +12,8 @@ const keepInside = (event: MouseEvent | KeyboardEvent): void => {
   event.stopPropagation();
 };
 
+const isShiftClick = (event: Event): boolean => event instanceof MouseEvent && event.shiftKey;
+
 type RowCheckboxProps = {
   emailId: string;
   subject: string;
@@ -26,7 +28,7 @@ export function RowCheckbox({ emailId, subject, sender }: RowCheckboxProps) {
     <span className="relative z-10 flex shrink-0 items-center justify-center max-md:size-11">
       <Checkbox
         checked={checked}
-        onChange={() => toggle(emailId)}
+        onChange={(event) => toggle(emailId, isShiftClick(event.nativeEvent))}
         onClick={keepInside}
         onKeyDown={keepInside}
         aria-label={`Select ${subject || 'message'}`}

@@ -184,7 +184,7 @@ test.describe('pagination', () => {
     await page.getByRole('checkbox', { name: /^Select / }).first().check();
     await page.getByRole('checkbox', { name: 'Select all loaded messages' }).check();
     await page.getByRole('toolbar', { name: 'Selected messages' }).getByRole('button', { name: 'Archive' }).click();
-    await expect(toast(page, /^Archived \d+ messages$/)).toBeVisible();
+    await expect(toast(page, /^Archived \d+ messages/)).toBeVisible();
     await expect(emailRows(page).or(loadMoreButton(page)).first()).toBeVisible();
   });
 });
