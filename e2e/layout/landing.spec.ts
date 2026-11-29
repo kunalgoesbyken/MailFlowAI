@@ -164,7 +164,7 @@ test('the hero demo plays in view, pauses off screen and shows a finished still 
   expect(await states(), 'no demo animation under reduced motion').toEqual([]);
   const sorted = page.locator('.demo[data-demo="triage"] [data-layer="2"]');
   await expect(sorted).toHaveCSS('opacity', '1');
-  await expect(sorted).toHaveCSS('clip-path', /^(none|inset(0(%|px)?( 0(%|px)?){0,3}))$/);
+  await expect(sorted).toHaveCSS('clip-path', /^(none|inset\(0(%|px)?( 0(%|px)?){0,3}\))$/);
 });
 
 test('the copy button is a 44px icon button that announces Copied', async ({ page, context }) => {

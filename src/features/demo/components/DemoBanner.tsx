@@ -20,7 +20,6 @@ export function DemoBanner() {
         <a href={SOURCE_URL} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 max-sm:hidden">
           Open source on GitHub
         </a>
-        <span className="max-sm:hidden">. Sign in with Google to use your real inbox.</span>
       </p>
       <Button size="sm" variant="outline" className="max-sm:hidden" onClick={signIn}>
         Sign in with Google
