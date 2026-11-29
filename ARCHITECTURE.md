@@ -71,7 +71,7 @@ src/
   features/
     shell/                App shell, sidebar, view router, mobile tab bar and More sheet, view registry (nav.ts), hotkeys
     mail/                 Mailbox list, detail, compose, filter bar, folder fetching and mail actions
-    auth/                 Session bootstrap and signed-in check
+    auth/                 Session bootstrap, signed-in check and the sign-in screen
     accounts/             Account switcher, token vault for up to three accounts, per-account storage
     assistant/            Chat UI, chat request parsing, chat agent and tools, read tools, sanitizing, error mapping
     triage/               Categories, label service, runner, digest

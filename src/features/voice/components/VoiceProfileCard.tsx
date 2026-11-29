@@ -2,6 +2,7 @@ import { Button } from '@/components/ui/button';
 import { Notice } from '@/components/ui/notice';
 import { Spinner } from '@/components/ui/spinner';
 import { useAiGate } from '@/lib/ai-credits-store';
+import { AiCost } from '@/features/assistant/AiCost';
 import { formatDate } from '@/lib/format';
 import type { StyleProfile } from '../schemas';
 import { useStyleTraining } from '../useStyleTraining';
@@ -38,6 +39,7 @@ export function VoiceProfileCard() {
         ) : (
           <Button type="button" variant="outline" size="sm" disabled={aiGate.disabled} title={aiGate.title} onClick={() => train()}>
             {profile ? 'Retrain' : 'Learn my voice'}
+            <AiCost />
           </Button>
         )}
         {profile && !isTraining && (

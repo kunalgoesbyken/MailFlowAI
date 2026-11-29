@@ -453,8 +453,8 @@ test.describe('AI credits', () => {
     await expect(meter(page, 0)).toBeVisible();
     const message = await usedMessage(page, reset);
     await closeAssistant(page);
-    await expect(page.getByRole('button', { name: 'Digest', exact: true })).toBeDisabled();
-    await expect(page.getByRole('button', { name: 'Digest', exact: true })).toHaveAttribute('title', message);
+    await expect(page.getByRole('button', { name: /^Digest/ })).toBeDisabled();
+    await expect(page.getByRole('button', { name: /^Digest/ })).toHaveAttribute('title', message);
     await goTo(page, 'automations');
     await page.getByLabel('Describe a rule in your own words').fill('star hikes');
     await expect(page.getByRole('button', { name: 'Create rule' })).toBeDisabled();

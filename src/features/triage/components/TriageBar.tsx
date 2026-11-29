@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { cn } from '@/lib/utils';
 import { useAppStore } from '@/store';
 import { TRIAGE_CATEGORIES, TRIAGE_META } from '../categories';
 import { countByCategory } from '../selectors';
@@ -19,6 +20,7 @@ export function TriageBar() {
   const inbox = useAppStore((state) => state.emails.inbox);
   const isVisible = useTriageTabsVisible();
   const setSelectedEmailId = useAppStore((state) => state.setSelectedEmailId);
+  const hasOpenThread = useAppStore((state) => state.selectedEmailId !== null);
   const mode = useTriageStore((state) => state.mode);
   const activeTab = useTriageStore((state) => state.activeTab);
   const labelIndex = useTriageStore((state) => state.labelIndex);
@@ -46,7 +48,7 @@ export function TriageBar() {
   };
 
   return (
-    <div className="border-b border-line bg-surface">
+    <div className={cn('border-b border-line bg-surface', hasOpenThread && 'hidden')}>
       {mode === 'unset' && <TriageNotice />}
       <div className="flex items-center gap-2 pr-3">
         <Tabs value={activeTab} onValueChange={selectTab} className="min-w-0 flex-1">
@@ -69,10 +71,10 @@ export function TriageBar() {
             })}
           </TabsList>
         </Tabs>
-        <TriageProgress pending={pending} onStop={stop} onRun={run} />
         <DigestDialog />
         <TriageSettings />
       </div>
+      <TriageProgress pending={pending} onStop={stop} onRun={run} />
     </div>
   );
 }

@@ -37,9 +37,9 @@ export function CleanupScreen() {
   const followUpCount = cleanup.followUp ? (cleanup.sendersByKey.get(cleanup.followUp.key)?.count ?? 0) : 0;
 
   return (
-    <Tabs value={cleanup.tab} onValueChange={selectTab} className="flex h-full flex-col">
+    <Tabs value={cleanup.tab} onValueChange={selectTab} className="flex flex-col">
       <div className="flex flex-wrap items-center gap-x-6 border-b border-line px-4">
-        <h2 className="py-3 text-lg font-normal">Inbox cleanup</h2>
+        <h2 className="sr-only">Inbox cleanup</h2>
         <TabsList>
           {TABS.map((tab) => (
             <TabsTrigger key={tab.id} value={tab.id}>
@@ -81,7 +81,7 @@ export function CleanupScreen() {
         </p>
       )}
 
-      <div className="min-h-0 flex-1">
+      <div>
         {cleanup.phase === 'idle' && (
           <EmptyState title="Nothing scanned yet">
             Scan your latest inbox emails to see who sends the most, unsubscribe in bulk, and clear out cold email. Only headers are
@@ -90,7 +90,7 @@ export function CleanupScreen() {
         )}
         {cleanup.phase !== 'idle' && (
           <>
-            <TabsContent value="senders" className="h-full">
+            <TabsContent value="senders">
               <SenderTable
                 senders={cleanup.senders}
                 filters={cleanup.filters}
@@ -108,7 +108,7 @@ export function CleanupScreen() {
                 onUnsubscribe={cleanup.unsubscribeWithFollowUp}
               />
             </TabsContent>
-            <TabsContent value="cold" className="h-full">
+            <TabsContent value="cold">
               <ColdPanel
                 analyzed={cleanup.knownCorrespondents !== null}
                 rows={cleanup.coldRows}

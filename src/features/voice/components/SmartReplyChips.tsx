@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button';
 import { Chip } from '@/components/ui/chip';
 import { Spinner } from '@/components/ui/spinner';
 import { useAiGate } from '@/lib/ai-credits-store';
+import { AiCost } from '@/features/assistant/AiCost';
 import { useSmartReplies } from '../useSmartReplies';
 
 type SmartReplyChipsProps = {
@@ -20,6 +21,7 @@ export function SmartReplyChips({ thread }: SmartReplyChipsProps) {
       {canSuggest && !isLoading && (
         <Button type="button" variant="outline" size="sm" disabled={aiGate.disabled} title={aiGate.title} onClick={() => void suggest()}>
           Suggest replies
+          <AiCost />
         </Button>
       )}
       {isLoading && (

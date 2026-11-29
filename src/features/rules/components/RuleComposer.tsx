@@ -6,6 +6,7 @@ import { Chip } from '@/components/ui/chip';
 import { Notice } from '@/components/ui/notice';
 import { Textarea } from '@/components/ui/textarea';
 import { useAiGate } from '@/lib/ai-credits-store';
+import { AiCost } from '@/features/assistant/AiCost';
 import { parseRuleText } from '../api';
 import { clearRuleSeed, peekRuleSeed } from '../composer-seed';
 import type { StoredRule } from '../db';
@@ -114,14 +115,20 @@ export function RuleComposer({ editing, onDone }: RuleComposerProps) {
           </Button>
         )}
         <Button size="sm" className="ml-auto" disabled={busy || !text.trim() || aiGate.disabled} title={aiGate.title} onClick={() => void read()}>
-          {busy && !pending ? 'Reading rule...' : editing ? 'Read changes' : 'Create rule'}
+          {busy && !pending ? (
+            'Reading rule...'
+          ) : (
+            <>
+              {editing ? 'Read changes' : 'Create rule'}
+              <AiCost />
+            </>
+          )}
         </Button>
       </div>
       {!editing && (
         <p className="text-xs text-ink-muted">
-          Creating a rule sends only its text to the AI model. Matching runs in your browser without AI. A draft action sends the
-          email thread to the AI model when it runs. Allowed actions: add a label, archive, mark read, star, snooze, save a reply
-          draft. Rules never send, forward or delete mail.
+          Only the rule text goes to the AI model; matching runs in your browser. Rules can add a label, archive, mark read, star, snooze
+          or save a reply draft, which sends the thread to the AI model. They never send, forward or delete mail.
         </p>
       )}
       {editing && (

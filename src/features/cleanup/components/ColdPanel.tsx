@@ -2,9 +2,11 @@ import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { EmptyState } from '@/components/ui/empty-state';
 import { useAiGate } from '@/lib/ai-credits-store';
+import { AiCost } from '@/features/assistant/AiCost';
 import { senderLabel } from '@/lib/sender';
 import { COLD_SIGNALS } from '../data/cold-signals';
 import { borderlineForAi, type ColdRow } from '../cold';
+import { COLD_AI_LIMITS } from '../limits';
 
 type ColdPanelProps = {
   analyzed: boolean;
@@ -60,7 +62,7 @@ export function ColdPanel({
   const askAiCount = borderlineForAi(rows).length;
 
   return (
-    <div className="flex h-full flex-col">
+    <div className="flex flex-col">
       <div className="flex flex-wrap items-center gap-2 border-b border-line px-4 py-2 text-sm">
         <Button size="sm" variant="outline" onClick={() => onSelect(likely.map((row) => row.message.id))}>
           Select likely cold ({likely.length})
@@ -77,6 +79,7 @@ export function ColdPanel({
             title={aiGate.title ?? 'Sends the sender, subject and a short snippet of these emails to the AI provider'}
           >
             Ask AI about {askAiCount} unsure
+            <AiCost per={`${COLD_AI_LIMITS.batchSize} emails`} />
           </Button>
         )}
         <label className="ml-auto flex items-center gap-1.5">
@@ -88,7 +91,7 @@ export function ColdPanel({
         </Button>
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto">
+      <div>
         {rows.length === 0 ? (
           <EmptyState title="No cold emails found in the scanned range." />
         ) : (

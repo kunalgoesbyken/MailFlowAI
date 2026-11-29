@@ -8,6 +8,7 @@ import {
   expect,
   fulfillStream,
   goTo,
+  hasSidebar,
   indexedDbNames,
   isDesktop,
   localStorageKeys,
@@ -16,6 +17,7 @@ import {
   mockChat,
   openDemo,
   openEmail,
+  openNavDrawer,
   openPalette,
   runCommand,
   sidebar,
@@ -25,6 +27,7 @@ import {
   uiStream,
 } from '../fixtures';
 
+const MAX_BANNER_HEIGHT_PX = 64;
 const banner = (page: Page) => page.getByRole('status').filter({ hasText: "You're in the demo." });
 const landing = (page: Page) => page.getByRole('link', { name: 'Try the demo' }).first();
 const demoDatabase = (name: string): string => `${name}-demo`;
@@ -47,6 +50,15 @@ test.describe('demo session', () => {
     const source = banner(page).getByRole('link', { name: 'Open source on GitHub' });
     await expect(source).toHaveAttribute('target', '_blank');
     await expect(source).toHaveAttribute('rel', /noopener/);
+  });
+
+  test('the banner is one compact line, can be dismissed, and Exit demo stays reachable', async ({ demoPage: page }) => {
+    const box = await banner(page).boundingBox();
+    expect(box?.height ?? Number.POSITIVE_INFINITY).toBeLessThanOrEqual(MAX_BANNER_HEIGHT_PX);
+    await banner(page).getByRole('button', { name: 'Dismiss demo notice' }).click();
+    await expect(banner(page)).toHaveCount(0);
+    if (!hasSidebar(page)) await openNavDrawer(page);
+    await expect(sidebar(page).getByRole('button', { name: 'Exit demo' })).toBeVisible();
   });
 
   test('the sidebar footer names the demo account and offers Exit demo instead of the account switcher', async ({ demoPage: page }) => {
