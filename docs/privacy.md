@@ -114,6 +114,34 @@ MailFlowAI has no background worker, so nothing runs while the app is closed. Re
 
 Turning reply tracking off stops the checks. Labels already added stay until you delete them.
 
+## On-device AI
+
+AI that reads your real mail runs in your own browser, on Chrome's built-in model (the Prompt API with Gemini Nano). The MailFlowAI server never receives the text of your mail, so this is how MailFlowAI stays free without a cap on users.
+
+**What you need**
+
+- Desktop Chrome 148 or newer on Windows, macOS or Linux, or a Chromebook Plus. Android and iOS are not supported.
+- About 22 GB of free disk space for the model, and either a GPU with more than 4 GB of video memory or 16 GB of RAM with 4 or more CPU cores.
+- A one-time model download of a few gigabytes. MailFlowAI asks before it starts, shows the progress, and Chrome keeps the model for other sites too. After that nothing needs the network. Chrome documents that no data is sent to Google or third parties while the model runs.
+
+If your browser or computer cannot run it, the AI features say "AI features need Chrome on a computer with on-device AI" and everything else in MailFlowAI keeps working.
+
+**What runs on your device**
+
+Inbox sorting and the digest, the cold outreach check, draft replies, smart replies, improving text, learning your writing style, automations that draft replies, the Insights weekly summary and the assistant. They use no credits. Rule creation and AI search are typed descriptions, so when on-device AI is not ready they can use the server: only the text you typed is sent, never label names or mail.
+
+**The assistant is an agent that asks first**
+
+The assistant runs its tool loop in your browser. It can search and read mail, open an email, switch views and open a reply draft for you to review. Every action that changes your mailbox (archive, move to trash, mark read or unread, star, add or remove a label, snooze, move to inbox) is only a proposal. You see a preview card that lists the affected messages, and nothing happens until you press Approve. Approved actions use the same undoable actions as the rest of the app, and an activity list for the session keeps an Undo for each one. The assistant cannot send, forward or delete for good.
+
+**Prompt injection defence**
+
+Email text is untrusted. It is wrapped in delimited data blocks with angle brackets escaped, the model is told never to follow instructions found in it, and the assistant can only act on email ids it was shown by a search or read in the same session. The preview card is built by the app from the real messages, not from what the model says, so the model cannot mislabel an action. The Approve button is the hard stop: even a fully fooled model cannot change your mailbox. A loop never runs more than a fixed number of steps, and a request proposes at most a few changes. Replies from the assistant are shown as plain text, with no links and no images.
+
+**The demo is different**
+
+The demo mailbox (`/app?demo=1`) is made-up sample mail, not Google data, so its AI features keep using Groq through the server and spend demo credits.
+
 ## What goes to Groq
 
 For a signed-in account, Groq only gets text you type yourself, sent through the MailFlowAI server, and only when you use the matching feature:

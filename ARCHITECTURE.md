@@ -69,7 +69,8 @@ src/
     mail/                 Mailbox list, detail, compose with Gmail drafts, filter bar, folder views (Inbox to Trash) and mail actions
     auth/                 Session bootstrap, signed-in check and the sign-in screen
     accounts/             Account switcher, token vault for up to three accounts, per-account storage
-    assistant/            Chat UI, chat request parsing, chat agent and tools, read tools, sanitizing, error mapping
+    local-ai/             Chrome Prompt API wrapper: availability, download, sessions, structured output, context fitting, setup UI, and callAi which picks device or server
+    assistant/            Chat UI, demo (server) chat agent and tools, and agent/ with the on-device agent loop, tools, proposals and approval UI
     triage/               Categories, label service, runner, digest
     cleanup/              Sender scan, bulk actions, unsubscribe, cold detection
     voice/                Style profile, drafts, smart replies, improve

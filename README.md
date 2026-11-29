@@ -34,16 +34,16 @@ This works with Gmail only. A copy you deploy shows a setup screen that names an
 
 ### AI assistant
 
-- Chat sidebar built on the Vercel AI SDK, streaming from Groq `openai/gpt-oss-120b`.
-- Reads your mailbox on request: search with Gmail syntax, read an email, read a thread. Summarizes threads and finds mail that needs a reply.
-- Acts in the UI: opens an email, switches views, prefills a new message or a reply. It never sends on its own, you review every draft.
-- Shows how many AI credits are left today in the panel header.
-- Treats all email content as untrusted data, validates every email id it is given, and caps request sizes, tool steps and output length.
+- On your real account the assistant is an agent that runs in your browser on Chrome's built-in on-device model. Your mail never reaches the MailFlowAI server.
+- Searches and reads your mailbox, opens emails, switches views and opens reply drafts for you to review. It never sends on its own.
+- Every change to your mailbox (archive, trash, mark read or unread, star, labels, snooze, move to inbox) is a proposal shown as a preview card with Approve and Cancel. Approved actions can be undone, and the session activity list keeps an Undo for each.
+- Treats all email content as untrusted data, only acts on email ids it was shown, shows its replies as plain text, and caps tool steps.
+- The demo mailbox keeps the server assistant on Groq, with sample mail.
 
 ### Triage
 
 - Sorts inbox mail into seven categories (needs reply, FYI, newsletter, receipt, promo, social, calendar). Each category is a Gmail label named `MailFlow/<category>`, so it is visible in Gmail itself.
-- Sorting is opt-in. When it is on, a Sort inbox button sorts unsorted mail. Mail Gmail already sorted, mailing lists and calendar invitations are labeled without AI, and a whole run uses at most one AI credit.
+- Sorting is opt-in. When it is on, a Sort inbox button sorts unsorted mail. Mail Gmail already sorted, mailing lists and calendar invitations are labeled without AI, and in the demo a whole run uses at most one AI credit.
 - Digest: an overview of what arrived since you last looked and what is waiting for your reply.
 
 ### Automations
@@ -97,10 +97,18 @@ This works with Gmail only. A copy you deploy shows a setup screen that names an
 - The last 100 inbox messages of each account are saved in the browser, so the inbox shows instantly and stays readable offline. Signing out clears them.
 - Mobile layout with a bottom tab bar and a More sheet for the other views.
 
+### On-device AI
+
+- Sorting, digests, cold outreach check, draft and smart replies, improve text, writing style, Insights summary and the assistant run in Chrome on your device, with no credits and no mail sent to any server.
+- Needs desktop Chrome 148 or newer on Windows, macOS, Linux or a Chromebook Plus, about 22 GB of free disk space and a GPU with more than 4 GB of video memory, or 16 GB of RAM with 4 or more cores. Chrome downloads the model once, after MailFlowAI asks you. Not available on phones.
+- Rule creation and AI search are typed text, so they can fall back to the server when on-device AI is not ready. Only what you typed is sent.
+- The demo mailbox is sample mail, not Google data, so the demo uses Groq through the server.
+- Details are in [docs/privacy.md](docs/privacy.md#on-device-ai).
+
 ### Privacy
 
 - No database, no analytics, no accounts of ours. See [docs/privacy.md](docs/privacy.md) for exactly what is stored where and what is sent to Groq.
-- No key to paste: AI runs on the server's Groq key. Each user gets `AI_DAILY_CREDITS` credits per UTC day (default 5), one per AI request or assistant turn, counted in server memory (best effort on serverless hosts). Nothing calls AI in the background.
+- No key to paste. AI over your real mail runs on your device. The server's Groq key only serves the demo and typed-text rule and search requests, with `AI_DAILY_CREDITS` credits per network address per UTC day (default 5), counted in server memory (best effort on serverless hosts). Nothing calls AI in the background.
 
 ## How it compares
 
