@@ -1,11 +1,13 @@
-import { Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Notice } from '@/components/ui/notice';
+import { Spinner } from '@/components/ui/spinner';
 import { useAiGate } from '@/lib/ai-credits-store';
+import { formatDate } from '@/lib/format';
 import type { StyleProfile } from '../schemas';
 import { useStyleTraining } from '../useStyleTraining';
 
 const summarize = (profile: StyleProfile, sampleCount: number, trainedAt: number | null): string => {
-  const learned = trainedAt ? ` on ${new Date(trainedAt).toLocaleDateString()}` : '';
+  const learned = trainedAt ? ` on ${formatDate(trainedAt)}` : '';
   const language = profile.language ? `${profile.language}, ` : '';
   return `${language}${profile.formality}, ${profile.length.replace('_', ' ')} emails. Learned from ${sampleCount} sent emails${learned}.`;
 };
@@ -15,13 +17,13 @@ export function VoiceProfileCard() {
   const aiGate = useAiGate();
 
   return (
-    <div className="flex flex-col gap-2 border-t border-neutral-200 pt-3 text-xs dark:border-neutral-800">
+    <div className="flex flex-col gap-2 border-t border-line pt-3 text-xs">
       <p className="font-medium">Your voice</p>
 
       {profile ? (
-        <p className="text-neutral-500">{summarize(profile, sampleCount, trainedAt)}</p>
+        <p className="text-ink-muted">{summarize(profile, sampleCount, trainedAt)}</p>
       ) : (
-        <p className="text-neutral-500">
+        <p className="text-ink-muted">
           To match how you write, your sent mail is read in this browser and a few snippets are sent to Groq to describe
           your style. Only that short description is kept in this browser. No email text is stored.
         </p>
@@ -30,7 +32,7 @@ export function VoiceProfileCard() {
       <div className="flex gap-2">
         {isTraining ? (
           <Button type="button" variant="outline" size="sm" onClick={cancel}>
-            <Loader2 className="animate-spin" />
+            <Spinner />
             Cancel
           </Button>
         ) : (
@@ -46,9 +48,9 @@ export function VoiceProfileCard() {
       </div>
 
       {error && (
-        <p role="alert" className="text-error-ink">
+        <Notice variant="error" className="rounded">
           {error}
-        </p>
+        </Notice>
       )}
     </div>
   );

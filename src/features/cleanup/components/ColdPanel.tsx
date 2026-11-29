@@ -1,6 +1,8 @@
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
+import { EmptyState } from '@/components/ui/empty-state';
 import { useAiGate } from '@/lib/ai-credits-store';
-import { senderLabel } from '@/features/safe-html/sender-label';
+import { senderLabel } from '@/lib/sender';
 import { COLD_SIGNALS } from '../data/cold-signals';
 import { borderlineForAi, type ColdRow } from '../cold';
 
@@ -40,15 +42,17 @@ export function ColdPanel({
 
   if (!analyzed) {
     return (
-      <div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center text-sm text-neutral-500">
-        <p className="max-w-md">
-          Find cold outreach in the scanned emails. This reads who you have written to recently, then scores each
-          email on the device. Nothing is stored on a server.
-        </p>
-        <Button disabled={busy} onClick={onAnalyze}>
-          Find cold emails
-        </Button>
-      </div>
+      <EmptyState
+        title="Find cold outreach"
+        action={
+          <Button disabled={busy} onClick={onAnalyze}>
+            Find cold emails
+          </Button>
+        }
+      >
+        Find cold outreach in the scanned emails. This reads who you have written to recently, then scores each email on the device.
+        Nothing is stored on a server.
+      </EmptyState>
     );
   }
 
@@ -57,7 +61,7 @@ export function ColdPanel({
 
   return (
     <div className="flex h-full flex-col">
-      <div className="flex flex-wrap items-center gap-2 border-b border-neutral-200 px-4 py-2 text-sm dark:border-neutral-800">
+      <div className="flex flex-wrap items-center gap-2 border-b border-line px-4 py-2 text-sm">
         <Button size="sm" variant="outline" onClick={() => onSelect(likely.map((row) => row.message.id))}>
           Select likely cold ({likely.length})
         </Button>
@@ -76,7 +80,7 @@ export function ColdPanel({
           </Button>
         )}
         <label className="ml-auto flex items-center gap-1.5">
-          <input type="checkbox" checked={archive} onChange={(event) => onArchiveChange(event.target.checked)} />
+          <Checkbox checked={archive} onChange={(event) => onArchiveChange(event.target.checked)} />
           Also archive
         </label>
         <Button size="sm" disabled={busy || selected.size === 0} onClick={onApply}>
@@ -86,27 +90,25 @@ export function ColdPanel({
 
       <div className="min-h-0 flex-1 overflow-y-auto">
         {rows.length === 0 ? (
-          <p className="p-6 text-center text-sm text-neutral-500">No cold emails found in the scanned range.</p>
+          <EmptyState title="No cold emails found in the scanned range." />
         ) : (
           rows.map((row) => (
             <label
               key={row.message.id}
-              className="flex items-start gap-3 border-b border-neutral-100 px-4 py-2 text-sm hover:bg-neutral-50 dark:border-neutral-900 dark:hover:bg-neutral-900"
+              className="flex items-start gap-3 border-b border-line-subtle px-4 py-2 text-sm hover:bg-hover"
             >
-              <input
-                type="checkbox"
-                className="mt-1"
+              <Checkbox
                 checked={selected.has(row.message.id)}
                 onChange={() => onToggle(row.message.id)}
               />
               <div className="min-w-0 flex-1">
                 <p className="truncate">
                   <span className="font-medium">{senderLabel({ name: row.message.senderName, email: row.message.senderEmail })}</span>
-                  <span className="text-neutral-500"> - {row.message.subject || '(no subject)'}</span>
+                  <span className="text-ink-muted"> - {row.message.subject || '(no subject)'}</span>
                 </p>
-                <p className="truncate text-xs text-neutral-500">{reasonText(row)}</p>
+                <p className="truncate text-xs text-ink-muted">{reasonText(row)}</p>
               </div>
-              <span className="shrink-0 text-xs text-neutral-500">{LEVEL_LABELS[row.level]}</span>
+              <span className="shrink-0 text-xs text-ink-muted">{LEVEL_LABELS[row.level]}</span>
             </label>
           ))
         )}

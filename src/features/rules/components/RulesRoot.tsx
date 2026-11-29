@@ -1,5 +1,7 @@
 import { useCallback, useEffect } from 'react';
 import { toast } from 'sonner';
+import { plural } from '@/lib/plural';
+import { useIntervalWhenVisible } from '@/lib/use-interval-when-visible';
 import { useAppStore } from '@/store';
 import { registerCommands } from '@/features/flow/commands';
 import { RUN_INTERVAL_MS } from '../runner';
@@ -13,7 +15,7 @@ const openAutomations = (): void => useAppStore.getState().setCurrentView('autom
 
 const announce = (summary: RunSummary): void => {
   if (summary.emails === 0) return;
-  toast(`Automations handled ${summary.emails} ${summary.emails === 1 ? 'email' : 'emails'}`, {
+  toast(`Automations handled ${plural(summary.emails, 'email')}`, {
     action: { label: 'View', onClick: openAutomations },
   });
 };
@@ -43,18 +45,7 @@ export function RulesRoot() {
     void useRulesStore.getState().load();
   }, [account]);
 
-  useEffect(() => {
-    if (!active) return;
-    const interval = setInterval(() => void run(runAutomations, true), RUN_INTERVAL_MS);
-    const runWhenVisible = (): void => {
-      if (document.visibilityState === 'visible') void run(runAutomations, true);
-    };
-    document.addEventListener('visibilitychange', runWhenVisible);
-    return () => {
-      clearInterval(interval);
-      document.removeEventListener('visibilitychange', runWhenVisible);
-    };
-  }, [active, account, run]);
+  useIntervalWhenVisible(() => void run(runAutomations, true), RUN_INTERVAL_MS, active);
 
   useEffect(() => {
     if (!active || inbox.length === 0) return;
@@ -79,7 +70,7 @@ export function RulesRoot() {
           keywords: ['rules', 'apply'],
           run: async () => {
             const summary = await run(runAutomationsNow, false);
-            if (summary) toast.success(summary.emails > 0 ? `Handled ${summary.emails} emails` : 'Nothing new to handle');
+            if (summary) toast.success(summary.emails > 0 ? `Handled ${plural(summary.emails, 'email')}` : 'Nothing new to handle');
           },
         },
         {

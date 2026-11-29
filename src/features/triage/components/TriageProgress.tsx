@@ -1,5 +1,5 @@
-import { Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Spinner } from '@/components/ui/spinner';
 import { useAiGate } from '@/lib/ai-credits-store';
 import { plural } from '@/lib/plural';
 import { useTriageStore } from '../store';
@@ -22,7 +22,7 @@ export function TriageProgress({ pending, onStop, onRun }: TriageProgressProps) 
   if (status === 'idle') {
     if (mode !== 'on' || pending === 0) return null;
     return (
-      <div className="flex shrink-0 items-center gap-2 text-xs text-neutral-500">
+      <div className="flex shrink-0 items-center gap-2 text-xs text-ink-muted">
         <span className="tabular-nums">{plural(pending, 'email')} unsorted</span>
         <Button variant="outline" size="sm" disabled={aiGate.disabled} title={aiGate.title} onClick={onRun}>
           Sort inbox
@@ -32,10 +32,10 @@ export function TriageProgress({ pending, onStop, onRun }: TriageProgressProps) 
   }
 
   return (
-    <div role="status" aria-live="polite" className="flex shrink-0 items-center gap-2 text-xs text-neutral-500">
+    <div role="status" aria-live="polite" className="flex shrink-0 items-center gap-2 text-xs text-ink-muted">
       {(status === 'running' || status === 'backoff') && (
         <>
-          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+          <Spinner size="xs" />
           <span className="tabular-nums">
             {status === 'backoff' ? message : `Sorting ${Math.min(done, total)}/${total}`}
           </span>
@@ -54,7 +54,7 @@ export function TriageProgress({ pending, onStop, onRun }: TriageProgressProps) 
       )}
       {status === 'error' && (
         <>
-          <span className="max-w-48 truncate text-error-ink" title={message ?? undefined}>
+          <span className="max-w-48 truncate text-error" title={message ?? undefined}>
             Sorting failed
           </span>
           <Button variant="ghost" size="sm" disabled={aiGate.disabled} title={aiGate.title} onClick={onRun}>

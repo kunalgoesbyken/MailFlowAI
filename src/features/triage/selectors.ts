@@ -1,3 +1,4 @@
+import { senderWithAddress } from '@/lib/sender';
 import type { Email } from '@/types/email';
 import { TRIAGE_LIMITS, type DigestEmailInput, type TriageCategory, type TriageEmailInput } from './categories';
 import type { LabelIndex } from './label-service';
@@ -32,11 +33,9 @@ export const countByCategory = (
 export const filterByTab = (emails: Email[], tab: TriageTab, index: LabelIndex): Email[] =>
   tab === 'all' ? emails : emails.filter((email) => categoryOf(email.labels, index) === tab);
 
-const formatSender = ({ from }: Email): string => (from.name ? `${from.name} <${from.email}>` : from.email);
-
 export const toTriageInput = (email: Email): TriageEmailInput => ({
   id: email.id,
-  from: formatSender(email),
+  from: senderWithAddress(email.from),
   subject: email.subject,
   snippet: email.snippet,
 });

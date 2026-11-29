@@ -1,10 +1,12 @@
 import { useState } from 'react';
-import { Loader2, Sparkles } from 'lucide-react';
+import { Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Chip } from '@/components/ui/chip';
+import { Notice } from '@/components/ui/notice';
+import { Spinner } from '@/components/ui/spinner';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Textarea } from '@/components/ui/textarea';
 import type { Email } from '@/types/email';
-import { cn } from '@/lib/utils';
 import { useAiGate } from '@/lib/ai-credits-store';
 import { VOICE_LIMITS } from '../limits';
 import { DEFAULT_TONE, TONES, TONE_IDS, type ToneId } from '../tones';
@@ -43,39 +45,27 @@ export function ReplyWithAI({ thread }: ReplyWithAIProps) {
             maxLength={VOICE_LIMITS.intentChars}
             onChange={(e) => setIntent(e.target.value)}
             placeholder="Say yes but ask for Friday"
-            className="min-h-[60px] font-normal"
+            className="min-h-15 font-normal"
             disabled={isDrafting}
           />
         </label>
 
         <div role="group" aria-label="Tone" className="flex flex-wrap gap-1.5">
           {TONE_IDS.map((id) => (
-            <button
-              key={id}
-              type="button"
-              aria-pressed={tone === id}
-              disabled={isDrafting}
-              onClick={() => setTone(id)}
-              className={cn(
-                'rounded-full border px-3 py-1 text-xs disabled:opacity-50',
-                tone === id
-                  ? 'border-accent-600 bg-accent-600 text-on-accent'
-                  : 'border-neutral-200 hover:bg-neutral-100 dark:border-neutral-800 dark:hover:bg-neutral-800'
-              )}
-            >
+            <Chip key={id} pressed={tone === id} disabled={isDrafting} onClick={() => setTone(id)}>
               {TONES[id].label}
-            </button>
+            </Chip>
           ))}
         </div>
 
-        <p className="text-xs text-neutral-500">
+        <p className="text-xs text-ink-muted">
           The draft opens in the composer. Check any [placeholders], then send it yourself.
         </p>
 
         <div className="flex gap-2">
           {isDrafting ? (
             <Button type="button" variant="outline" size="sm" onClick={cancel}>
-              <Loader2 className="animate-spin" />
+              <Spinner />
               Cancel
             </Button>
           ) : (
@@ -86,9 +76,9 @@ export function ReplyWithAI({ thread }: ReplyWithAIProps) {
         </div>
 
         {error && (
-          <p role="alert" className="text-xs text-error-ink">
+          <Notice variant="error" className="rounded">
             {error}
-          </p>
+          </Notice>
         )}
 
         <VoiceProfileCard />

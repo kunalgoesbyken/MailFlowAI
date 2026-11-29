@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Notice } from '@/components/ui/notice';
 import { Textarea } from '@/components/ui/textarea';
 import { useFlowStore, useOverlayOpen } from '../flow-store';
 import { TRIGGER_PREFIX, validateSnippet, type Snippet } from '../snippets';
@@ -50,11 +51,11 @@ function SnippetsBody() {
   return (
     <>
       <ul aria-label="Saved snippets" className="flex max-h-48 flex-col gap-1 overflow-y-auto">
-        {snippets.length === 0 && <li className="text-sm text-neutral-500">No snippets yet.</li>}
+        {snippets.length === 0 && <li className="text-sm text-ink-muted">No snippets yet.</li>}
         {snippets.map((snippet) => (
-          <li key={snippet.id} className="flex items-center gap-2 rounded-md border border-neutral-200 px-3 py-1.5 text-sm dark:border-neutral-800">
+          <li key={snippet.id} className="flex items-center gap-2 rounded-md border border-line px-3 py-1.5 text-sm">
             <code className="shrink-0 font-medium">{snippet.trigger}</code>
-            <span className="min-w-0 flex-1 truncate text-neutral-500">{snippet.body}</span>
+            <span className="min-w-0 flex-1 truncate text-ink-muted">{snippet.body}</span>
             <Button type="button" variant="ghost" size="sm" onClick={() => edit(snippet)} aria-label={`Edit ${snippet.trigger}`}>
               Edit
             </Button>
@@ -87,9 +88,9 @@ function SnippetsBody() {
           rows={4}
         />
         {error && (
-          <p role="alert" className="text-xs text-error-ink">
+          <Notice variant="error" className="rounded">
             {error}
-          </p>
+          </Notice>
         )}
         <div className="flex justify-end gap-2">
           {editingId && (

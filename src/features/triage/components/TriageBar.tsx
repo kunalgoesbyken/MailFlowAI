@@ -46,7 +46,7 @@ export function TriageBar() {
   };
 
   return (
-    <div className="border-b border-neutral-200 bg-surface dark:border-neutral-800">
+    <div className="border-b border-line bg-surface">
       {mode === 'unset' && <TriageNotice />}
       <div className="flex items-center gap-2 pr-3">
         <Tabs value={activeTab} onValueChange={selectTab} className="min-w-0 flex-1">

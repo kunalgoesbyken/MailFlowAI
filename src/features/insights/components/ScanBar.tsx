@@ -1,11 +1,13 @@
-import { Loader2, RefreshCw, X } from 'lucide-react';
+import { RefreshCw, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { formatCount, formatDay, formatStamp } from '../format';
+import { Progress } from '@/components/ui/progress';
+import { Select } from '@/components/ui/select';
+import { formatCount, formatDateTime, formatShortDate } from '@/lib/format';
 import { SAMPLE_SIZES } from '../limits';
 import { cancelScan, setSampleSize, startScan, useInsightsStore } from '../store';
 import type { InsightsSnapshot, ScanProgress } from '../types';
 
-const PERCENT = 100;
+const SAMPLE_SIZE_OPTIONS = SAMPLE_SIZES.map((size) => ({ value: String(size), label: formatCount(size) }));
 
 const progressText = ({ phase, done, total, failed }: ScanProgress): string => {
   if (phase === 'counting') return 'Reading mailbox counts';
@@ -17,28 +19,23 @@ const progressText = ({ phase, done, total, failed }: ScanProgress): string => {
 const coverageText = (snapshot: InsightsSnapshot, oldestMs: number | null): string => {
   const count = formatCount(snapshot.records.length);
   if (snapshot.complete) return `Complete: all ${count} messages in your mailbox, leaving out drafts, spam and trash.`;
-  const since = oldestMs ? `, back to ${formatDay(oldestMs)}` : '';
+  const since = oldestMs ? `, back to ${formatShortDate(oldestMs)}` : '';
   return `Sampled: based on your latest ${count} messages of about ${formatCount(snapshot.counts.mailboxTotal)}${since}.`;
 };
 
 function ScanProgressBar({ progress }: { progress: ScanProgress }) {
   const known = progress.phase !== 'counting' && progress.total > 0;
-  const value = known ? Math.min(PERCENT, Math.round((progress.done / progress.total) * PERCENT)) : 0;
+  const text = progressText(progress);
 
   return (
     <div className="flex flex-col gap-1">
-      <div
-        role="progressbar"
+      <Progress
         aria-label="Scan progress"
-        aria-valuemin={0}
-        aria-valuemax={PERCENT}
-        aria-valuenow={known ? value : undefined}
-        aria-valuetext={progressText(progress)}
-        className="h-1.5 w-full overflow-hidden rounded-full bg-chart-received-soft"
-      >
-        <div className="h-full rounded-full bg-chart-received" style={{ width: `${value}%` }} />
-      </div>
-      <p className="text-xs text-neutral-500 dark:text-neutral-400">{progressText(progress)}</p>
+        aria-valuetext={text}
+        value={known ? progress.done : 0}
+        max={known ? progress.total : 1}
+      />
+      <p className="text-xs text-ink-muted">{text}</p>
     </div>
   );
 }
@@ -50,32 +47,28 @@ export function ScanBar({ oldestMs }: { oldestMs: number | null }) {
   const scanning = scan.status === 'scanning';
 
   return (
-    <div className="flex flex-col gap-2 border-b border-neutral-200 px-4 py-3 dark:border-neutral-800">
+    <div className="flex flex-col gap-2 border-b border-line px-4 py-3">
       <div className="flex flex-wrap items-center gap-2">
         <h2 className="flex-1 text-lg font-normal">Insights</h2>
-        <label className="flex items-center gap-1.5 text-xs text-neutral-500 dark:text-neutral-400">
-          Messages to read
-          <select
-            value={sampleSize}
+        <div className="flex items-center gap-1.5 text-xs text-ink-muted">
+          <span>Messages to read</span>
+          <Select
+            aria-label="Messages to read"
+            value={String(sampleSize)}
             disabled={scanning}
-            onChange={(event) => setSampleSize(Number(event.target.value))}
-            className="rounded border border-neutral-300 bg-surface px-1.5 py-1 text-xs text-neutral-900 dark:border-neutral-700 dark:text-neutral-100 pointer-coarse:min-h-11 pointer-coarse:text-base"
-          >
-            {SAMPLE_SIZES.map((size) => (
-              <option key={size} value={size}>
-                {formatCount(size)}
-              </option>
-            ))}
-          </select>
-        </label>
+            onValueChange={(value) => setSampleSize(Number(value))}
+            options={SAMPLE_SIZE_OPTIONS}
+            className="h-8 text-xs"
+          />
+        </div>
         {scanning ? (
           <Button size="sm" variant="outline" onClick={cancelScan}>
             <X />
             Cancel
           </Button>
         ) : (
-          <Button size="sm" variant={snapshot ? 'outline' : 'default'} disabled={scan.status === 'loading'} onClick={() => void startScan()}>
-            {scan.status === 'loading' ? <Loader2 className="animate-spin" /> : <RefreshCw />}
+          <Button size="sm" variant={snapshot ? 'outline' : 'default'} loading={scan.status === 'loading'} onClick={() => void startScan()}>
+            {scan.status !== 'loading' && <RefreshCw />}
             {snapshot ? 'Rescan' : 'Scan mailbox'}
           </Button>
         )}
@@ -84,10 +77,10 @@ export function ScanBar({ oldestMs }: { oldestMs: number | null }) {
       {scan.status === 'scanning' && <ScanProgressBar progress={scan.progress} />}
 
       {snapshot && (
-        <p className="text-xs text-neutral-500 dark:text-neutral-400">
+        <p className="text-xs text-ink-muted">
           {coverageText(snapshot, oldestMs)}
           {snapshot.failed > 0 && ` ${formatCount(snapshot.failed)} could not be read and are left out.`} As of{' '}
-          {formatStamp(snapshot.fetchedAt)}, saved in this browser. Numbers change only when you rescan.
+          {formatDateTime(snapshot.fetchedAt, 'medium')}, saved in this browser. Numbers change only when you rescan.
         </p>
       )}
     </div>

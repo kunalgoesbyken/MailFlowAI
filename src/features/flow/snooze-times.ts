@@ -1,4 +1,5 @@
 import { addLocalDays } from '@/lib/local-date';
+import { HOUR_MS } from '@/lib/time';
 
 type SnoozePreset = {
   id: 'later-today' | 'tomorrow' | 'weekend' | 'next-week';
@@ -11,7 +12,6 @@ const LATER_TODAY_HOURS = 3;
 const DAYS_IN_WEEK = 7;
 const ISO_SUNDAY = 7;
 const FALLBACK_WEEKEND = [6, 0];
-const MS_PER_HOUR = 60 * 60 * 1000;
 
 type IntlWeekInfo = { weekend: number[] };
 type LocaleWithWeekInfo = Intl.Locale & { getWeekInfo?: () => IntlWeekInfo; weekInfo?: IntlWeekInfo };
@@ -47,7 +47,7 @@ export const getSnoozePresets = (now: Date = new Date(), weekend: number[] = loc
   const startsWorkWeek = (day: Date): boolean => !isWeekend(day) && isWeekend(addLocalDays(day, -1));
 
   const tomorrow = morningOf(addLocalDays(now, 1));
-  const laterToday = new Date(now.getTime() + LATER_TODAY_HOURS * MS_PER_HOUR);
+  const laterToday = new Date(now.getTime() + LATER_TODAY_HOURS * HOUR_MS);
   laterToday.setMinutes(0, 0, 0);
   const upcomingWeekend = firstMorning(now, 0, isWeekend);
   const isTodayOrTomorrow = (day: Date): boolean => isSameDay(day, now) || isSameDay(day, addLocalDays(now, 1));

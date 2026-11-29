@@ -1,49 +1,31 @@
-import { Button } from '@/components/ui/button';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
+import { messageOf } from '@/lib/error-message';
 import type { Plan } from '../plan';
 
 type PlanDialogProps = {
   plan: Plan | null;
-  busy: boolean;
   onClose: () => void;
 };
 
-export function PlanDialog({ plan, busy, onClose }: PlanDialogProps) {
-  const confirm = async () => {
-    if (!plan) return;
-    onClose();
-    await plan.run();
-  };
+const describeFailure = (error: unknown): string => messageOf(error, 'That action failed. Try again.');
 
+export function PlanDialog({ plan, onClose }: PlanDialogProps) {
   return (
-    <Dialog open={plan !== null} onOpenChange={(open) => !open && !busy && onClose()}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>{plan?.title}</DialogTitle>
-          <DialogDescription asChild>
-            <div className="space-y-1">
-              {plan?.lines.map((line) => (
-                <p key={line}>{line}</p>
-              ))}
-            </div>
-          </DialogDescription>
-        </DialogHeader>
-        <DialogFooter className="gap-2">
-          <Button variant="outline" onClick={onClose} disabled={busy}>
-            Cancel
-          </Button>
-          <Button variant={plan?.destructive ? 'destructive' : 'default'} onClick={confirm} disabled={busy}>
-            {plan?.confirmLabel}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    <ConfirmDialog
+      open={plan !== null}
+      onOpenChange={(open) => !open && onClose()}
+      title={plan?.title}
+      description={plan?.lines.map((line) => (
+        <span key={line} className="block">
+          {line}
+        </span>
+      ))}
+      confirmLabel={plan?.confirmLabel ?? ''}
+      destructive={plan?.destructive}
+      onConfirm={async () => {
+        await plan?.run();
+      }}
+      describeError={describeFailure}
+    />
   );
 }

@@ -11,6 +11,7 @@ import { COLD_LABEL_NAME } from './actions';
 import { parseRecipientKeys, parseScannedMessage } from './parse-message';
 import { COLD_AI_LIMITS } from './limits';
 import type { CleanupService } from './service';
+import { coldResponseSchema } from './schemas';
 import type { ColdVerdict, ScannedMessage, UnsubscribeResult } from './types';
 
 const FETCH_CONCURRENCY = 8;
@@ -112,7 +113,7 @@ export const createProviderCleanupService = (): CleanupService => ({
   async classifyCold(items) {
     const verdicts: ColdVerdict[] = [];
     for (const batch of chunk(items, COLD_AI_LIMITS.batchSize)) {
-      const response = await aiPost<{ verdicts: ColdVerdict[] }>('/api/ai/cold', { items: batch });
+      const response = await aiPost('/api/ai/cold', { items: batch }, undefined, coldResponseSchema);
       verdicts.push(...response.verdicts);
     }
     return verdicts;

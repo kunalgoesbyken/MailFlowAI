@@ -1,5 +1,6 @@
 import type { Email } from '@/types/email';
 import { isFromUser } from '@/features/voice/thread';
+import { DAY_MS, MINUTE_MS } from '@/lib/time';
 import { ledgerKey } from './db';
 import { ruleMatches, type MatchContext } from './match';
 import type { Rule, SnoozeUntil } from './schema';
@@ -8,8 +9,8 @@ export const AUTO_DRAFT_ID = 'auto-draft';
 export const DRAFTED_ID = 'drafted';
 export const AUTO_DRAFT_NAME = 'Auto-draft replies';
 
-const CLOCK_SKEW_MS = 15 * 60 * 1000;
-export const LEDGER_RETENTION_MS = 120 * 24 * 60 * 60 * 1000;
+const CLOCK_SKEW_MS = 15 * MINUTE_MS;
+export const LEDGER_RETENTION_MS = 120 * DAY_MS;
 
 export type RunLimits = { maxActions: number; maxDrafts: number };
 

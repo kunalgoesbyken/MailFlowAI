@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
+import { EmptyState } from '@/components/ui/empty-state';
+import { formatFromNow } from '@/lib/format';
+import { cn } from '@/lib/utils';
 import { useAppStore } from '@/store';
 import { useFlowStore } from '../flow-store';
 import { buildNudgeDraft, countDueReminders, loadWaiting, stopWaiting, type WaitingEntry } from '../reminders';
-import { FlowViewMessage, FlowViewShell } from './FlowViewShell';
-import { formatFromNow } from '../time-format';
+import { FlowRow, FlowViewShell } from './FlowViewShell';
 
 const NOTE =
   'Reminders are saved in this browser only and are checked while MailFlow is open. A thread leaves this list when someone else replies.';
@@ -45,42 +47,38 @@ export function WaitingView() {
     }
   }, []);
 
-  if (failed) return <FlowViewMessage title="Could not load this list">Check your connection and try again.</FlowViewMessage>;
-  if (!entries) return <div aria-busy="true" className="p-4 text-sm text-neutral-500">Checking your sent conversations...</div>;
+  if (failed) return <EmptyState title="Could not load this list">Check your connection and try again.</EmptyState>;
+  if (!entries) return <div aria-busy="true" className="p-4 text-sm text-ink-muted">Checking your sent conversations...</div>;
 
   return (
     <FlowViewShell title="Waiting on reply" note={NOTE}>
       {entries.length === 0 ? (
-        <FlowViewMessage title="Nothing waiting on a reply">
+        <EmptyState title="Nothing waiting on a reply">
           Choose a reminder when you send a message, or open a sent message and run Follow up if no reply from the command palette.
-        </FlowViewMessage>
+        </EmptyState>
       ) : (
         <ul>
           {entries.map((entry) => {
             const { reminder } = entry;
             const isDue = reminder.remindAt <= Date.now();
             return (
-              <li
+              <FlowRow
                 key={reminder.threadId}
-                className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-neutral-100 px-4 py-3 text-sm hover:bg-neutral-50 dark:border-neutral-900 dark:hover:bg-neutral-900"
+                title={reminder.subject}
+                detail={`To ${reminder.to} - sent ${formatFromNow(reminder.sentAt)}${entry.status === 'unknown' ? ' - could not check for a reply' : ''}`}
+                status={
+                  <span className={cn('shrink-0 text-xs', isDue ? 'font-medium text-warning' : 'text-ink-muted')}>
+                    {isDue ? 'Follow-up due' : `Reminds ${formatFromNow(reminder.remindAt)}`}
+                  </span>
+                }
               >
-                <div className="min-w-0 basis-full sm:basis-0 sm:flex-1">
-                  <p className="truncate font-medium">{reminder.subject || '(no subject)'}</p>
-                  <p className="truncate text-xs text-neutral-500">
-                    To {reminder.to} - sent {formatFromNow(reminder.sentAt)}
-                    {entry.status === 'unknown' && ' - could not check for a reply'}
-                  </p>
-                </div>
-                <span className={isDue ? 'shrink-0 text-xs font-medium text-warning' : 'shrink-0 text-xs text-neutral-500'}>
-                  {isDue ? 'Follow-up due' : `Reminds ${formatFromNow(reminder.remindAt)}`}
-                </span>
                 <Button variant="outline" size="sm" onClick={() => nudge(entry)}>
                   Nudge
                 </Button>
                 <Button variant="ghost" size="sm" onClick={() => void stop(entry)}>
                   Stop watching
                 </Button>
-              </li>
+              </FlowRow>
             );
           })}
         </ul>

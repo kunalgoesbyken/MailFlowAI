@@ -1,13 +1,13 @@
 import { aiPost } from '@/lib/ai-client';
-import { UserFacingError } from '@/lib/ai-error-message';
-import { senderLabel } from '@/features/safe-html/sender-label';
+import { UserFacingError } from '@/lib/errors';
+import { formatCount } from '@/lib/format';
+import { senderLabel } from '@/lib/sender';
+import { MINUTE_MS } from '@/lib/time';
 import { percent, type Insights, type SenderRow } from './compute';
-import { formatCount } from './format';
 import { DIGEST_LIMITS, SENDER_ID_PREFIX } from './limits';
 import { digestResponseSchema, type DigestSuggestionOutput } from './schemas';
 import type { DigestRequest, DigestSender, Suggestion, SuggestionKind, WeeklyDigest } from './types';
 
-const MINUTE_MS = 60 * 1000;
 const MIN_SENDER_VOLUME = 2;
 const UNREADABLE_DIGEST = 'The AI sent back a digest MailFlow cannot read. Try again.';
 

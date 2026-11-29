@@ -3,7 +3,7 @@ import { plural } from '@/lib/plural';
 import { SYSTEM_LABEL } from '@/services/mail/system-labels';
 import { COLD_LABEL_NAME } from './actions';
 import { borderlineForAi, toColdCandidate, type ColdRow } from './cold';
-import { toastError } from './feedback';
+import { toastError } from '@/lib/error-message';
 import { runLabelChange } from './label-change';
 import type { Plan } from './plan';
 import { cleanupService } from './service';

@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Chip } from '@/components/ui/chip';
+import { Notice } from '@/components/ui/notice';
 import { Textarea } from '@/components/ui/textarea';
 import { useAiGate } from '@/lib/ai-credits-store';
 import { parseRuleText } from '../api';
@@ -83,10 +86,7 @@ export function RuleComposer({ editing, onDone }: RuleComposerProps) {
     persist((next) => updateRule(target.id, next.text, next.rule), 'Rule updated');
 
   return (
-    <section
-      aria-label={editing ? `Edit ${editing.rule.name}` : 'New rule'}
-      className="grid gap-3 rounded-lg border border-neutral-200 p-4 dark:border-neutral-800"
-    >
+    <Card role="region" aria-label={editing ? `Edit ${editing.rule.name}` : 'New rule'} className="grid gap-3">
       <label htmlFor={inputId} className="text-sm font-medium">
         {editing ? 'Change the rule in your own words' : 'Describe a rule in your own words'}
       </label>
@@ -99,19 +99,14 @@ export function RuleComposer({ editing, onDone }: RuleComposerProps) {
         onKeyDown={(event) => {
           if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) void read();
         }}
-        className="min-h-[64px]"
+        className="min-h-16"
       />
       <div className="flex flex-wrap items-center gap-2">
         {!editing &&
           EXAMPLES.map((example) => (
-            <button
-              key={example}
-              type="button"
-              onClick={() => setText(example)}
-              className="rounded border border-neutral-200 px-2 py-0.5 text-xs text-neutral-600 hover:bg-neutral-100 dark:border-neutral-800 dark:text-neutral-400 dark:hover:bg-neutral-800"
-            >
+            <Chip key={example} onClick={() => setText(example)}>
               {example}
-            </button>
+            </Chip>
           ))}
         {editing && (
           <Button size="sm" variant="ghost" disabled={busy} onClick={onDone}>
@@ -123,24 +118,24 @@ export function RuleComposer({ editing, onDone }: RuleComposerProps) {
         </Button>
       </div>
       {!editing && (
-        <p className="text-xs text-neutral-500">
+        <p className="text-xs text-ink-muted">
           Creating a rule sends only its text to the AI model. Matching runs in your browser without AI. A draft action sends the
           email thread to the AI model when it runs. Allowed actions: add a label, archive, mark read, star, snooze, save a reply
           draft. Rules never send, forward or delete mail.
         </p>
       )}
       {editing && (
-        <p className="text-xs text-neutral-500">
+        <p className="text-xs text-ink-muted">
           The rule keeps its on or off state. Emails it already handled are not handled again.
         </p>
       )}
       {error && (
-        <p role="alert" className="text-xs text-error-ink">
+        <Notice variant="error" className="rounded">
           {error}
-        </p>
+        </Notice>
       )}
       {pending && (
-        <div className="grid gap-3 rounded bg-neutral-50 p-3 dark:bg-neutral-900">
+        <Card variant="muted" className="grid gap-3 rounded p-3">
           <p className="text-sm font-medium">{pending.rule.name}</p>
           <RuleSummary rule={pending.rule} />
           <RulePreview rule={pending.rule} />
@@ -163,8 +158,8 @@ export function RuleComposer({ editing, onDone }: RuleComposerProps) {
               Discard
             </Button>
           </div>
-        </div>
+        </Card>
       )}
-    </section>
+    </Card>
   );
 }

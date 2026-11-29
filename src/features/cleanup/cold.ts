@@ -1,3 +1,4 @@
+import { senderWithAddress } from '@/lib/sender';
 import { foldIgnoringAccents } from '@/lib/text-fold';
 import { subjectPrefixKind } from '@/lib/subject';
 import {
@@ -131,7 +132,7 @@ const cap = (value: string, max: number): string => {
 
 export const toColdCandidate = (message: ScannedMessage): ColdCandidateInput => ({
   id: message.id,
-  from: cap(`${message.senderName} <${message.senderEmail}>`, COLD_AI_LIMITS.fromChars),
+  from: cap(senderWithAddress({ name: message.senderName, email: message.senderEmail }), COLD_AI_LIMITS.fromChars),
   subject: cap(message.subject, COLD_AI_LIMITS.subjectChars),
   snippet: cap(message.snippet, COLD_AI_LIMITS.snippetChars),
 });

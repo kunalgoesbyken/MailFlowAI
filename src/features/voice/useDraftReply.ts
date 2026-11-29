@@ -2,6 +2,7 @@ import { aiPost } from '@/lib/ai-client';
 import { useAppStore } from '@/store';
 import type { Email } from '@/types/email';
 import { VOICE_LIMITS } from './limits';
+import { draftOutputSchema } from './schemas';
 import { buildReplyCompose } from '@/features/mail/compose/reply-compose';
 import { useVoiceProfile } from './store';
 import { pickReply, toThreadPayload } from './thread';
@@ -18,7 +19,7 @@ export const useDraftReply = (thread: Email[] | null) => {
   const task = useAiTask(async (signal: AbortSignal, { intent, tone }: DraftInput): Promise<boolean> => {
     if (!thread?.length) return false;
 
-    const { draft } = await aiPost<{ draft: string }>(
+    const { draft } = await aiPost(
       '/api/ai/draft',
       {
         threadNewestFirst: toThreadPayload(thread, user?.emailAddress, VOICE_LIMITS.threadMessages),
@@ -27,7 +28,8 @@ export const useDraftReply = (thread: Email[] | null) => {
         style: profile,
         senderName: user?.name,
       },
-      signal
+      signal,
+      draftOutputSchema
     );
 
     const { email, to } = pickReply(thread, user?.emailAddress);

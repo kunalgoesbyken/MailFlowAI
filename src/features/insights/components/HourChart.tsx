@@ -1,6 +1,7 @@
 import { useRef } from 'react';
 import { cn } from '@/lib/utils';
-import { formatAxis, formatCount, formatHour, formatHourRange } from '../format';
+import { formatCount } from '@/lib/format';
+import { formatAxis, formatHour, formatHourRange } from '../format';
 import { CHROME, MARK, SERIES, niceTicks, roundedTopBar, useChartCursor, useElementWidth } from './chart-kit';
 
 const HEIGHT = 180;
@@ -95,8 +96,8 @@ export function HourChart({ hours }: { hours: number[] }) {
             transform: 'translateX(-50%)',
           }}
         >
-          <p className="font-semibold tabular-nums text-neutral-900 dark:text-neutral-100">{formatCount(hours[active])}</p>
-          <p className="text-neutral-500 dark:text-neutral-400">{formatHourRange(active)}</p>
+          <p className="font-semibold tabular-nums text-ink">{formatCount(hours[active])}</p>
+          <p className="text-ink-muted">{formatHourRange(active)}</p>
         </div>
       )}
 

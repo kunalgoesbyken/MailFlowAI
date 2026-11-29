@@ -3,6 +3,7 @@ import { aiPost } from '@/lib/ai-client';
 import { useAppStore } from '@/store';
 import type { Email } from '@/types/email';
 import { VOICE_LIMITS } from './limits';
+import { smartRepliesOutputSchema } from './schemas';
 import { buildReplyCompose } from '@/features/mail/compose/reply-compose';
 import { useVoiceProfile } from './store';
 import { expectsReply, pickReply, toThreadPayload } from './thread';
@@ -31,13 +32,14 @@ export const useSmartReplies = (thread: Email[] | null) => {
   const task = useAiTask(async (signal: AbortSignal): Promise<string[]> => {
     const { thread, user, profile } = latest.current;
     if (!thread?.length) return [];
-    const result = await aiPost<{ replies: string[] }>(
+    const result = await aiPost(
       '/api/ai/smart-replies',
       {
         threadNewestFirst: toThreadPayload(thread, user?.emailAddress, VOICE_LIMITS.smartReplyMessages),
         style: profile,
       },
-      signal
+      signal,
+      smartRepliesOutputSchema
     );
     return result.replies;
   });

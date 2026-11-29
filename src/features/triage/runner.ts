@@ -1,5 +1,6 @@
 import { describeAiError } from '@/lib/ai-error-message';
 import { isCreditsExhausted } from '@/lib/ai-client';
+import { messageOf } from '@/lib/error-message';
 import type { TriageCategory, TriageEmailInput } from './categories';
 import type { TriageResult } from './schemas';
 import type { TriageProgress } from './store';
@@ -81,7 +82,7 @@ export const runTriage = async (deps: RunnerDeps, signal: AbortSignal): Promise<
       if (failures >= RUN_PACE.maxFailures) {
         deps.report({
           status: 'error',
-          message: error instanceof Error ? error.message : 'Triage failed',
+          message: messageOf(error, 'Triage failed'),
         });
         return;
       }

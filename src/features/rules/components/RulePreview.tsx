@@ -1,5 +1,7 @@
 import { useEffect, useMemo } from 'react';
 import { Button } from '@/components/ui/button';
+import { plural } from '@/lib/plural';
+import { senderLabel } from '@/lib/sender';
 import { useAppStore } from '@/store';
 import { labelService } from '@/features/triage/session';
 import { useTriageStore } from '@/features/triage/store';
@@ -12,13 +14,13 @@ const PREVIEW_ROWS = 50;
 
 export function RuleSummary({ rule }: { rule: Rule }) {
   return (
-    <div className="grid gap-1 text-xs text-neutral-600 dark:text-neutral-400">
+    <div className="grid gap-1 text-xs text-ink-muted">
       <p>
-        <span className="font-medium text-neutral-900 dark:text-neutral-100">When {rule.match === 'all' ? 'all' : 'any'} of: </span>
+        <span className="font-medium text-ink">When {rule.match === 'all' ? 'all' : 'any'} of: </span>
         {rule.conditions.map(describeCondition).join(rule.match === 'all' ? ' and ' : ' or ')}
       </p>
       <p>
-        <span className="font-medium text-neutral-900 dark:text-neutral-100">Then: </span>
+        <span className="font-medium text-ink">Then: </span>
         {rule.actions.map(describeAction).join(', ')}
       </p>
     </div>
@@ -61,24 +63,24 @@ export function RulePreview({ rule, onApply, applying = false }: RulePreviewProp
           label.
         </p>
       )}
-      <p className="text-xs text-neutral-500">
-        Test run on the {scanned} {scanned === 1 ? 'email' : 'emails'} loaded in your inbox: {rows.length}{' '}
-        {rows.length === 1 ? 'match' : 'matches'}. Nothing was changed.
+      <p className="text-xs text-ink-muted">
+        Test run on the {plural(scanned, 'email')} loaded in your inbox: {plural(rows.length, 'match', 'matches')}. Nothing was
+        changed.
       </p>
       {rows.length > 0 && (
-        <ul className="max-h-72 overflow-y-auto rounded-md border border-neutral-200 dark:border-neutral-800">
+        <ul className="max-h-72 overflow-y-auto rounded-md border border-line">
           {rows.slice(0, PREVIEW_ROWS).map(({ email, effects }) => (
-            <li key={email.id} className="border-b border-neutral-100 px-3 py-2 text-xs last:border-b-0 dark:border-neutral-900">
-              <p className="truncate font-medium text-neutral-900 dark:text-neutral-100">{email.subject || '(no subject)'}</p>
-              <p className="truncate text-neutral-500">From {email.from.name || email.from.email}</p>
-              <p className="text-neutral-600 dark:text-neutral-400">{effects.join(' · ')}</p>
+            <li key={email.id} className="border-b border-line-subtle px-3 py-2 text-xs last:border-b-0">
+              <p className="truncate font-medium text-ink">{email.subject || '(no subject)'}</p>
+              <p className="truncate text-ink-muted">From {senderLabel(email.from)}</p>
+              <p className="text-ink-muted">{effects.join(' · ')}</p>
             </li>
           ))}
         </ul>
       )}
       {onApply && rows.length > 0 && (
         <Button variant="outline" size="sm" className="justify-self-start" disabled={applying} onClick={onApply}>
-          {applying ? 'Applying...' : `Apply to ${rows.length === 1 ? 'this email' : `these ${rows.length} emails`} now`}
+          {applying ? 'Applying...' : `Apply to ${rows.length === 1 ? 'this email' : `these ${plural(rows.length, 'email')}`} now`}
         </Button>
       )}
     </div>

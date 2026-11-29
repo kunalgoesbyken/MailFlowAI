@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { HttpError } from '@/lib/http-error';
+import { HttpError } from '@/lib/errors';
 import { clean } from '@/lib/prompt';
 import { HOURS_PER_DAY } from './format';
 import { DIGEST_DAYS, DIGEST_LIMITS } from './limits';

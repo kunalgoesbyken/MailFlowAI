@@ -1,4 +1,5 @@
 import { toast } from 'sonner';
+import { toastError } from '@/lib/error-message';
 import { useAppStore } from '@/store';
 import { isDemoMode } from '@/features/demo/is-demo';
 
@@ -16,7 +17,7 @@ export function showSendSuccess(): void {
 }
 
 export function showSendError(error: unknown, onRetry?: () => void): void {
-  toast.error(error instanceof Error ? error.message : 'Failed to send email', {
+  toastError(error, 'Failed to send email', {
     duration: ERROR_DURATION_MS,
     action: onRetry ? { label: 'Retry', onClick: onRetry } : undefined,
   });

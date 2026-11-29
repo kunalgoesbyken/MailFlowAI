@@ -1,4 +1,4 @@
-import { HttpError } from '@/lib/http-error';
+import { HttpError } from '@/lib/errors';
 import { isRecord } from '@/lib/json-body';
 import { clean } from '@/lib/prompt';
 import {

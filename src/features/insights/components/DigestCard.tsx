@@ -1,8 +1,10 @@
-import { Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Notice } from '@/components/ui/notice';
 import { useAiGate } from '@/lib/ai-credits-store';
+import { formatDateTime } from '@/lib/format';
+import { DAY_MS } from '@/lib/time';
 import { ACTION_LABELS, runSuggestion } from '../actions';
-import { DAY_MS, formatStamp } from '../format';
 import { DIGEST_DAYS, DIGEST_LIMITS } from '../limits';
 import { generateDigest, useInsightsStore } from '../store';
 import type { InsightsSnapshot } from '../types';
@@ -17,7 +19,7 @@ export function DigestCard({ snapshot, disabled }: { snapshot: InsightsSnapshot;
   const stale = digest !== null && (Date.now() - digest.generatedAt > STALE_MS || digest.basedOnFetchedAt !== snapshot.fetchedAt);
 
   return (
-    <section aria-labelledby="insights-digest" className="flex flex-col gap-3 rounded-lg border border-neutral-200 p-4 dark:border-neutral-800">
+    <Card role="region" aria-labelledby="insights-digest" className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-2">
         <h3 id="insights-digest" className="flex-1 text-sm font-medium">
           Weekly digest
@@ -25,45 +27,45 @@ export function DigestCard({ snapshot, disabled }: { snapshot: InsightsSnapshot;
         <Button
           size="sm"
           variant={digest ? 'outline' : 'default'}
-          disabled={loading || disabled || aiGate.disabled}
+          loading={loading}
+          disabled={disabled || aiGate.disabled}
           title={aiGate.title}
           onClick={() => void generateDigest()}
         >
-          {loading && <Loader2 className="animate-spin" />}
           {digest ? 'Write again' : 'Write weekly digest'}
         </Button>
       </div>
 
       {!digest && !loading && (
-        <p className="text-sm text-neutral-600 dark:text-neutral-400">
+        <p className="text-sm text-ink-muted">
           An AI-written summary of your last {DIGEST_DAYS} days with up to {DIGEST_LIMITS.suggestions} suggestions. It is written only when you ask, while
           MailFlow is open.
         </p>
       )}
 
       {error && (
-        <p role="alert" className="text-sm text-error-ink">
+        <Notice variant="error" className="rounded">
           {error}
-        </p>
+        </Notice>
       )}
 
       {digest && (
         <>
-          <p className="text-xs text-neutral-500 dark:text-neutral-400">
-            Written {formatStamp(digest.generatedAt)}
+          <p className="text-xs text-ink-muted">
+            Written {formatDateTime(digest.generatedAt, 'medium')}
             {stale && ' from an older scan or over a week ago. Write it again for fresh numbers.'}
           </p>
-          <p className="text-sm leading-relaxed text-neutral-800 dark:text-neutral-200">{digest.summary}</p>
+          <p className="text-sm leading-relaxed text-ink">{digest.summary}</p>
           {digest.suggestions.length > 0 && (
             <ol className="flex flex-col gap-2">
               {digest.suggestions.map((suggestion) => (
                 <li
                   key={`${suggestion.kind}:${suggestion.senderEmail ?? ''}`}
-                  className="flex flex-col items-start gap-1 rounded bg-neutral-50 px-3 py-2 dark:bg-neutral-900"
+                  className="flex flex-col items-start gap-1 rounded bg-surface-muted px-3 py-2"
                 >
                   <span className="text-sm">
-                    <span className="block font-medium text-neutral-900 dark:text-neutral-100">{suggestion.title}</span>
-                    <span className="block text-xs text-neutral-500 dark:text-neutral-400">{suggestion.reason}</span>
+                    <span className="block font-medium text-ink">{suggestion.title}</span>
+                    <span className="block text-xs text-ink-muted">{suggestion.reason}</span>
                   </span>
                   <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => runSuggestion(suggestion)}>
                     {ACTION_LABELS[suggestion.kind]}
@@ -74,6 +76,6 @@ export function DigestCard({ snapshot, disabled }: { snapshot: InsightsSnapshot;
           )}
         </>
       )}
-    </section>
+    </Card>
   );
 }

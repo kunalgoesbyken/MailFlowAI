@@ -1,8 +1,13 @@
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
-import { formatWhen } from '@/features/flow/time-format';
-import { FlowViewMessage, FlowViewShell } from '@/features/flow/components/FlowViewShell';
+import { Card } from '@/components/ui/card';
+import { EmptyState } from '@/components/ui/empty-state';
+import { Switch } from '@/components/ui/switch';
+import { FlowViewShell } from '@/features/flow/components/FlowViewShell';
+import { formatWhen } from '@/lib/format';
+import { plural } from '@/lib/plural';
+import { MINUTE_MS } from '@/lib/time';
 import { useTriageStore } from '@/features/triage/store';
 import { useVoiceProfile } from '@/features/voice/store';
 import type { HistoryEntry } from '../db';
@@ -17,11 +22,11 @@ import { useDraftVoice } from '../useDraftVoice';
 import { RuleCard } from './RuleCard';
 import { RuleComposer } from './RuleComposer';
 
-const MS_PER_MINUTE = 60_000;
 const HISTORY_ROWS = 50;
+const AUTO_DRAFT_ID = 'auto-draft-replies';
 
 const NOTE = `There is no server. Automations run only while MailFlow is open in this browser: when it loads, after each inbox sync and every ${
-  RUN_INTERVAL_MS / MS_PER_MINUTE
+  RUN_INTERVAL_MS / MINUTE_MS
 } minutes. They only see the inbox emails MailFlow has loaded in this tab, not older pages or other folders, only act on mail dated after a rule was turned on, and handle each email once per rule. Each run makes at most ${
   RUN_LIMITS.maxActions
 } changes. Reply drafts use AI, so they are written only when you press Run now or Apply on a rule, up to ${RUN_LIMITS.maxDrafts} drafts and one AI credit each. Rules and history are saved in this browser only.`;
@@ -38,18 +43,12 @@ function AutoDraftCard() {
   };
 
   return (
-    <section aria-label="Auto-draft replies" className="grid gap-2 rounded-lg border border-neutral-200 p-4 dark:border-neutral-800">
-      <label className="flex items-center justify-between gap-3 text-sm font-medium">
+    <Card role="region" aria-label="Auto-draft replies" className="grid gap-2">
+      <label htmlFor={AUTO_DRAFT_ID} className="flex items-center justify-between gap-3 text-sm font-medium">
         Auto-draft replies
-        <input
-          type="checkbox"
-          role="switch"
-          checked={enabled}
-          onChange={(event) => toggle(event.target.checked)}
-          className="h-4 w-4 accent-accent-600"
-        />
+        <Switch id={AUTO_DRAFT_ID} checked={enabled} onCheckedChange={toggle} />
       </label>
-      <p className="text-xs text-neutral-500">
+      <p className="text-xs text-ink-muted">
         For new emails that AI sorting marks as Needs reply, MailFlow writes a reply in your voice, saves it to Gmail Drafts and adds
         the label <code>{AI_DRAFT_LABEL}</code> to the email. Drafts are never sent: you review and send them yourself. The thread
         text is sent to the AI model. Drafts are written only when you press Run now, at most {RUN_LIMITS.maxDrafts} per run, and each one uses an
@@ -61,9 +60,9 @@ function AutoDraftCard() {
         </p>
       )}
       {enabled && !profile && (
-        <p className="text-xs text-neutral-500">No voice profile yet, so drafts use a plain neutral tone.</p>
+        <p className="text-xs text-ink-muted">No voice profile yet, so drafts use a plain neutral tone.</p>
       )}
-    </section>
+    </Card>
   );
 }
 
@@ -84,23 +83,23 @@ function HistoryList() {
   };
 
   if (history.length === 0) {
-    return <p className="px-4 py-3 text-xs text-neutral-500">Nothing has run yet.</p>;
+    return <p className="px-4 py-3 text-xs text-ink-muted">Nothing has run yet.</p>;
   }
 
   return (
     <ul>
       {history.slice(0, HISTORY_ROWS).map((entry) => (
-        <li key={entry.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-neutral-100 px-4 py-2 text-xs hover:bg-neutral-50 dark:border-neutral-900 dark:hover:bg-neutral-900">
+        <li key={entry.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-line-subtle px-4 py-2 text-xs hover:bg-hover">
           <div className="min-w-0 basis-full sm:basis-0 sm:flex-1">
-            <p className="truncate font-medium text-neutral-900 dark:text-neutral-100">{entry.subject || '(no subject)'}</p>
-            <p className="truncate text-neutral-500">
+            <p className="truncate font-medium text-ink">{entry.subject || '(no subject)'}</p>
+            <p className="truncate text-ink-muted">
               {entry.from} · {entry.ruleNames.join(', ')} · {formatWhen(entry.at)}
             </p>
-            <p className="text-neutral-600 dark:text-neutral-400">{describeEntry(entry)}</p>
-            {entry.error && <p className="text-error-ink">{entry.error}</p>}
+            <p className="text-ink-muted">{describeEntry(entry)}</p>
+            {entry.error && <p className="text-error">{entry.error}</p>}
           </div>
           {entry.undoneAt !== null ? (
-            <span className="shrink-0 text-neutral-500">Undone</span>
+            <span className="shrink-0 text-ink-muted">Undone</span>
           ) : (
             canUndo(entry) && (
               <Button variant="outline" size="sm" disabled={undoing !== null} onClick={() => void undo(entry)}>
@@ -124,12 +123,12 @@ function RunStatus() {
   };
 
   return (
-    <div className="flex items-center gap-3 text-xs text-neutral-500">
+    <div className="flex items-center gap-3 text-xs text-ink-muted">
       <span className="flex-1">
         {running
           ? 'Running...'
           : lastRun
-            ? `Last run ${formatWhen(lastRun.at)}: ${lastRun.emails} ${lastRun.emails === 1 ? 'email' : 'emails'} handled${
+            ? `Last run ${formatWhen(lastRun.at)}: ${plural(lastRun.emails, 'email')} handled${
                 lastRun.failed > 0 ? `, ${lastRun.failed} with problems` : ''
               }${lastRun.capped ? ', stopped at the per-run limit' : ''}.`
             : 'Not run yet in this session.'}
@@ -152,21 +151,21 @@ export function AutomationsView() {
   }, [load]);
 
   if (loadError) {
-    return <FlowViewMessage title="Could not load automations">Rules are kept in this browser&apos;s storage.</FlowViewMessage>;
+    return <EmptyState title="Could not load automations">Rules are kept in this browser&apos;s storage.</EmptyState>;
   }
-  if (!loaded) return <div aria-busy="true" className="p-4 text-sm text-neutral-500">Loading...</div>;
+  if (!loaded) return <div aria-busy="true" className="p-4 text-sm text-ink-muted">Loading...</div>;
 
   return (
     <FlowViewShell title="Automations" note={NOTE}>
       <div className="grid gap-4 p-4">
         <RuleComposer />
         <AutoDraftCard />
-        <section aria-label="Rules" className="rounded-lg border border-neutral-200 dark:border-neutral-800">
-          <div className="border-b border-neutral-200 px-4 py-2 dark:border-neutral-800">
+        <Card role="region" aria-label="Rules" className="p-0">
+          <div className="border-b border-line px-4 py-2">
             <h2 className="text-base font-normal">Rules</h2>
           </div>
           {rules.length === 0 ? (
-            <p className="px-4 py-3 text-xs text-neutral-500">No rules yet. Describe one above.</p>
+            <p className="px-4 py-3 text-xs text-ink-muted">No rules yet. Describe one above.</p>
           ) : (
             <ul>
               {rules.map((rule) => (
@@ -174,14 +173,14 @@ export function AutomationsView() {
               ))}
             </ul>
           )}
-        </section>
-        <section aria-label="History" className="rounded-lg border border-neutral-200 dark:border-neutral-800">
-          <div className="grid gap-2 border-b border-neutral-200 px-4 py-2 dark:border-neutral-800">
+        </Card>
+        <Card role="region" aria-label="History" className="p-0">
+          <div className="grid gap-2 border-b border-line px-4 py-2">
             <h2 className="text-base font-normal">History</h2>
             <RunStatus />
           </div>
           <HistoryList />
-        </section>
+        </Card>
       </div>
     </FlowViewShell>
   );

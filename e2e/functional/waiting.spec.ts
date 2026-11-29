@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { chooseOption } from '../choose-option';
 import {
   DEMO_ACCOUNT,
   FIXED_NOW,
@@ -88,7 +89,7 @@ test.describe('waiting on reply', () => {
     await openClockedDemo(page);
     await openComposer(page);
     await fillComposer(page, { to: 'carla@frontendfolks.example', subject: 'Talk slot yes', body: 'Count me in.' });
-    await composer(page).getByRole('combobox', { name: 'Remind me if no reply' }).selectOption({ label: 'Remind if no reply in 1 day' });
+    await chooseOption(page, composer(page).getByRole('button', { name: /^Remind me if no reply/ }), 'Remind if no reply in 1 day', 'menuitemradio');
     await sendComposer(page);
     await goTo(page, 'waiting');
     await expect(entry(page, 'Talk slot yes')).toHaveCount(0);
@@ -102,11 +103,11 @@ test.describe('waiting on reply', () => {
     await openClockedDemo(page);
     await openComposer(page);
     await fillComposer(page, { to: 'carla@frontendfolks.example', subject: 'Undo with reminder', body: 'Hmm' });
-    const picker = composer(page).getByRole('combobox', { name: 'Remind me if no reply' });
-    await picker.selectOption({ label: 'Remind if no reply in 5 days' });
+    const picker = composer(page).getByRole('button', { name: /^Remind me if no reply/ });
+    await chooseOption(page, picker, 'Remind if no reply in 5 days', 'menuitemradio');
     await sendComposer(page);
     await toast(page, /^Sending to /).getByRole('button', { name: 'Undo' }).click();
-    await expect(picker).toHaveValue('5');
+    await expect(picker).toHaveText('Remind if no reply in 5 days');
     await composer(page).getByRole('button', { name: 'Close', exact: true }).click();
     await page.clock.fastForward(UNDO_WINDOW_MS * 2);
     await goTo(page, 'waiting');

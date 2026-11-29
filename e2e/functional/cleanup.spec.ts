@@ -254,7 +254,7 @@ test.describe('digest', () => {
     });
     await page.getByRole('button', { name: 'Digest', exact: true }).click();
     const dialog = page.getByRole('dialog', { name: 'Your digest' });
-    await expect(dialog.getByText('AI request failed')).toBeVisible();
+    await expect(dialog.getByText('AI is not available right now. Try again later.')).toBeVisible();
     await dialog.getByRole('button', { name: 'Refresh' }).click();
     await expect(dialog.getByText('Water is off Thursday morning')).toBeVisible();
     expect(attempts).toBe(2);

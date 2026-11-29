@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { chooseOption } from '../choose-option';
 import { expect, goTo, mockAi, neverRespond, test, xssMarker } from '../fixtures';
 
 const view = (page: Page) => page.getByRole('region', { name: 'Insights' });
@@ -30,7 +31,7 @@ test.describe('insights', () => {
 
   test('cancelling a scan keeps the previous state and says so', async ({ demoPage: page }) => {
     await goTo(page, 'insights');
-    await view(page).getByRole('combobox').selectOption('5000');
+    await chooseOption(page, view(page).getByRole('combobox', { name: 'Messages to read' }), '5,000');
     const cancelled = page.evaluate(
       () =>
         new Promise<void>((resolve) => {

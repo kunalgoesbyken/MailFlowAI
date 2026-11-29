@@ -1,10 +1,13 @@
 import { Archive, ExternalLink, MailCheck, MailMinus, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
+import { EmptyState } from '@/components/ui/empty-state';
 import { Input } from '@/components/ui/input';
-import { formatDate } from '@/lib/utils';
-import { senderLabel } from '@/features/safe-html/sender-label';
+import { Select } from '@/components/ui/select';
+import { formatDate } from '@/lib/format';
+import { senderLabel } from '@/lib/sender';
 import type { BulkActionKind } from '../actions';
-import { SORT_LABELS, type SenderFilters, type SenderSort } from '../senders';
+import { SORT_LABELS, isSenderSort, type SenderFilters, type SenderSort } from '../senders';
 import type { SenderStats } from '../types';
 import { resolveUnsubscribeAction } from '../unsubscribe';
 
@@ -24,6 +27,8 @@ type SenderTableProps = {
   onUnsubscribeSelected: () => void;
   onUnsubscribe: (sender: SenderStats) => void;
 };
+
+const SORT_OPTIONS = Object.entries(SORT_LABELS).map(([value, label]) => ({ value, label }));
 
 const UNSUBSCRIBE_LABELS = { 'one-click': 'Unsubscribe', mailto: 'Email to unsubscribe', page: 'Open unsubscribe page' };
 
@@ -47,7 +52,7 @@ export function SenderTable({
 
   return (
     <div className="flex h-full flex-col">
-      <div className="flex flex-wrap items-center gap-2 border-b border-neutral-200 px-4 py-2 dark:border-neutral-800">
+      <div className="flex flex-wrap items-center gap-2 border-b border-line px-4 py-2">
         <Input
           className="w-56"
           placeholder="Search senders"
@@ -56,40 +61,33 @@ export function SenderTable({
           onChange={(event) => onFiltersChange({ ...filters, query: event.target.value })}
         />
         <label className="flex items-center gap-1.5 text-sm">
-          <input
-            type="checkbox"
+          <Checkbox
             checked={filters.unsubscribableOnly}
             onChange={(event) => onFiltersChange({ ...filters, unsubscribableOnly: event.target.checked })}
           />
           Can unsubscribe
         </label>
         <label className="flex items-center gap-1.5 text-sm">
-          <input
-            type="checkbox"
+          <Checkbox
             checked={filters.unreadOnly}
             onChange={(event) => onFiltersChange({ ...filters, unreadOnly: event.target.checked })}
           />
           Has unread
         </label>
-        <select
+        <Select
           aria-label="Sort senders"
-          className="ml-auto h-9 rounded-md border border-neutral-200 bg-surface px-2 text-sm dark:border-neutral-800"
+          className="ml-auto"
           value={sort}
-          onChange={(event) => onSortChange(event.target.value as SenderSort)}
-        >
-          {Object.entries(SORT_LABELS).map(([value, label]) => (
-            <option key={value} value={value}>
-              {label}
-            </option>
-          ))}
-        </select>
+          onValueChange={(value) => isSenderSort(value) && onSortChange(value)}
+          options={SORT_OPTIONS}
+        />
       </div>
 
-      <div className="flex flex-wrap items-center gap-2 border-b border-neutral-200 bg-neutral-50 px-4 py-2 text-sm dark:border-neutral-800 dark:bg-neutral-900/40">
+      <div className="flex flex-wrap items-center gap-2 border-b border-line bg-surface-muted px-4 py-2 text-sm">
         <label className="flex items-center gap-1.5">
-          <input
-            type="checkbox"
+          <Checkbox
             aria-label="Select all"
+            indeterminate={selectedCount > 0 && !allSelected}
             checked={allSelected}
             onChange={(event) => onSelectAll(event.target.checked ? senders.map((sender) => sender.key) : [])}
           />
@@ -115,40 +113,39 @@ export function SenderTable({
 
       <div className="min-h-0 flex-1 overflow-y-auto">
         {senders.length === 0 ? (
-          <p className="p-6 text-center text-sm text-neutral-500">No senders match.</p>
+          <EmptyState title="No senders match." />
         ) : (
           senders.map((sender) => {
             const action = resolveUnsubscribeAction(sender.unsubscribe);
             return (
               <div
                 key={sender.key}
-                className="flex items-center gap-3 border-b border-neutral-100 px-4 py-2 text-sm hover:bg-neutral-50 dark:border-neutral-900 dark:hover:bg-neutral-900"
+                className="flex items-center gap-3 border-b border-line-subtle px-4 py-2 text-sm hover:bg-hover"
               >
-                <input
-                  type="checkbox"
+                <Checkbox
                   aria-label={`Select ${sender.email}`}
                   checked={selected.has(sender.key)}
                   onChange={() => onToggle(sender.key)}
                 />
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-medium">{senderLabel(sender)}</p>
-                  <p className="truncate text-xs text-neutral-500">{sender.email}</p>
+                  <p className="truncate text-xs text-ink-muted">{sender.email}</p>
                 </div>
                 <span className="w-16 text-right tabular-nums" title="Emails in the scanned range">
                   {sender.count}
                 </span>
-                <span className="w-16 text-right tabular-nums text-neutral-500" title="Unread">
+                <span className="w-16 text-right tabular-nums text-ink-muted" title="Unread">
                   {sender.unreadCount}
                 </span>
-                <span className="hidden w-14 text-right tabular-nums text-neutral-500 sm:block" title="Share of emails you have read">
+                <span className="hidden w-14 text-right tabular-nums text-ink-muted sm:block" title="Share of emails you have read">
                   {Math.round(sender.readRate * 100)}%
                 </span>
-                <span className="hidden w-16 text-right text-xs tabular-nums text-neutral-500 md:block">
-                  {sender.lastReceivedMs ? formatDate(new Date(sender.lastReceivedMs)) : ''}
+                <span className="hidden w-16 text-right text-xs tabular-nums text-ink-muted md:block">
+                  {sender.lastReceivedMs ? formatDate(sender.lastReceivedMs) : ''}
                 </span>
                 <div className="w-44 text-right">
                   {unsubscribed.has(sender.key) ? (
-                    <span className="text-xs text-neutral-500">Unsubscribed</span>
+                    <span className="text-xs text-ink-muted">Unsubscribed</span>
                   ) : action ? (
                     <Button size="sm" variant="ghost" disabled={busy} onClick={() => onUnsubscribe(sender)}>
                       {action.kind === 'page' ? <ExternalLink /> : <MailMinus />}
@@ -161,7 +158,7 @@ export function SenderTable({
           })
         )}
       </div>
-      <p className="border-t border-neutral-200 px-4 py-1.5 text-xs text-neutral-500 dark:border-neutral-800">
+      <p className="border-t border-line px-4 py-1.5 text-xs text-ink-muted">
         Columns: emails, unread, read share, last received. Counts cover the scanned range only.
       </p>
     </div>

@@ -1,11 +1,12 @@
 import { AlertOctagon, AlertTriangle, CheckCircle2, type LucideIcon } from 'lucide-react';
+import { Card } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import { HEALTH_LABELS, overallStatus, type HealthCheck, type HealthStatus } from '../health';
 
 const STATUS_STYLE: Record<HealthStatus, { icon: LucideIcon; color: string }> = {
   good: { icon: CheckCircle2, color: 'text-success' },
   warning: { icon: AlertTriangle, color: 'text-warning' },
-  serious: { icon: AlertOctagon, color: 'text-error-ink' },
+  serious: { icon: AlertOctagon, color: 'text-error' },
 };
 
 function StatusIcon({ status, className }: { status: HealthStatus; className?: string }) {
@@ -17,24 +18,24 @@ export function HealthSummary({ checks }: { checks: HealthCheck[] }) {
   const status = overallStatus(checks);
 
   return (
-    <section aria-labelledby="insights-health" className="rounded-lg border border-neutral-200 p-4 dark:border-neutral-800">
+    <Card role="region" aria-labelledby="insights-health">
       <h3 id="insights-health" className="flex items-center gap-2 text-sm font-medium">
-        <StatusIcon status={status} className="h-5 w-5" />
+        <StatusIcon status={status} className="size-5" />
         Inbox health: {HEALTH_LABELS[status]}
       </h3>
       <ul className="mt-3 grid gap-2 @xl:grid-cols-2">
         {checks.map((check) => (
           <li key={check.id} className="flex gap-2 text-sm">
-            <StatusIcon status={check.status} className="mt-0.5 h-4 w-4" />
+            <StatusIcon status={check.status} className="mt-0.5 size-4" />
             <span className="min-w-0">
               <span className="sr-only">{HEALTH_LABELS[check.status]}: </span>
-              <span className="text-neutral-900 dark:text-neutral-100">{check.title}</span>
-              <span className="block text-xs text-neutral-500 dark:text-neutral-400">{check.detail}</span>
+              <span className="text-ink">{check.title}</span>
+              <span className="block text-xs text-ink-muted">{check.detail}</span>
             </span>
           </li>
         ))}
       </ul>
-    </section>
+    </Card>
   );
 }
 
@@ -42,10 +43,10 @@ type StatTileProps = { label: string; value: string; note?: string };
 
 export function StatTile({ label, value, note }: StatTileProps) {
   return (
-    <div className="flex min-w-0 flex-col gap-0.5 rounded-lg border border-neutral-200 p-3 dark:border-neutral-800">
-      <dt className="text-xs text-neutral-500 dark:text-neutral-400">{label}</dt>
-      <dd className="m-0 text-xl font-normal text-neutral-900 dark:text-neutral-100">{value}</dd>
-      {note && <dd className="m-0 text-xs text-neutral-500 dark:text-neutral-400">{note}</dd>}
-    </div>
+    <Card className="flex min-w-0 flex-col gap-0.5 p-3">
+      <dt className="text-xs text-ink-muted">{label}</dt>
+      <dd className="m-0 text-xl font-normal text-ink">{value}</dd>
+      {note && <dd className="m-0 text-xs text-ink-muted">{note}</dd>}
+    </Card>
   );
 }

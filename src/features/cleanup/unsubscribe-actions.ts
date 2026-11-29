@@ -1,8 +1,8 @@
 import { toast } from 'sonner';
 import { useAppStore } from '@/store';
-import { senderLabel } from '@/features/safe-html/sender-label';
+import { toastError } from '@/lib/error-message';
 import { plural } from '@/lib/plural';
-import { toastError } from './feedback';
+import { senderLabel } from '@/lib/sender';
 import type { Plan } from './plan';
 import { cleanupService } from './service';
 import { useCleanupStore } from './store';

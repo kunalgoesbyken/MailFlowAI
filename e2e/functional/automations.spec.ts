@@ -112,14 +112,15 @@ test.describe('creating rules', () => {
 
   test('Delete asks for confirmation and Cancel keeps the rule', async ({ demoPage: page, aiCalls }) => {
     await saveRule(page, aiCalls, STAR_HIKES);
-    page.once('dialog', (dialog) => void dialog.dismiss());
+    const confirm = page.getByRole('dialog', { name: 'Delete the rule "Star hikes"?' });
     await ruleCard(page, 'Star hikes').getByRole('button', { name: 'Delete' }).click();
+    await expect(confirm).toContainText('Changes it already made stay in Gmail.');
+    await confirm.getByRole('button', { name: 'Cancel' }).click();
+    await expect(confirm).toBeHidden();
     await expect(ruleCard(page, 'Star hikes')).toBeVisible();
-    page.once('dialog', (dialog) => {
-      expect(dialog.message()).toContain('Delete the rule "Star hikes"?');
-      void dialog.accept();
-    });
     await ruleCard(page, 'Star hikes').getByRole('button', { name: 'Delete' }).click();
+    await confirm.getByRole('button', { name: 'Delete', exact: true }).click();
+    await expect(confirm).toBeHidden();
     await expect(rulesList(page)).toContainText('No rules yet.');
   });
 

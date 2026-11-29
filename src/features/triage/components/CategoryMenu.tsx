@@ -1,5 +1,5 @@
 import { Tag } from 'lucide-react';
-import { toast } from 'sonner';
+import { toastError } from '@/lib/error-message';
 import { cn } from '@/lib/utils';
 import { useAppStore } from '@/store';
 import {
@@ -37,7 +37,7 @@ export function CategoryMenu({ emailId, labels }: CategoryMenuProps) {
     try {
       await assignCategory([emailId], value);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Failed to change category');
+      toastError(error, 'Failed to change category');
     }
   };
 
@@ -52,11 +52,11 @@ export function CategoryMenu({ emailId, labels }: CategoryMenuProps) {
           className={cn(
             'inline-flex shrink-0 items-center gap-1 rounded px-1.5 py-0.5 text-xs',
             category
-              ? 'bg-neutral-100 text-neutral-600 hover:bg-neutral-200 dark:bg-neutral-800 dark:text-neutral-300 dark:hover:bg-neutral-700'
-              : 'text-neutral-400 opacity-0 hover:text-neutral-600 focus-visible:opacity-100 group-hover:opacity-100'
+              ? 'bg-chip text-ink-muted hover:bg-chip-hover'
+              : 'text-ink-muted opacity-0 hover:text-ink focus-visible:opacity-100 group-hover:opacity-100'
           )}
         >
-          <Tag className="h-3 w-3" />
+          <Tag className="size-3" />
           {category && TRIAGE_META[category].badgeName}
         </button>
       </DropdownMenuTrigger>

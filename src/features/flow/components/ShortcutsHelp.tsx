@@ -8,7 +8,7 @@ export function ShortcutsHelp() {
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && closeOverlay()}>
-      <DialogContent className="max-h-[80vh] max-w-xl overflow-y-auto">
+      <DialogContent className="max-h-dialog max-w-xl overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Keyboard shortcuts</DialogTitle>
           <DialogDescription>Single-key shortcuts are paused while you type in a field.</DialogDescription>
@@ -24,7 +24,7 @@ export function ShortcutsHelp() {
                     <dt>{item.label}</dt>
                     <dd className="flex gap-1">
                       {item.keys.map((key) => (
-                        <kbd key={key} className="rounded border border-neutral-300 bg-neutral-100 px-1.5 text-xs dark:border-neutral-700 dark:bg-neutral-800">
+                        <kbd key={key} className="rounded border border-line bg-chip px-1.5 text-xs">
                           {key}
                         </kbd>
                       ))}

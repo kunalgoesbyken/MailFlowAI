@@ -1,12 +1,14 @@
-import { useEffect, useMemo, type ReactNode } from 'react';
-import { BarChart3 } from 'lucide-react';
+import { useEffect, useMemo } from 'react';
 import { useAppStore } from '@/store';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
-import { senderLabel } from '@/features/safe-html/sender-label';
+import { EmptyState } from '@/components/ui/empty-state';
+import { Notice } from '@/components/ui/notice';
+import { formatCount, formatShortDate } from '@/lib/format';
+import { senderLabel } from '@/lib/sender';
 import { openSenderInCleanup } from '../actions';
 import { computeInsights, type Insights, type SenderRow } from '../compute';
-import { formatCount, formatDay, formatDuration, formatHourRange, formatWeekday } from '../format';
+import { formatDuration, formatHourRange, formatWeekday } from '../format';
 import { buildHealthChecks } from '../health';
 import { VOLUME_DAYS } from '../limits';
 import { loadInsights, startScan, useInsightsStore } from '../store';
@@ -20,16 +22,6 @@ import { VolumeChart, VolumeLegend } from './VolumeChart';
 
 const PRIVACY_NOTE =
   'Insights read only labels and the From, Date and mailing-list headers of your messages, never their content, and are computed in your browser. MailFlow has no server running in the background, so nothing updates while it is closed. The weekly digest sends only these totals, your browser language and the display names (or domains) of your top senders to the AI model.';
-
-function Message({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <div className="flex flex-col items-center gap-2 px-6 py-16 text-center text-sm text-neutral-500 dark:text-neutral-400">
-      <BarChart3 aria-hidden className="h-6 w-6" />
-      <p className="font-medium text-neutral-900 dark:text-neutral-100">{title}</p>
-      {children}
-    </div>
-  );
-}
 
 const senderRows = (senders: SenderRow[]): RankedRow[] =>
   senders.map((sender) => {
@@ -53,7 +45,7 @@ function SenderFigure({ title, subtitle, senders, empty }: { title: string; subt
   return (
     <ChartFigure title={title} subtitle={subtitle}>
       {senders.length === 0 ? (
-        <p className="text-sm text-neutral-500 dark:text-neutral-400">{empty}</p>
+        <p className="text-sm text-ink-muted">{empty}</p>
       ) : (
         <RankedBars caption={title} labelHeader="Sender" valueHeader="Emails" extraHeader="Read" rows={senderRows(senders)} />
       )}
@@ -69,10 +61,10 @@ function InsightsBody({ insights }: { insights: Insights }) {
 
   const volumeSubtitle =
     firstCovered === 0
-      ? `Last ${VOLUME_DAYS} days up to ${formatDay(insights.asOf)}.`
+      ? `Last ${VOLUME_DAYS} days up to ${formatShortDate(insights.asOf)}.`
       : firstCovered === -1
         ? `Your latest messages are all older than ${VOLUME_DAYS} days.`
-        : `Last ${VOLUME_DAYS} days up to ${formatDay(insights.asOf)}. Days before ${formatDay(insights.days[firstCovered].startMs)} are older than the scan, so they are shaded instead of shown as zero.`;
+        : `Last ${VOLUME_DAYS} days up to ${formatShortDate(insights.asOf)}. Days before ${formatShortDate(insights.days[firstCovered].startMs)} are older than the scan, so they are shaded instead of shown as zero.`;
 
   return (
     <>
@@ -137,7 +129,7 @@ function InsightsBody({ insights }: { insights: Insights }) {
           subtitle={`${formatCount(insights.inboxUnread)} unread in your inbox. The ages below cover the ${formatCount(insights.sampledUnread)} found in the scan${insights.complete ? '' : ', so older unread mail may be undercounted'}.`}
         >
           {insights.sampledUnread === 0 ? (
-            <p className="text-sm text-neutral-500 dark:text-neutral-400">No unread inbox mail in the scan.</p>
+            <p className="text-sm text-ink-muted">No unread inbox mail in the scan.</p>
           ) : (
             <RankedBars
               caption="Unread inbox mail by age"
@@ -193,38 +185,41 @@ export function InsightsView() {
           )}
         >
           {error && (
-            <p role="alert" className="text-sm text-error-ink">
+            <Notice variant="error" className="rounded">
               {error}
-            </p>
+            </Notice>
           )}
           {notice && (
-            <p role="status" className="text-sm text-neutral-600 dark:text-neutral-400">
+            <Notice variant="info" className="rounded">
               {notice}
-            </p>
+            </Notice>
           )}
 
           {!account ? (
-            <Message title="Sign in to see insights">Insights are built from your own Gmail account.</Message>
+            <EmptyState title="Sign in to see insights" className="py-16">
+              Insights are built from your own Gmail account.
+            </EmptyState>
           ) : !insights ? (
             status === 'idle' && (
-              <Message title="See how your inbox is doing">
-                <p className="max-w-md">
-                  Scan your latest messages to chart your mail volume, top senders and newsletters, unread backlog, reply
-                  speed and busiest hours. Only labels and a few headers are read.
-                </p>
-                <Button className="mt-2" onClick={() => void startScan()}>
-                  Scan mailbox
-                </Button>
-              </Message>
+              <EmptyState
+                title="See how your inbox is doing"
+                className="py-16"
+                action={<Button onClick={() => void startScan()}>Scan mailbox</Button>}
+              >
+                Scan your latest messages to chart your mail volume, top senders and newsletters, unread backlog, reply speed and busiest
+                hours. Only labels and a few headers are read.
+              </EmptyState>
             )
           ) : insights.sampleSize === 0 ? (
-            <Message title="No messages found">Your mailbox has no messages to analyse yet.</Message>
+            <EmptyState title="No messages found" className="py-16">
+              Your mailbox has no messages to analyse yet.
+            </EmptyState>
           ) : (
             <InsightsBody insights={insights} />
           )}
         </div>
       </div>
-      <p className="shrink-0 border-t border-neutral-200 px-4 py-2 text-xs text-neutral-500 dark:border-neutral-800">{PRIVACY_NOTE}</p>
+      <p className="shrink-0 border-t border-line px-4 py-2 text-xs text-ink-muted">{PRIVACY_NOTE}</p>
     </section>
   );
 }

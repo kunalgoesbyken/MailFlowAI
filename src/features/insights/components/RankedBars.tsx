@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { cn } from '@/lib/utils';
-import { formatCount } from '../format';
+import { formatCount } from '@/lib/format';
 import { SERIES } from './chart-kit';
 
 const PERCENT = 100;
@@ -31,7 +31,7 @@ export function RankedBars({ caption, labelHeader, valueHeader, extraHeader, row
   return (
     <table className="w-full table-fixed border-collapse text-left text-xs">
       <caption className="sr-only">{caption}</caption>
-      <thead className="text-neutral-500 dark:text-neutral-400">
+      <thead className="text-ink-muted">
         <tr>
           <th scope="col" className="w-[38%] pb-1.5 pr-3 font-normal">
             {labelHeader}
@@ -54,7 +54,7 @@ export function RankedBars({ caption, labelHeader, valueHeader, extraHeader, row
       <tbody>
         {rows.map((row) => (
           <tr key={row.key} className="align-middle">
-            <th scope="row" className="truncate py-1 pr-3 font-normal text-neutral-800 dark:text-neutral-200" title={row.title ?? row.label}>
+            <th scope="row" className="truncate py-1 pr-3 font-normal text-ink" title={row.title ?? row.label}>
               {row.label}
             </th>
             <td className="py-1 pr-3">
@@ -67,10 +67,10 @@ export function RankedBars({ caption, labelHeader, valueHeader, extraHeader, row
                     minWidth: row.value > 0 ? MIN_BAR_PX : 0,
                   }}
                 />
-                <span className="tabular-nums text-neutral-700 dark:text-neutral-300">{formatCount(row.value)}</span>
+                <span className="tabular-nums text-ink">{formatCount(row.value)}</span>
               </span>
             </td>
-            {extraHeader && <td className="py-1 pr-3 text-right tabular-nums text-neutral-700 dark:text-neutral-300">{row.extra}</td>}
+            {extraHeader && <td className="py-1 pr-3 text-right tabular-nums text-ink">{row.extra}</td>}
             {hasAction && <td className="py-1">{row.action}</td>}
           </tr>
         ))}

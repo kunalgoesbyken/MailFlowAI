@@ -1,6 +1,7 @@
+import { collator } from '@/lib/format';
+import { senderLabel } from '@/lib/sender';
 import { foldIgnoringAccents } from '@/lib/text-fold';
 import { SYSTEM_LABEL } from '@/services/mail/system-labels';
-import { senderLabel } from '@/features/safe-html/sender-label';
 import type { ScannedMessage, SenderStats } from './types';
 
 export type SenderSort = 'count' | 'unread' | 'readRate' | 'recent' | 'name';
@@ -19,16 +20,16 @@ export const SORT_LABELS: Record<SenderSort, string> = {
   name: 'Name',
 };
 
-export const DEFAULT_FILTERS: SenderFilters = { query: '', unsubscribableOnly: false, unreadOnly: false };
+export const isSenderSort = (value: string): value is SenderSort => Object.keys(SORT_LABELS).includes(value);
 
-const nameCollator = new Intl.Collator(undefined, { sensitivity: 'base', numeric: true });
+export const DEFAULT_FILTERS: SenderFilters = { query: '', unsubscribableOnly: false, unreadOnly: false };
 
 const SORTERS: Record<SenderSort, (a: SenderStats, b: SenderStats) => number> = {
   count: (a, b) => b.count - a.count,
   unread: (a, b) => b.unreadCount - a.unreadCount,
   readRate: (a, b) => a.readRate - b.readRate || b.count - a.count,
   recent: (a, b) => b.lastReceivedMs - a.lastReceivedMs,
-  name: (a, b) => nameCollator.compare(senderLabel(a), senderLabel(b)),
+  name: (a, b) => collator.compare(senderLabel(a), senderLabel(b)),
 };
 
 export const isUnread = (message: ScannedMessage): boolean => message.labelIds.includes(SYSTEM_LABEL.unread);

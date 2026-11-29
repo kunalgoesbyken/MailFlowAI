@@ -1,3 +1,5 @@
+import { DAY_MS, MINUTE_MS } from '@/lib/time';
+
 export const SAMPLE_SIZES = [500, 1000, 2500, 5000] as const;
 export const DEFAULT_SAMPLE_SIZE = 1000;
 export const LIST_PAGE_SIZE = 500;
@@ -13,7 +15,7 @@ export const DIGEST_LIMITS = {
   maxSenderIdChars: 8,
   maxLocaleChars: 35,
   maxCount: 1_000_000,
-  maxMinutes: 10 * 365 * 24 * 60,
+  maxMinutes: (10 * 365 * DAY_MS) / MINUTE_MS,
   maxSummaryChars: 900,
   maxReasonChars: 240,
   suggestions: 3,

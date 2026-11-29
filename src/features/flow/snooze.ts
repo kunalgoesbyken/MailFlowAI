@@ -1,7 +1,8 @@
 import { useAppStore } from '@/store';
 import { withEmailFirst, withoutEmail } from '@/store/folder-pages';
 import type { Email } from '@/types/email';
-import { isMessageGone } from '@/services/mail/errors';
+import { isMessageGone } from '@/lib/errors';
+import { senderLabel } from '@/lib/sender';
 import type { MailProvider } from '@/services/mail/ports';
 import { SYSTEM_LABEL } from '@/services/mail/system-labels';
 import { getAccount, requireAccount } from './account';
@@ -47,7 +48,7 @@ export const snoozeEmail = async (email: Email, wakeAt: Date): Promise<SnoozedRe
     account: requireAccount(),
     threadId: email.threadId,
     subject: email.subject,
-    from: email.from.name || email.from.email,
+    from: senderLabel(email.from),
     wakeAt: wakeAt.getTime(),
   };
   const { writer, labels } = await getMailProvider();

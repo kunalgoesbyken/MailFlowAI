@@ -21,12 +21,12 @@ export const CHROME = {
   grid: 'stroke-chart-grid',
   baseline: 'stroke-chart-baseline',
   ring: 'stroke-surface',
-  tick: 'fill-neutral-500 text-xs tabular-nums dark:fill-neutral-400',
-  label: 'fill-neutral-700 text-xs tabular-nums dark:fill-neutral-300',
-  uncovered: 'fill-neutral-100 dark:fill-neutral-900',
-  crosshair: 'stroke-neutral-400 dark:stroke-neutral-500',
+  tick: 'fill-ink-muted text-xs tabular-nums',
+  label: 'fill-ink text-xs tabular-nums',
+  uncovered: 'fill-line-subtle',
+  crosshair: 'stroke-outline',
   tooltip:
-    'pointer-events-none absolute z-10 min-w-32 rounded-md border border-neutral-200 bg-surface-raised px-2.5 py-1.5 text-xs shadow-sm dark:border-neutral-800',
+    'pointer-events-none absolute z-10 min-w-32 rounded-md border border-line bg-surface-raised px-2.5 py-1.5 text-xs shadow-menu',
 } as const;
 
 export const MARK = {

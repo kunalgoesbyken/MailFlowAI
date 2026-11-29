@@ -4,13 +4,15 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Button } from '@/components/ui/button';
 import { Calendar } from '@/components/ui/calendar';
 import { Input } from '@/components/ui/input';
+import { Notice } from '@/components/ui/notice';
+import { messageOf } from '@/lib/error-message';
+import { formatWhen } from '@/lib/format';
 import { useAppStore } from '@/store';
 import type { Email } from '@/types/email';
 import { useFlowStore } from '../flow-store';
 import { findEmail } from '../selection';
 import { snoozeEmail, unsnoozeNow } from '../snooze';
 import { getSnoozePresets } from '../snooze-times';
-import { formatWhen } from '../time-format';
 
 const DEFAULT_TIME = '08:00';
 
@@ -51,7 +53,7 @@ function SnoozeBody({ email }: { email: Email }) {
         },
       });
     } catch (snoozeError) {
-      setError(snoozeError instanceof Error ? snoozeError.message : 'Could not snooze this email');
+      setError(messageOf(snoozeError, 'Could not snooze this email'));
       setBusy(false);
     }
   };
@@ -65,7 +67,7 @@ function SnoozeBody({ email }: { email: Email }) {
           <li key={preset.id}>
             <Button variant="ghost" className="w-full justify-between" disabled={busy} onClick={() => void snooze(preset.at)}>
               {preset.label}
-              <span className="text-xs font-normal text-neutral-500">{formatWhen(preset.at)}</span>
+              <span className="text-xs font-normal text-ink-muted">{formatWhen(preset.at)}</span>
             </Button>
           </li>
         ))}
@@ -102,12 +104,12 @@ function SnoozeBody({ email }: { email: Email }) {
       )}
 
       {error && (
-        <p role="alert" className="text-xs text-error-ink">
+        <Notice variant="error" className="rounded">
           {error}
-        </p>
+        </Notice>
       )}
 
-      <p className="text-xs text-neutral-500">
+      <p className="text-xs text-ink-muted">
         There is no server, so snoozed mail comes back when MailFlow is open at or after the wake time. Wake times are stored in this
         browser only. Until then the message sits under the Gmail label {'"MailFlow/Snoozed"'}.
       </p>
@@ -122,7 +124,7 @@ export function SnoozeDialog() {
 
   return (
     <Dialog open={emailId !== null} onOpenChange={(open) => !open && closeOverlay()}>
-      <DialogContent className="max-h-[90vh] max-w-md overflow-y-auto">
+      <DialogContent className="max-h-dialog max-w-md overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Snooze</DialogTitle>
           <DialogDescription className="truncate">{email?.subject || 'Choose when this email should come back.'}</DialogDescription>

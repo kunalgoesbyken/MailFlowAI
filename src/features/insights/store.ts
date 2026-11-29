@@ -3,6 +3,7 @@ import { useAppStore } from '@/store';
 import { getAccount } from '@/features/flow/account';
 import { runPool } from '@/lib/pool';
 import { describeAiError } from '@/lib/ai-error-message';
+import { messageOf } from '@/lib/error-message';
 import { SNAPSHOT_VERSION, readSnapshot, writeSnapshot } from './cache';
 import { computeInsights } from './compute';
 import { requestDigest } from './digest';
@@ -159,7 +160,7 @@ export const startScan = async (): Promise<void> => {
     await save(snapshot);
   } catch (error) {
     if (signal.aborted) settle({ notice: CANCELLED_NOTICE });
-    else settle({ error: error instanceof Error ? error.message : 'Could not read your mailbox.' });
+    else settle({ error: messageOf(error, 'Could not read your mailbox.') });
   } finally {
     if (scanController === controller) scanController = null;
   }

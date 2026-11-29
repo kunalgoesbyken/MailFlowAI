@@ -34,8 +34,6 @@ export const refreshAiCredits = async (): Promise<void> => {
   }
 };
 
-export { AiError } from '@/lib/errors';
-
 export const isCreditsExhausted = (error: unknown): boolean =>
   error instanceof AiError && error.message === AI_ERROR.creditsExhausted;
 

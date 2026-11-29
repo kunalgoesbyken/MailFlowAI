@@ -1,7 +1,7 @@
 import { resolveModified } from '@/services/mail/modified-id';
 import type { MailWriter } from '@/services/mail/ports';
 import { SYSTEM_LABEL } from '@/services/mail/system-labels';
-import { formatWhen } from '@/features/flow/time-format';
+import { formatWhen } from '@/lib/format';
 import type { HistoryEntry } from './db';
 
 export const describeEntry = (entry: HistoryEntry): string => {

@@ -89,6 +89,8 @@ export const improveRequestSchema = z
   })
   .refine((request) => request.action !== 'translate' || !!request.language, 'Missing language');
 
+export const styleResponseSchema = z.object({ profile: styleProfileShape });
+
 export const draftOutputSchema = z.object({
   draft: z.string().describe('The reply body only. No subject line, no quoted history, no commentary.'),
 });

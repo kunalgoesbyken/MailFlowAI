@@ -1,6 +1,8 @@
 import { useState, type RefObject } from 'react';
-import { Loader2, PenLine, Undo2 } from 'lucide-react';
+import { PenLine, Undo2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { IconButton } from '@/components/ui/icon-button';
+import { Spinner } from '@/components/ui/spinner';
 import { Input } from '@/components/ui/input';
 import { useAiGate } from '@/lib/ai-credits-store';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -35,18 +37,16 @@ export function ImproveMenu({ bodyRef, body, setBody }: ImproveMenuProps) {
     <>
       {isImproving ? (
         <Button type="button" variant="ghost" size="sm" onClick={cancel}>
-          <Loader2 className="animate-spin" />
+          <Spinner />
           Cancel
         </Button>
       ) : (
         <Popover open={open} onOpenChange={setOpen}>
           <PopoverTrigger asChild>
-            <Button type="button" variant="ghost" size="icon" aria-label="Improve with AI" disabled={aiGate.disabled} title={aiGate.title ?? 'Improve with AI'}>
-              <PenLine />
-            </Button>
+            <IconButton type="button" icon={PenLine} label="Improve with AI" disabled={aiGate.disabled} title={aiGate.title} />
           </PopoverTrigger>
           <PopoverContent align="start" side="top" className="flex w-64 flex-col gap-2 p-3" onKeyDown={(e) => e.stopPropagation()}>
-            <p className="text-xs text-neutral-500">Applies to the selected text, or to your whole message.</p>
+            <p className="text-xs text-ink-muted">Applies to the selected text, or to your whole message.</p>
             <div className="flex flex-wrap gap-1.5">
               {QUICK_ACTIONS.map(({ action, label }) => (
                 <Button key={action} type="button" variant="outline" size="sm" onClick={() => apply(action)}>
@@ -82,7 +82,7 @@ export function ImproveMenu({ bodyRef, body, setBody }: ImproveMenuProps) {
       )}
 
       {error && (
-        <span role="alert" title={error} className="min-w-0 truncate text-xs text-error-ink">
+        <span role="alert" title={error} className="min-w-0 truncate text-xs text-error">
           {error}
         </span>
       )}

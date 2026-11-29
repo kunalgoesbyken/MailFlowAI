@@ -1,7 +1,8 @@
 import { useRef, type PointerEvent } from 'react';
 import { cn } from '@/lib/utils';
 import type { DayPoint } from '../compute';
-import { formatAxis, formatCount, formatDay, formatWeekday } from '../format';
+import { formatCount, formatShortDate } from '@/lib/format';
+import { formatAxis, formatWeekday } from '../format';
 import { CHROME, MARK, SERIES, niceTicks, useChartCursor, useElementWidth, type SeriesKey } from './chart-kit';
 
 const HEIGHT = 220;
@@ -22,7 +23,7 @@ const describeDay = (day: DayPoint): string =>
 
 export function VolumeLegend() {
   return (
-    <ul className="flex flex-wrap gap-4 text-xs text-neutral-600 dark:text-neutral-400" aria-label="Legend">
+    <ul className="flex flex-wrap gap-4 text-xs text-ink-muted" aria-label="Legend">
       {SERIES_ORDER.map((key) => (
         <li key={key} className="flex items-center gap-1.5">
           <span aria-hidden className={cn('h-0.5 w-3 rounded-full', SERIES[key].swatch)} />
@@ -128,7 +129,7 @@ export function VolumeChart({ days }: { days: DayPoint[] }) {
                 textAnchor={index === lastIndex ? 'end' : 'middle'}
                 className={CHROME.tick}
               >
-                {formatDay(day.startMs)}
+                {formatShortDate(day.startMs)}
               </text>
             ) : null
           )}
@@ -197,19 +198,19 @@ export function VolumeChart({ days }: { days: DayPoint[] }) {
             transform: 'translateX(-50%)',
           }}
         >
-          <p className="mb-1 text-neutral-500 dark:text-neutral-400">{formatWeekday(activeDay.startMs)}</p>
+          <p className="mb-1 text-ink-muted">{formatWeekday(activeDay.startMs)}</p>
           {activeDay.covered ? (
             SERIES_ORDER.map((key) => (
               <p key={key} className="flex items-center gap-2">
                 <span aria-hidden className={cn('h-0.5 w-3 rounded-full', SERIES[key].swatch)} />
-                <span className="font-semibold tabular-nums text-neutral-900 dark:text-neutral-100">
+                <span className="font-semibold tabular-nums text-ink">
                   {formatCount(activeDay[key])}
                 </span>
-                <span className="text-neutral-500 dark:text-neutral-400">{SERIES[key].label}</span>
+                <span className="text-ink-muted">{SERIES[key].label}</span>
               </p>
             ))
           ) : (
-            <p className="text-neutral-600 dark:text-neutral-300">Older than the scan</p>
+            <p className="text-ink-muted">Older than the scan</p>
           )}
         </div>
       )}

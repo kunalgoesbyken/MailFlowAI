@@ -1,5 +1,6 @@
 import type { MessageMeta } from '@/services/mail/types';
-import { parseAddress, parseAddressList } from '@/services/gmail/address';
+import { parseAddress, parseAddressList } from '@/lib/address';
+import { senderLabel } from '@/lib/sender';
 import { senderKey } from './sender-key';
 import { parseListUnsubscribe } from './unsubscribe';
 import type { ScannedMessage } from './types';
@@ -35,7 +36,7 @@ export const parseScannedMessage = (meta: MessageMeta): ScannedMessage => {
     labelIds: meta.labels,
     senderEmail: known ? email : UNKNOWN_SENDER,
     senderKey: known ? senderKey(email) : UNKNOWN_SENDER,
-    senderName: from.name || email,
+    senderName: senderLabel({ name: from.name, email }),
     subject: meta.subject,
     snippet: meta.snippet,
     dateMs: meta.dateMs,

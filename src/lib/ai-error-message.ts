@@ -2,8 +2,6 @@ import { AI_ERROR } from './ai-errors';
 import { creditsUsedMessage, useAiCredits } from './ai-credits-store';
 import { AiError, UserFacingError } from './errors';
 
-export { UserFacingError } from './errors';
-
 const NOT_CONFIGURED_MESSAGE = 'AI is not configured on this server.';
 
 const MESSAGES_BY_STATUS: Record<number, string> = {

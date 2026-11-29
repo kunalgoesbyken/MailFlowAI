@@ -6,20 +6,31 @@ type FlowViewShellProps = {
   children: ReactNode;
 };
 
+type FlowRowProps = {
+  title: string;
+  detail: string;
+  status: ReactNode;
+  children: ReactNode;
+};
+
 export function FlowViewShell({ title, note, children }: FlowViewShellProps) {
   return (
     <section aria-label={title} className="flex h-full flex-col">
       <div className="min-h-0 flex-1 overflow-y-auto">{children}</div>
-      <p className="shrink-0 border-t border-neutral-200 px-4 py-2 text-xs text-neutral-500 dark:border-neutral-800">{note}</p>
+      <p className="shrink-0 border-t border-line px-4 py-2 text-xs text-ink-muted">{note}</p>
     </section>
   );
 }
 
-export function FlowViewMessage({ title, children }: { title: string; children: ReactNode }) {
+export function FlowRow({ title, detail, status, children }: FlowRowProps) {
   return (
-    <div className="flex h-full flex-col items-center justify-center gap-1 px-6 text-center text-sm text-neutral-500">
-      <p className="font-medium text-neutral-900 dark:text-neutral-100">{title}</p>
-      <p>{children}</p>
-    </div>
+    <li className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-line-subtle px-4 py-3 text-sm hover:bg-hover">
+      <div className="min-w-0 basis-full sm:flex-1 sm:basis-0">
+        <p className="truncate font-medium">{title || '(no subject)'}</p>
+        <p className="truncate text-xs text-ink-muted">{detail}</p>
+      </div>
+      {status}
+      {children}
+    </li>
   );
 }

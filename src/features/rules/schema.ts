@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { LABEL_PREFIX, TRIAGE_CATEGORIES, TRIAGE_META, type TriageCategory } from '@/features/triage/categories';
 import { cleanLine, cleanMultiline } from '@/features/voice/text';
+import { plural } from '@/lib/plural';
 import { foldText } from '@/lib/text-fold';
 import { addressPattern, type AddressPattern } from './address-pattern';
 
@@ -163,7 +164,7 @@ export const describeCondition = (condition: RuleCondition): string => {
     case 'category':
       return `AI sorted it as ${categoryName(condition.value)}`;
     case 'olderThanDays':
-      return `Older than ${condition.days} ${condition.days === 1 ? 'day' : 'days'}`;
+      return `Older than ${plural(condition.days, 'day')}`;
     case 'from':
     case 'to': {
       const pattern = addressPattern(condition.value);

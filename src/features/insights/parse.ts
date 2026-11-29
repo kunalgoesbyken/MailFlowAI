@@ -1,6 +1,7 @@
 import type { MessageMeta } from '@/services/mail/types';
 import { SYSTEM_LABEL } from '@/services/mail/system-labels';
-import { parseAddress } from '@/services/gmail/address';
+import { parseAddress } from '@/lib/address';
+import { senderLabel } from '@/lib/sender';
 import { UNKNOWN_SENDER } from './limits';
 import type { MailboxCounts, MessageRecord, SourceCounts } from './types';
 
@@ -24,7 +25,7 @@ export const toRecord = (meta: MessageMeta): MessageRecord | null => {
     unread: labels.includes(SYSTEM_LABEL.unread),
     newsletter: Boolean(meta.listUnsubscribe || meta.listId),
     senderEmail,
-    senderName: from.name || senderEmail,
+    senderName: senderLabel({ name: from.name, email: senderEmail }),
   };
 };
 

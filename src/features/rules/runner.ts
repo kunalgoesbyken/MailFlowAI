@@ -2,7 +2,9 @@ import type { MailProvider } from '@/services/mail/ports';
 import { SYSTEM_LABEL } from '@/services/mail/system-labels';
 import { useAppStore } from '@/store';
 import { remainingAiCredits } from '@/lib/ai-credits-store';
+import { senderLabel } from '@/lib/sender';
 import { foldText } from '@/lib/text-fold';
+import { MINUTE_MS } from '@/lib/time';
 import { getAccount } from '@/features/flow/account';
 import { getMailProvider } from '@/features/flow/mail-service';
 import { resolveModified } from '@/services/mail/modified-id';
@@ -45,7 +47,7 @@ import { fullLabelName, type SnoozeUntil } from './schema';
 import type { RunSummary } from './store';
 
 export const RUN_LIMITS: RunLimits = { maxActions: 40, maxDrafts: 3 };
-export const RUN_INTERVAL_MS = 3 * 60 * 1000;
+export const RUN_INTERVAL_MS = 3 * MINUTE_MS;
 
 const HISTORY_LIMIT = 200;
 const SUMMARY_TEXT_CHARS = 200;
@@ -123,7 +125,7 @@ const applyPlan = async (
     at,
     messageId: email.id,
     subject: email.subject.slice(0, SUMMARY_TEXT_CHARS),
-    from: (email.from.name || email.from.email).slice(0, SUMMARY_TEXT_CHARS),
+    from: senderLabel(email.from).slice(0, SUMMARY_TEXT_CHARS),
     ruleNames: plan.ruleNames,
     added: [],
     removed: [],

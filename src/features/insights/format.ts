@@ -1,20 +1,15 @@
+import { formatCount } from '@/lib/format';
+import { DAY_MS, HOUR_MS, MINUTE_MS } from '@/lib/time';
+
 export const HOURS_PER_DAY = 24;
-const MINUTE_MS = 60 * 1000;
-export const HOUR_MS = 60 * MINUTE_MS;
-export const DAY_MS = HOURS_PER_DAY * HOUR_MS;
 const COMPACT_FROM = 10_000;
 
-const countFormat = new Intl.NumberFormat();
 const compactFormat = new Intl.NumberFormat(undefined, { notation: 'compact', maximumFractionDigits: 1 });
 const hourFormat = new Intl.DateTimeFormat(undefined, { hour: 'numeric' });
-const dayFormat = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' });
 const weekdayFormat = new Intl.DateTimeFormat(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
-const stampFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
-
-export const formatCount = (value: number): string => countFormat.format(value);
 
 export const formatAxis = (value: number): string =>
-  value >= COMPACT_FROM ? compactFormat.format(value) : countFormat.format(value);
+  value >= COMPACT_FROM ? compactFormat.format(value) : formatCount(value);
 
 const unitFormat = (unit: 'minute' | 'hour' | 'day') => new Intl.NumberFormat(undefined, { style: 'unit', unit, unitDisplay: 'long' });
 
@@ -32,8 +27,4 @@ export const formatHour = (hour: number): string => hourFormat.format(new Date(2
 
 export const formatHourRange = (hour: number): string => `${formatHour(hour)} to ${formatHour((hour + 1) % HOURS_PER_DAY)}`;
 
-export const formatDay = (ms: number): string => dayFormat.format(ms);
-
 export const formatWeekday = (ms: number): string => weekdayFormat.format(ms);
-
-export const formatStamp = (ms: number): string => stampFormat.format(ms);

@@ -1,8 +1,10 @@
 import { useState } from 'react';
-import { Loader2, Newspaper } from 'lucide-react';
+import { Newspaper } from 'lucide-react';
 import { useAppStore } from '@/store';
-import { formatFullDate } from '@/lib/utils';
+import { formatCount, formatDateTime } from '@/lib/format';
 import { useAiGate } from '@/lib/ai-credits-store';
+import { senderLabel } from '@/lib/sender';
+import { DAY_MS } from '@/lib/time';
 import type { Email } from '@/types/email';
 import { Button } from '@/components/ui/button';
 import {
@@ -12,14 +14,13 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { senderLabel } from '@/features/safe-html/sender-label';
+import { Spinner } from '@/components/ui/spinner';
+import { useAiTask } from '@/features/voice/useAiTask';
 import { fetchDigest } from '../api';
-import { TRIAGE_META, type TriageCategory } from '../categories';
+import { TRIAGE_META, type DigestEmailInput, type TriageCategory } from '../categories';
 import type { DigestResponse } from '../schemas';
 import { buildDigestInput } from '../selectors';
 import { useTriageStore } from '../store';
-
-const DEFAULT_WINDOW_MS = 24 * 60 * 60 * 1000;
 
 type DigestView = {
   since: number;
@@ -28,15 +29,17 @@ type DigestView = {
   digest: DigestResponse | null;
 };
 
-type DigestState =
-  | { status: 'idle' }
-  | { status: 'loading' }
-  | { status: 'error'; message: string }
-  | { status: 'ready'; view: DigestView };
+const countByCategory = (fresh: DigestEmailInput[]): [TriageCategory, number][] => {
+  const counts = new Map<TriageCategory, number>();
+  for (const { category } of fresh) {
+    if (category) counts.set(category, (counts.get(category) ?? 0) + 1);
+  }
+  return [...counts];
+};
 
 export function DigestDialog() {
   const [open, setOpen] = useState(false);
-  const [state, setState] = useState<DigestState>({ status: 'idle' });
+  const [view, setView] = useState<DigestView | null>(null);
   const inbox = useAppStore((s) => s.emails.inbox);
   const setSelectedEmailId = useAppStore((s) => s.setSelectedEmailId);
   const labelIndex = useTriageStore((s) => s.labelIndex);
@@ -44,36 +47,30 @@ export function DigestDialog() {
   const markDigest = useTriageStore((s) => s.markDigest);
   const setActiveTab = useTriageStore((s) => s.setActiveTab);
   const aiGate = useAiGate();
+  const { run, cancel, isLoading, error } = useAiTask((signal: AbortSignal, input: DigestEmailInput[]) => fetchDigest(input, signal));
 
   const generate = async (): Promise<void> => {
     const startedAt = Date.now();
-    const since = lastDigestAt ?? startedAt - DEFAULT_WINDOW_MS;
+    const since = lastDigestAt ?? startedAt - DAY_MS;
     const input = buildDigestInput(inbox, labelIndex, since);
     const fresh = input.filter((email) => email.isNew);
-    const counts = new Map<TriageCategory, number>();
-    for (const { category } of fresh) {
-      if (category) counts.set(category, (counts.get(category) ?? 0) + 1);
-    }
-    const view = { since, newCount: fresh.length, byCategory: [...counts] };
+    const next = { since, newCount: fresh.length, byCategory: countByCategory(fresh) };
 
     if (input.length === 0) {
-      setState({ status: 'ready', view: { ...view, digest: null } });
+      cancel();
+      setView({ ...next, digest: null });
       return;
     }
 
-    setState({ status: 'loading' });
-    try {
-      const digest = await fetchDigest(input);
-      markDigest(startedAt);
-      setState({ status: 'ready', view: { ...view, digest } });
-    } catch (error) {
-      setState({ status: 'error', message: error instanceof Error ? error.message : 'Failed to build digest' });
-    }
+    const digest = await run(input);
+    if (!digest) return;
+    markDigest(startedAt);
+    setView({ ...next, digest });
   };
 
   const handleOpenChange = (next: boolean): void => {
     setOpen(next);
-    if (next && state.status !== 'ready' && state.status !== 'loading') void generate();
+    if (next && (!view || error) && !isLoading) void generate();
   };
 
   const openEmail = (id: string): void => {
@@ -83,6 +80,7 @@ export function DigestDialog() {
   };
 
   const rowFor = (id: string) => inbox.find((email) => email.id === id);
+  const ready = isLoading || error ? null : view;
 
   return (
     <>
@@ -91,37 +89,35 @@ export function DigestDialog() {
         Digest
       </Button>
       <Dialog open={open} onOpenChange={handleOpenChange}>
-        <DialogContent className="flex max-h-[80vh] max-w-xl flex-col">
+        <DialogContent className="flex max-h-dialog max-w-xl flex-col">
           <DialogHeader>
             <DialogTitle>Your digest</DialogTitle>
             <DialogDescription>
-              {state.status === 'ready'
-                ? `Since ${formatFullDate(new Date(state.view.since))}`
+              {ready
+                ? `Since ${formatDateTime(ready.since)}`
                 : 'What needs a reply and what arrived since you last checked.'}
             </DialogDescription>
           </DialogHeader>
 
           <div className="min-h-0 flex-1 overflow-y-auto text-sm">
-            {state.status === 'loading' && (
-              <div role="status" className="flex items-center gap-2 py-6 text-neutral-500">
-                <Loader2 className="h-4 w-4 animate-spin" />
+            {isLoading && (
+              <div role="status" className="flex items-center gap-2 py-6 text-ink-muted">
+                <Spinner />
                 Reading your inbox
               </div>
             )}
 
-            {state.status === 'error' && <p className="py-4 text-error-ink">{state.message}</p>}
+            {!isLoading && error && <p className="py-4 text-error">{error}</p>}
 
-            {state.status === 'ready' && !state.view.digest && (
-              <p className="py-4 text-neutral-500">Nothing new, and nothing waiting on a reply.</p>
-            )}
+            {ready && !ready.digest && <p className="py-4 text-ink-muted">Nothing new, and nothing waiting on a reply.</p>}
 
-            {state.status === 'ready' && state.view.digest && (
+            {ready?.digest && (
               <div className="flex flex-col gap-4">
-                <p>{state.view.digest.overview}</p>
+                <p>{ready.digest.overview}</p>
 
-                <p className="flex flex-wrap gap-x-3 text-xs text-neutral-600 dark:text-neutral-400">
-                  <span>{state.view.newCount} new</span>
-                  {state.view.byCategory.map(([category, count]) => (
+                <p className="flex flex-wrap gap-x-3 text-xs text-ink-muted">
+                  <span>{formatCount(ready.newCount)} new</span>
+                  {ready.byCategory.map(([category, count]) => (
                     <span key={category}>
                       {TRIAGE_META[category].tabName} {count}
                     </span>
@@ -130,13 +126,13 @@ export function DigestDialog() {
 
                 <DigestSection
                   title="Needs your reply"
-                  rows={state.view.digest.needsReply.map(({ id, action }) => ({ id, note: action }))}
+                  rows={ready.digest.needsReply.map(({ id, action }) => ({ id, note: action }))}
                   rowFor={rowFor}
                   onOpen={openEmail}
                 />
                 <DigestSection
                   title="Worth knowing"
-                  rows={state.view.digest.highlights.map(({ id, summary }) => ({ id, note: summary }))}
+                  rows={ready.digest.highlights.map(({ id, summary }) => ({ id, note: summary }))}
                   rowFor={rowFor}
                   onOpen={openEmail}
                 />
@@ -144,7 +140,7 @@ export function DigestDialog() {
             )}
           </div>
 
-          {(state.status === 'ready' || state.status === 'error') && (
+          {!isLoading && (ready || error) && (
             <div className="flex justify-end">
               <Button variant="outline" size="sm" disabled={aiGate.disabled} title={aiGate.title} onClick={() => void generate()}>
                 Refresh
@@ -180,13 +176,13 @@ function DigestSection({ title, rows, rowFor, onOpen }: DigestSectionProps) {
             <button
               type="button"
               onClick={() => onOpen(id)}
-              className="flex w-full flex-col gap-0.5 rounded px-2 py-1.5 text-left hover:bg-neutral-100 dark:hover:bg-neutral-800"
+              className="flex w-full flex-col gap-0.5 rounded px-2 py-1.5 text-left hover:bg-hover"
             >
               <span className="truncate font-medium">
                 {senderLabel(email.from)}
-                <span className="font-normal text-neutral-500"> - {email.subject}</span>
+                <span className="font-normal text-ink-muted"> - {email.subject}</span>
               </span>
-              <span className="text-neutral-600 dark:text-neutral-400">{note}</span>
+              <span className="text-ink-muted">{note}</span>
             </button>
           </li>
         ))}

@@ -1,12 +1,16 @@
-import { AiError, aiPost } from '@/lib/ai-client';
+import { z } from 'zod';
+import { aiPost } from '@/lib/ai-client';
 import { describeAiError } from '@/lib/ai-error-message';
+import { AiError } from '@/lib/errors';
 import { ruleSchema, type Rule } from './schema';
 
 const UNPROCESSABLE_STATUS = 422;
 
+const ruleResponseSchema = z.object({ rule: z.unknown() });
+
 const requestRule = async (text: string): Promise<unknown> => {
   try {
-    return (await aiPost<{ rule: unknown }>('/api/ai/rule', { text })).rule;
+    return (await aiPost('/api/ai/rule', { text }, undefined, ruleResponseSchema)).rule;
   } catch (error) {
     if (error instanceof AiError && error.status === UNPROCESSABLE_STATUS) throw new Error(error.message);
     throw new Error(describeAiError(error));

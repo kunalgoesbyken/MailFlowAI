@@ -1,6 +1,7 @@
-import dayjs from 'dayjs';
 import { senderKey } from '@/features/cleanup/sender-key';
-import { DAY_MS, HOURS_PER_DAY } from './format';
+import { addLocalDays, startOfLocalDay } from '@/lib/local-date';
+import { DAY_MS } from '@/lib/time';
+import { HOURS_PER_DAY } from './format';
 import { DIGEST_DAYS, TOP_SENDERS, UNKNOWN_SENDER, VOLUME_DAYS } from './limits';
 import type { InsightsSnapshot, MessageRecord } from './types';
 
@@ -73,18 +74,18 @@ const median = (values: number[]): number | null => {
 };
 
 const buildDays = (records: MessageRecord[], asOf: number, isCovered: (startMs: number) => boolean): DayPoint[] => {
-  const first = dayjs(asOf).startOf('day').subtract(VOLUME_DAYS - 1, 'day');
+  const first = addLocalDays(startOfLocalDay(asOf), -(VOLUME_DAYS - 1));
   const days: DayPoint[] = [];
   const index = new Map<number, DayPoint>();
   for (let offset = 0; offset < VOLUME_DAYS; offset += 1) {
-    const startMs = first.add(offset, 'day').valueOf();
+    const startMs = addLocalDays(first, offset).getTime();
     const point = { startMs, received: 0, sent: 0, covered: isCovered(startMs) };
     days.push(point);
     index.set(startMs, point);
   }
   for (const record of records) {
     if (!hasDate(record)) continue;
-    const point = index.get(dayjs(record.dateMs).startOf('day').valueOf());
+    const point = index.get(startOfLocalDay(record.dateMs).getTime());
     if (!point) continue;
     if (record.sent) point.sent += 1;
     else point.received += 1;

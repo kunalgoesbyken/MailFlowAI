@@ -2,7 +2,7 @@ import { toast } from 'sonner';
 import { plural } from '@/lib/plural';
 import type { LabelChange, ModifyOutcome } from '@/services/mail/types';
 import { applyChangeLocally, invertChange } from './actions';
-import { toastError } from './feedback';
+import { toastError } from '@/lib/error-message';
 import { cleanupService } from './service';
 import { useCleanupStore } from './store';
 

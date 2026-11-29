@@ -1,4 +1,5 @@
 import { useId, type ReactNode } from 'react';
+import { Card } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 
 type ChartFigureProps = {
@@ -13,26 +14,23 @@ export function ChartFigure({ title, subtitle, table, className, children }: Cha
   const titleId = useId();
 
   return (
-    <figure
-      aria-labelledby={titleId}
-      className={cn('m-0 flex min-w-0 flex-col gap-3 rounded-lg border border-neutral-200 p-4 dark:border-neutral-800', className)}
-    >
+    <Card role="figure" aria-labelledby={titleId} className={cn('flex min-w-0 flex-col gap-3', className)}>
       <figcaption className="flex flex-col gap-0.5">
-        <h3 id={titleId} className="text-sm font-medium text-neutral-900 dark:text-neutral-100">
+        <h3 id={titleId} className="text-sm font-medium text-ink">
           {title}
         </h3>
-        {subtitle && <p className="text-xs text-neutral-500 dark:text-neutral-400">{subtitle}</p>}
+        {subtitle && <p className="text-xs text-ink-muted">{subtitle}</p>}
       </figcaption>
       {children}
       {table && (
-        <details className="text-xs text-neutral-600 dark:text-neutral-400">
-          <summary className="w-fit cursor-pointer select-none rounded text-neutral-500 hover:text-neutral-900 dark:hover:text-neutral-100">
+        <details className="text-xs text-ink-muted">
+          <summary className="w-fit cursor-pointer select-none rounded text-ink-muted hover:text-ink">
             Show as table
           </summary>
           <div className="mt-2 max-h-64 overflow-auto">{table}</div>
         </details>
       )}
-    </figure>
+    </Card>
   );
 }
 
@@ -47,7 +45,7 @@ export function DataTable({ caption, columns, rows }: DataTableProps) {
     <table className="w-full border-collapse text-left tabular-nums">
       <caption className="sr-only">{caption}</caption>
       <thead>
-        <tr className="border-b border-neutral-200 dark:border-neutral-800">
+        <tr className="border-b border-line">
           {columns.map((column) => (
             <th key={column} scope="col" className="py-1 pr-3 font-medium">
               {column}
@@ -57,7 +55,7 @@ export function DataTable({ caption, columns, rows }: DataTableProps) {
       </thead>
       <tbody>
         {rows.map((row, index) => (
-          <tr key={index} className="border-b border-neutral-100 last:border-0 dark:border-neutral-900">
+          <tr key={index} className="border-b border-line-subtle last:border-0">
             {row.map((cell, cellIndex) => (
               <td key={cellIndex} className="py-1 pr-3">
                 {cell}

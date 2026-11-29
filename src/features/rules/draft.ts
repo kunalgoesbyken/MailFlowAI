@@ -1,4 +1,5 @@
 import { aiPost } from '@/lib/ai-client';
+import { draftOutputSchema } from '@/features/voice/schemas';
 import type { MailProvider } from '@/services/mail/ports';
 import { SYSTEM_LABEL } from '@/services/mail/system-labels';
 import type { Email } from '@/types/email';
@@ -27,12 +28,17 @@ export const createReplyDraft = async (
   const { email: target, to } = pickReply(messages, account);
   if (!to) return null;
 
-  const { draft } = await aiPost<{ draft: string }>('/api/ai/draft', {
-    threadNewestFirst: toThreadPayload(messages, account, VOICE_LIMITS.threadMessages),
-    intent: instruction || undefined,
-    style: voice.style,
-    senderName: voice.senderName,
-  });
+  const { draft } = await aiPost(
+    '/api/ai/draft',
+    {
+      threadNewestFirst: toThreadPayload(messages, account, VOICE_LIMITS.threadMessages),
+      intent: instruction || undefined,
+      style: voice.style,
+      senderName: voice.senderName,
+    },
+    undefined,
+    draftOutputSchema
+  );
 
   const { id } = await writer.createDraft({
     to: [to],

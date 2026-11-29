@@ -1,5 +1,7 @@
+import { formatCount } from '@/lib/format';
+import { HOUR_MS } from '@/lib/time';
 import { percent, type Insights } from './compute';
-import { HOUR_MS, formatCount, formatDuration } from './format';
+import { formatDuration } from './format';
 
 export type HealthStatus = 'good' | 'warning' | 'serious';
 

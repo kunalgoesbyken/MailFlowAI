@@ -1,6 +1,8 @@
-import { useEffect, useId, useMemo, useState, useSyncExternalStore, type KeyboardEvent } from 'react';
-import { toast } from 'sonner';
+import { useMemo, useState, useSyncExternalStore, type KeyboardEvent } from 'react';
+import { Command as CommandPrimitive } from 'cmdk';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
+import { toastError } from '@/lib/error-message';
+import { senderLabel } from '@/lib/sender';
 import { cn } from '@/lib/utils';
 import { useAppStore } from '@/store';
 import type { Email } from '@/types/email';
@@ -51,8 +53,12 @@ const rankEmails = (query: string, emails: Email[]): Email[] => {
   return scored.sort((a, b) => b.score - a.score).slice(0, EMAIL_LIMIT).map(({ email }) => email);
 };
 
+const statusText = (busy: boolean, count: number): string => {
+  if (busy) return 'Working...';
+  return count === 0 ? 'No matching commands or emails' : `${count} results`;
+};
+
 function PaletteBody({ onOpenEmail }: { onOpenEmail: (email: Email) => void }) {
-  const listId = useId();
   const commands = useSyncExternalStore(subscribeCommands, getCommands, getCommands);
   const inbox = useAppStore((state) => state.emails.inbox);
   const sent = useAppStore((state) => state.emails.sent);
@@ -61,7 +67,7 @@ function PaletteBody({ onOpenEmail }: { onOpenEmail: (email: Email) => void }) {
   const closeOverlay = useFlowStore((state) => state.closeOverlay);
 
   const [query, setQuery] = useState('');
-  const [active, setActive] = useState(0);
+  const [selected, setSelected] = useState('');
   const [nested, setNested] = useState<Nested | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -72,12 +78,12 @@ function PaletteBody({ onOpenEmail }: { onOpenEmail: (email: Email) => void }) {
       if (Array.isArray(result)) {
         setNested({ title: command.title, commands: result });
         setQuery('');
-        setActive(0);
+        setSelected('');
       } else if (useFlowStore.getState().overlay?.kind === 'palette') {
         closeOverlay();
       }
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'That action failed');
+      toastError(error, 'That action failed');
       closeOverlay();
     } finally {
       setBusy(false);
@@ -103,7 +109,7 @@ function PaletteBody({ onOpenEmail }: { onOpenEmail: (email: Email) => void }) {
             key: `email:${email.id}`,
             title: email.subject || '(no subject)',
             group: 'Email',
-            detail: email.from.name || email.from.email,
+            detail: senderLabel(email.from),
             select: async () => {
               closeOverlay();
               onOpenEmail(email);
@@ -114,84 +120,65 @@ function PaletteBody({ onOpenEmail }: { onOpenEmail: (email: Email) => void }) {
     return [...commandItems, ...emailItems];
   }, [query, nested, commands, inbox, sent, searchResults, selectedEmailId]);
 
-  const activeIndex = Math.min(active, Math.max(items.length - 1, 0));
-  const optionId = (index: number) => `${listId}-option-${index}`;
+  const activeKey = items.some((item) => item.key === selected) ? selected : (items[0]?.key ?? '');
 
-  useEffect(() => {
-    document.getElementById(optionId(activeIndex))?.scrollIntoView({ block: 'nearest' });
-  }, [activeIndex, items]);
+  const choose = (item: PaletteItem): void => {
+    if (!busy) void item.select();
+  };
 
-  const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
-    if (event.nativeEvent.isComposing) return;
-
-    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-      event.preventDefault();
-      if (items.length === 0) return;
-      const step = event.key === 'ArrowDown' ? 1 : -1;
-      setActive((activeIndex + step + items.length) % items.length);
-    } else if (event.key === 'Enter') {
-      event.preventDefault();
-      const item = items[activeIndex];
-      if (item && !busy) void item.select();
-    } else if (event.key === 'Backspace' && !query && nested) {
-      event.preventDefault();
-      setNested(null);
-      setActive(0);
-    }
+  const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
+    if (event.nativeEvent.isComposing || event.key !== 'Backspace' || query || !nested) return;
+    event.preventDefault();
+    setNested(null);
+    setSelected('');
   };
 
   return (
-    <>
-      <div className="flex items-center gap-2 border-b border-neutral-200 px-4 dark:border-neutral-800">
-        {nested && <span className="shrink-0 rounded bg-neutral-100 px-1.5 py-0.5 text-xs dark:bg-neutral-800">{nested.title}</span>}
-        <input
+    <CommandPrimitive
+      label="Search commands and emails"
+      shouldFilter={false}
+      loop
+      vimBindings={false}
+      value={activeKey}
+      onValueChange={setSelected}
+      onKeyDown={handleKeyDown}
+    >
+      <div className="flex items-center gap-2 border-b border-line px-4">
+        {nested && <span className="shrink-0 rounded bg-chip px-1.5 py-0.5 text-xs">{nested.title}</span>}
+        <CommandPrimitive.Input
           autoFocus
-          role="combobox"
-          aria-label="Search commands and emails"
-          aria-expanded="true"
-          aria-controls={listId}
-          aria-activedescendant={items.length ? optionId(activeIndex) : undefined}
-          aria-autocomplete="list"
           value={query}
-          onChange={(event) => {
-            setQuery(event.target.value);
-            setActive(0);
+          onValueChange={(next) => {
+            setQuery(next);
+            setSelected('');
           }}
-          onKeyDown={handleKeyDown}
           placeholder={nested ? 'Filter...' : 'Type a command or search your email'}
-          className="h-12 w-full bg-transparent text-sm placeholder:text-neutral-500 pointer-coarse:text-base"
+          className="h-12 w-full bg-transparent text-sm placeholder:text-ink-muted pointer-coarse:text-base"
         />
       </div>
 
-      <ul id={listId} role="listbox" aria-label="Results" className="max-h-80 overflow-y-auto p-1">
-        {items.map((item, index) => (
-          <li
+      <CommandPrimitive.List label="Results" className="max-h-80 overflow-y-auto p-1">
+        {items.map((item) => (
+          <CommandPrimitive.Item
             key={item.key}
-            id={optionId(index)}
-            role="option"
-            aria-selected={index === activeIndex}
-            onMouseMove={() => setActive(index)}
-            onMouseDown={(event) => event.preventDefault()}
-            onClick={() => void item.select()}
-            className={cn(
-              'flex cursor-pointer items-center gap-3 rounded px-3 py-2 text-sm',
-              index === activeIndex && 'bg-neutral-100 dark:bg-neutral-800'
-            )}
+            value={item.key}
+            onSelect={() => choose(item)}
+            className="flex min-h-10 cursor-pointer items-center gap-3 rounded px-3 py-2 text-sm aria-selected:bg-hover pointer-coarse:min-h-11"
           >
             <span className="min-w-0 flex-1 truncate">
               {item.title}
-              {item.detail && <span className="ml-2 text-neutral-600 dark:text-neutral-400">{item.detail}</span>}
+              {item.detail && <span className="ml-2 text-ink-muted">{item.detail}</span>}
             </span>
-            <span className="shrink-0 text-xs text-neutral-600 dark:text-neutral-400">{item.group}</span>
-            {item.shortcut && <kbd className="shrink-0 rounded border border-neutral-300 px-1.5 text-xs dark:border-neutral-700">{item.shortcut}</kbd>}
-          </li>
+            <span className="shrink-0 text-xs text-ink-muted">{item.group}</span>
+            {item.shortcut && <kbd className="shrink-0 rounded border border-line px-1.5 text-xs">{item.shortcut}</kbd>}
+          </CommandPrimitive.Item>
         ))}
-      </ul>
+      </CommandPrimitive.List>
 
-      <p role="status" className={cn('px-4 py-3 text-sm text-neutral-600 dark:text-neutral-400', items.length > 0 && 'sr-only')}>
-        {busy ? 'Working...' : items.length === 0 ? 'No matching commands or emails' : `${items.length} results`}
+      <p role="status" className={cn('px-4 py-3 text-sm text-ink-muted', items.length > 0 && 'sr-only')}>
+        {statusText(busy, items.length)}
       </p>
-    </>
+    </CommandPrimitive>
   );
 }
 

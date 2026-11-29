@@ -1,3 +1,4 @@
+import { senderLabel } from '@/lib/sender';
 import type { Email } from '@/types/email';
 import { SYSTEM_LABEL } from '@/services/mail/system-labels';
 import { cleanedBody } from './clean-body';
@@ -33,7 +34,7 @@ export const toThreadPayload = (thread: Email[], userEmail: string | undefined, 
     .sort((a, b) => timeOf(b) - timeOf(a))
     .slice(0, max)
     .map((email) => ({
-      from: email.from.name || email.from.email,
+      from: senderLabel(email.from),
       fromMe: isFromUser(email, userEmail),
       date: isoDate(email),
       subject: email.subject,
