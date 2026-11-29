@@ -6,7 +6,7 @@ import type { SourceCounts } from './types';
 
 type RecentIds = { ids: string[]; complete: boolean };
 
-export type InsightsSource = {
+type InsightsSource = {
   getCounts(signal: AbortSignal): Promise<SourceCounts>;
   listRecentIds(limit: number, signal: AbortSignal, onListed: (count: number) => void): Promise<RecentIds>;
   getMessage(id: string, signal: AbortSignal): Promise<MessageMeta>;

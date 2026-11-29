@@ -18,7 +18,7 @@ const FIELD_LABEL: Record<SearchField, string> = {
   largerThanMb: 'Larger than',
 };
 
-export type FilterChip = { field: SearchField; text: string };
+type FilterChip = { field: SearchField; text: string };
 
 const valueText = (field: SearchField, value: SearchFilters[SearchField]): string => {
   if (Array.isArray(value)) return `${FIELD_LABEL[field]}: ${value.join(', ')}`;

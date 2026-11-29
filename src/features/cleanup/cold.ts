@@ -29,7 +29,7 @@ export type ColdRow = {
   aiReason?: string;
 };
 
-export type ColdRowsInput = {
+type ColdRowsInput = {
   messages: ScannedMessage[];
   knownCorrespondents: ReadonlySet<string>;
   coldLabelId: string | null;
