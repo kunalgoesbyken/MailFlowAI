@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect, type KeyboardEvent, type PointerEvent } from 'react';
+import { type CSSProperties, useState, useCallback, useEffect, type KeyboardEvent, type PointerEvent } from 'react';
 import { X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useIsSignedIn } from '@/features/auth/useIsSignedIn';
@@ -57,8 +57,8 @@ export function CopilotSidebar({ isOpen, onClose, width, onWidthChange }: Copilo
 
   return (
     <aside
-      className="fixed inset-y-0 right-0 z-40 flex max-w-full flex-col bg-surface lg:top-16 lg:bg-transparent lg:pb-4 lg:pr-4"
-      style={{ width }}
+      className="fixed inset-y-0 right-0 z-40 flex w-[var(--assistant-width)] max-w-full flex-col bg-surface lg:static lg:h-full lg:w-full lg:bg-transparent"
+      style={{ '--assistant-width': `${width}px` } as CSSProperties}
       aria-label="Assistant"
     >
       <div
