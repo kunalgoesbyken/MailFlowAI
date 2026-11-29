@@ -1,20 +1,12 @@
 import { useAppStore } from '@/store';
 import type { Email } from '@/types/email';
-import { BATCH_MODIFY_LIMIT } from '@/services/gmail/cleanup';
-import { getMailService } from '@/features/flow/mail-service';
+import { plural } from '@/lib/plural';
+import { getMailProvider } from '@/features/flow/mail-service';
+import { applyMoved } from '@/features/mail/moved';
+import { SYSTEM_LABEL } from '@/services/mail/system-labels';
+import type { LabelChange } from '@/services/mail/types';
 
-const INBOX = 'INBOX';
-const UNREAD = 'UNREAD';
-const TRASH = 'TRASH';
-
-type LabelChange = { add: string[]; remove: string[] };
 type ListName = 'inbox' | 'sent' | 'results';
-
-const chunk = <T>(items: T[], size: number): T[][] => {
-  const parts: T[][] = [];
-  for (let start = 0; start < items.length; start += size) parts.push(items.slice(start, start + size));
-  return parts;
-};
 
 const applyChange = (labels: string[], { add, remove }: LabelChange): string[] => {
   const removed = new Set(remove);
@@ -23,7 +15,7 @@ const applyChange = (labels: string[], { add, remove }: LabelChange): string[] =
   return next;
 };
 
-const touchesUnread = ({ add, remove }: LabelChange): boolean => add.includes(UNREAD) || remove.includes(UNREAD);
+const touchesUnread = ({ add, remove }: LabelChange): boolean => add.includes(SYSTEM_LABEL.unread) || remove.includes(SYSTEM_LABEL.unread);
 
 const readList = (name: ListName): Email[] => {
   const { emails, search } = useAppStore.getState();
@@ -53,31 +45,27 @@ const hideFrom = (lists: ListName[], ids: ReadonlySet<string>): ((stayHidden: Re
 
 export const changeLabels = async (emails: Email[], change: LabelChange, hideIn: ListName[] = []): Promise<void> => {
   if (emails.length === 0) return;
-  const gmail = await getMailService();
+  const { writer } = await getMailProvider();
   const app = useAppStore.getState();
   const previous = new Map(emails.map((email) => [email.id, { labels: email.labels, isUnread: email.isUnread }]));
 
   for (const email of emails) {
     const labels = applyChange(email.labels, change);
-    app.updateEmail(email.id, touchesUnread(change) ? { labels, isUnread: labels.includes(UNREAD) } : { labels });
+    app.updateEmail(email.id, touchesUnread(change) ? { labels, isUnread: labels.includes(SYSTEM_LABEL.unread) } : { labels });
   }
   const ids = emails.map((email) => email.id);
   const unhide = hideFrom(hideIn, new Set(ids));
 
-  let applied = 0;
-  try {
-    for (const part of chunk(ids, BATCH_MODIFY_LIMIT)) {
-      await gmail.batchModifyMessages(part, change.add, change.remove);
-      applied += part.length;
-    }
-  } catch (error) {
-    unhide(new Set(ids.slice(0, applied)));
-    for (const id of ids.slice(applied)) {
-      const before = previous.get(id);
-      if (before) useAppStore.getState().updateEmail(id, before);
-    }
-    throw error;
+  const outcome = await writer.modify(ids, change);
+  applyMoved(outcome.moved);
+  if (outcome.failed.length === 0) return;
+
+  unhide(new Set(outcome.done));
+  for (const id of outcome.failed) {
+    const before = previous.get(id);
+    if (before) useAppStore.getState().updateEmail(id, before);
   }
+  throw new Error(`Could not update ${plural(outcome.failed.length, 'message')}`);
 };
 
 export const toggleLabel = (emails: Email[], labelId: string): Promise<void> => {
@@ -88,10 +76,10 @@ export const toggleLabel = (emails: Email[], labelId: string): Promise<void> => 
 };
 
 export const archiveEmails = (emails: Email[]): Promise<void> =>
-  changeLabels(emails, { add: [], remove: [INBOX] }, ['inbox']);
+  changeLabels(emails, { add: [], remove: [SYSTEM_LABEL.inbox] }, ['inbox']);
 
 export const trashEmails = (emails: Email[]): Promise<void> =>
-  changeLabels(emails, { add: [TRASH], remove: [] }, ['inbox', 'sent', 'results']);
+  changeLabels(emails, { add: [SYSTEM_LABEL.trash], remove: [] }, ['inbox', 'sent', 'results']);
 
 export const setRead = (emails: Email[], read: boolean): Promise<void> =>
-  changeLabels(emails, read ? { add: [], remove: [UNREAD] } : { add: [UNREAD], remove: [] });
+  changeLabels(emails, read ? { add: [], remove: [SYSTEM_LABEL.unread] } : { add: [SYSTEM_LABEL.unread], remove: [] });

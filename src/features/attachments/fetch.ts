@@ -1,7 +1,8 @@
 import type { EmailAttachment } from '@/types/email';
 import { base64UrlToBytes } from '@/lib/utils';
-import { getMailService } from '@/features/flow/mail-service';
-import { cleanFilename, type MimeAttachment } from '@/services/gmail/mime';
+import { getMailProvider } from '@/features/flow/mail-service';
+import { cleanFilename } from '@/services/gmail/mime';
+import type { OutgoingAttachment } from '@/services/mail/types';
 import { MAX_DOWNLOAD_BYTES, OBJECT_URL_REVOKE_DELAY_MS, formatBytes } from './limits';
 import type { ComposeAttachment } from './types';
 
@@ -12,14 +13,14 @@ export const fetchAttachmentBytes = async (attachment: EmailAttachment): Promise
   if (attachment.size > MAX_DOWNLOAD_BYTES) throw tooLarge(attachment.size);
   if (attachment.inlineData) return base64UrlToBytes(attachment.inlineData);
   if (!attachment.attachmentId) throw new Error('This attachment has no content');
-  const gmail = await getMailService();
-  const bytes = await gmail.getAttachment(attachment.messageId, attachment.attachmentId);
+  const { reader } = await getMailProvider();
+  const bytes = await reader.attachment({ messageId: attachment.messageId, attachmentId: attachment.attachmentId });
   if (bytes.byteLength > MAX_DOWNLOAD_BYTES) throw tooLarge(bytes.byteLength);
   return bytes;
 };
 
-export const resolveAttachments = async (attachments: ComposeAttachment[]): Promise<MimeAttachment[]> => {
-  const resolved: MimeAttachment[] = [];
+export const resolveAttachments = async (attachments: ComposeAttachment[]): Promise<OutgoingAttachment[]> => {
+  const resolved: OutgoingAttachment[] = [];
   for (const attachment of attachments) {
     const data =
       attachment.kind === 'file'

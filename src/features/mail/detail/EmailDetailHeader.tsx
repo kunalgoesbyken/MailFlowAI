@@ -6,6 +6,7 @@ import { requestSnooze } from '@/features/flow/selection';
 import { LabelPicker } from '@/features/labels/components/LabelPicker';
 import { LabelChips } from '@/features/labels/components/LabelChips';
 import { isStarred } from '../email-state';
+import { useProviderCapabilities } from '../useProviderCapabilities';
 import { useListPosition } from './useListPosition';
 
 type EmailDetailHeaderProps = {
@@ -40,6 +41,7 @@ function ListPositionNav({ emailId }: { emailId: string }) {
 
 export function EmailDetailHeader({ email, onBack, onStar, onArchive, onDelete, onMarkUnread }: EmailDetailHeaderProps) {
   const starred = isStarred(email);
+  const { starred: canStar } = useProviderCapabilities();
 
   return (
     <header className="shrink-0">
@@ -68,17 +70,19 @@ export function EmailDetailHeader({ email, onBack, onStar, onArchive, onDelete, 
           {email.subject || '(no subject)'}
         </h1>
         <LabelChips email={email} />
-        <Button
-          variant="ghost"
-          size="icon"
-          title="Star (s)"
-          aria-label={starred ? 'Unstar' : 'Star'}
-          aria-pressed={starred}
-          onClick={() => onStar(email.id)}
-          className="ms-auto"
-        >
-          <Star className={cn(starred && 'fill-warning text-warning')} />
-        </Button>
+        {canStar && (
+          <Button
+            variant="ghost"
+            size="icon"
+            title="Star (s)"
+            aria-label={starred ? 'Unstar' : 'Star'}
+            aria-pressed={starred}
+            onClick={() => onStar(email.id)}
+            className="ms-auto"
+          >
+            <Star className={cn(starred && 'fill-warning text-warning')} />
+          </Button>
+        )}
       </div>
     </header>
   );

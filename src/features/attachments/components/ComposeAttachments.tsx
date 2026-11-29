@@ -2,7 +2,7 @@ import { useCallback, useRef, useState, type ClipboardEvent, type DragEvent } fr
 import { Paperclip, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
-import { MAX_SEND_ATTACHMENT_BYTES, addComposeFiles, useComposeAttachments } from '../compose-store';
+import { addComposeFiles, maxSendBytes, useComposeAttachments } from '../compose-store';
 import { fileIcon } from '../file-icon';
 import { formatBytes } from '../limits';
 
@@ -37,7 +37,7 @@ export function AttachButton() {
         variant="ghost"
         size="icon"
         aria-label="Attach files"
-        title={`Attach files (up to ${formatBytes(MAX_SEND_ATTACHMENT_BYTES)} total)`}
+        title={`Attach files (up to ${formatBytes(maxSendBytes())} total)`}
         onClick={() => inputRef.current?.click()}
       >
         <Paperclip />
@@ -89,7 +89,7 @@ export function ComposeAttachmentChips() {
         );
       })}
       <span className="self-center text-xs tabular-nums text-neutral-500">
-        {formatBytes(total)} of {formatBytes(MAX_SEND_ATTACHMENT_BYTES)}
+        {formatBytes(total)} of {formatBytes(maxSendBytes())}
       </span>
     </div>
   );

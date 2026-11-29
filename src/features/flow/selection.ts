@@ -1,6 +1,7 @@
 import { toast } from 'sonner';
 import { useAppStore } from '@/store';
 import type { Email } from '@/types/email';
+import { SYSTEM_LABEL } from '@/services/mail/system-labels';
 import { useFlowStore } from './flow-store';
 
 export const findEmail = (emailId: string): Email | null => {
@@ -13,7 +14,7 @@ export const getSelectedEmail = (): Email | null => {
   return selectedEmailId ? findEmail(selectedEmailId) : null;
 };
 
-export const canSnooze = (email: Email | null): boolean => !!email && email.labels.includes('INBOX');
+export const canSnooze = (email: Email | null): boolean => !!email && email.labels.includes(SYSTEM_LABEL.inbox);
 
 export const requestSnooze = (emailId: string): void => {
   if (!canSnooze(findEmail(emailId))) {

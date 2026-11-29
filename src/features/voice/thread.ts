@@ -1,16 +1,16 @@
 import type { Email } from '@/types/email';
+import { SYSTEM_LABEL } from '@/services/mail/system-labels';
 import { cleanedBody } from './clean-body';
 import { VOICE_LIMITS } from './limits';
 import type { ThreadMessage } from './schemas';
 
-const SENT_LABEL = 'SENT';
 const RECIPIENT_JOINER = ', ';
 
 const isUserAddress = (address: string, userEmail: string | undefined): boolean =>
   !!userEmail && address.toLowerCase() === userEmail.toLowerCase();
 
 export const isFromUser = (email: Email, userEmail: string | undefined): boolean =>
-  email.labels.includes(SENT_LABEL) || isUserAddress(email.from.email, userEmail);
+  email.labels.includes(SYSTEM_LABEL.sent) || isUserAddress(email.from.email, userEmail);
 
 export const replyAddress = (email: Email, userEmail: string | undefined): string => {
   if (!isFromUser(email, userEmail)) return email.from.email;
