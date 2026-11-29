@@ -1,5 +1,6 @@
 import type { GmailService } from '@/services/gmail';
 import { useAppStore } from '@/store';
+import { remainingAiCredits } from '@/lib/ai-credits-store';
 import { foldText } from '@/lib/text-fold';
 import { getAccount } from '@/features/flow/account';
 import { getMailService } from '@/features/flow/mail-service';
@@ -33,6 +34,7 @@ import {
   DRAFTED_ID,
   LEDGER_RETENTION_MS,
   planRun,
+  wantsDraft,
   type EmailPlan,
   type PlanSource,
   type RunLimits,
@@ -46,7 +48,7 @@ export const RUN_INTERVAL_MS = 3 * 60 * 1000;
 const HISTORY_LIMIT = 200;
 const SUMMARY_TEXT_CHARS = 200;
 
-type RunOptions = { voice: DraftVoice; onlyRuleId?: string };
+type RunOptions = { voice: DraftVoice; onlyRuleId?: string; allowDrafts: boolean };
 
 export const emptySummary = (): RunSummary => ({ at: Date.now(), emails: 0, failed: 0, capped: false });
 
@@ -170,7 +172,12 @@ const applyPlan = async (
   return entry;
 };
 
-export const execute = async ({ voice, onlyRuleId }: RunOptions): Promise<RunSummary> => {
+const draftBudget = (allowDrafts: boolean): number => {
+  if (!allowDrafts) return 0;
+  return Math.min(RUN_LIMITS.maxDrafts, remainingAiCredits() ?? RUN_LIMITS.maxDrafts);
+};
+
+export const execute = async ({ voice, onlyRuleId, allowDrafts }: RunOptions): Promise<RunSummary> => {
   const summary = emptySummary();
   const account = getAccount();
   if (!account) return summary;
@@ -185,21 +192,23 @@ export const execute = async ({ voice, onlyRuleId }: RunOptions): Promise<RunSum
     sources.push({ id: AUTO_DRAFT_ID, name: AUTO_DRAFT_NAME, rule: null, since: settings.autoDraftEnabledAt ?? now });
   }
 
-  if (sources.length === 0) return summary;
+  const maxDrafts = draftBudget(allowDrafts);
+  const runnable = maxDrafts > 0 ? sources : sources.filter((source) => wantsDraft(source) === null);
+  if (runnable.length === 0) return summary;
 
   const ledgerEntries = await listLedger(account);
   await pruneLedger(ledgerEntries, now);
 
-  await loadCategories(sources);
+  await loadCategories(runnable);
   if (getAccount() !== account) return summary;
 
   const { plans, capped } = planRun({
     account,
     emails: useAppStore.getState().emails.inbox,
-    sources,
+    sources: runnable,
     ledger: new Set(ledgerEntries.map((entry) => entry.key)),
     context: buildContext(now),
-    limits: RUN_LIMITS,
+    limits: { ...RUN_LIMITS, maxDrafts },
   });
   summary.capped = capped;
   if (plans.length === 0) return summary;

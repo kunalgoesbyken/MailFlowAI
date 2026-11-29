@@ -10,12 +10,12 @@ import {
   openCompose,
   openDemo,
   openPalette,
-  openSettings,
+  openLabelDialog,
   openThread,
   paletteDialog,
   probe,
   rectOf,
-  settingsDialog,
+  labelDialog,
   tabBar,
   toastRegion,
 } from './helpers';
@@ -71,21 +71,20 @@ for (const [name, size] of [['mobile', CORE_SIZES.mobile], ['laptop', CORE_SIZES
       await expect(assistantPanel(page)).toBeVisible();
     });
 
-    test('opening the palette from inside the settings dialog stacks and unwinds one layer at a time', async ({ page }) => {
-      await openSettings(page);
-      const settingsInput = settingsDialog(page).getByRole('textbox').first();
-      await settingsInput.focus();
+    test('opening the palette from inside the new label dialog stacks and unwinds one layer at a time', async ({ page }) => {
+      await openLabelDialog(page);
+      const labelInput = labelDialog(page).getByRole('textbox').first();
+      await labelInput.focus();
       await page.keyboard.press('Control+k');
       await expect(paletteDialog(page)).toBeVisible();
-      expect(await topIsInside(paletteDialog(page), await centerOf(paletteDialog(page))), 'palette is above settings').toBe(true);
+      expect(await topIsInside(paletteDialog(page), await centerOf(paletteDialog(page))), 'palette is above the new label dialog').toBe(true);
       await expect(paletteDialog(page).getByRole('combobox')).toBeFocused();
       await page.keyboard.press('Escape');
       await expect(paletteDialog(page)).toBeHidden();
-      await expect(settingsDialog(page), 'Escape closes only the top layer').toBeVisible();
-      await expect(settingsInput, 'focus returns into the settings dialog').toBeFocused();
+      await expect(labelDialog(page), 'Escape closes only the top layer').toBeVisible();
+      await expect(labelInput, 'focus returns into the new label dialog').toBeFocused();
       await page.keyboard.press('Escape');
-      await expect(settingsDialog(page)).toBeHidden();
-      await expect(assistantPanel(page).getByRole('button', { name: 'Assistant settings' })).toBeFocused();
+      await expect(labelDialog(page)).toBeHidden();
     });
 
     test('every fixed element is the topmost thing at its own center', async ({ page }) => {

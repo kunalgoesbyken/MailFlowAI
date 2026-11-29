@@ -1,16 +1,27 @@
 import type { Page } from '@playwright/test';
 import {
+  CREDITS_LIMIT,
+  CREDITS_PATH,
   DEMO_ACCOUNT,
   DEMO_HEADER,
+  GROQ_KEY_HEADER,
   assistantPanel,
   composer,
+  creditsExhaustedResponse,
+  creditsHeaders,
   detailHeading,
   expect,
   fulfillStream,
+  goTo,
   isDesktop,
+  localStorageKeys,
+  localTime,
+  mockAi,
   mockChat,
   neverRespond,
   openDemo,
+  openEmail,
+  resetIn,
   sidebar,
   test,
   textChunks,
@@ -20,8 +31,7 @@ import {
   type AiCall,
 } from '../fixtures';
 
-const DEMO_LIMITED = 'The demo assistant limit is reached for now. Add your own free Groq key to keep going.';
-const settingsDialog = (page: Page) => page.getByRole('dialog', { name: 'Assistant settings' });
+const DEMO_OFF = 'The demo assistant is turned off on this server.';
 const input = (page: Page) => assistantPanel(page).getByPlaceholder('Ask the assistant');
 const sendButton = (page: Page) => assistantPanel(page).getByRole('button', { name: 'Send', exact: true });
 const stopButton = (page: Page) => assistantPanel(page).getByRole('button', { name: 'Stop' });
@@ -236,20 +246,30 @@ test.describe('assistant tool calls', () => {
 });
 
 test.describe('assistant failures', () => {
-  test('403 demo limit explains it and offers the key settings', async ({ demoPage: page, aiCalls }) => {
-    await mockChat(page, aiCalls, (route) => route.fulfill({ status: 403, json: { error: DEMO_LIMITED } }));
+  test('403 when the demo assistant is off explains it and offers no key', async ({ demoPage: page, aiCalls }) => {
+    await mockChat(page, aiCalls, (route) => route.fulfill({ status: 403, json: { error: DEMO_OFF } }));
     await openAssistant(page);
     await ask(page, 'hi');
-    await expect(errorNotice(page)).toContainText(DEMO_LIMITED);
-    await errorNotice(page).getByRole('button', { name: 'Add your Groq key' }).click();
-    await expect(settingsDialog(page)).toBeVisible();
+    await expect(errorNotice(page)).toHaveText(DEMO_OFF);
+    await expect(errorNotice(page).getByRole('button')).toHaveCount(0);
   });
 
-  test('429 rate limit shows the shared-key message', async ({ demoPage: page, aiCalls }) => {
+  test('503 not configured says so plainly', async ({ demoPage: page, aiCalls }) => {
+    await mockChat(page, aiCalls, (route) => route.fulfill({ status: 503, json: { error: 'ai_not_configured' } }));
+    await openAssistant(page);
+    await ask(page, 'hi');
+    await expect(errorNotice(page)).toHaveText('AI is not configured on this server.');
+    await expect(sendButton(page)).toBeDisabled();
+    await input(page).fill('try again');
+    await expect(sendButton(page)).toBeEnabled();
+  });
+
+  test('429 rate limit asks the user to wait and offers no key', async ({ demoPage: page, aiCalls }) => {
     await mockChat(page, aiCalls, (route) => route.fulfill({ status: 429, json: { error: 'rate_limited' } }));
     await openAssistant(page);
     await ask(page, 'hi');
-    await expect(errorNotice(page)).toContainText('The shared assistant is rate limited right now. Add your own free Groq key to keep going.');
+    await expect(errorNotice(page)).toHaveText('The assistant is rate limited right now. Wait a moment and try again.');
+    await expect(errorNotice(page).getByRole('button')).toHaveCount(0);
     await expect(sendButton(page)).toBeVisible();
   });
 
@@ -324,40 +344,171 @@ test.describe('assistant failures', () => {
   });
 });
 
-test.describe('Groq key settings', () => {
-  test('rejects keys without the gsk_ prefix', async ({ demoPage: page }) => {
+const reopenAssistant = async (page: Page): Promise<void> => {
+  if (await assistantPanel(page).isVisible()) await assistantPanel(page).getByRole('button', { name: 'Close assistant' }).click();
+  await expect(assistantPanel(page)).toHaveCount(0);
+  await openAssistant(page);
+};
+
+const closeAssistant = async (page: Page): Promise<void> => {
+  await assistantPanel(page).getByRole('button', { name: 'Close assistant' }).click();
+  await expect(assistantPanel(page)).toHaveCount(0);
+};
+
+const meter = (page: Page, remaining: number | string) =>
+  assistantPanel(page).getByText(`${remaining} of ${CREDITS_LIMIT} AI credits left today`, { exact: true });
+
+const usedMessage = async (page: Page, reset: string): Promise<string> => `Daily AI credits used. Resets at ${await localTime(page, reset)}`;
+
+test.describe('AI credits', () => {
+  test('the panel header shows the allowance from the server before any request', async ({ demoPage: page }) => {
     await openAssistant(page);
-    await assistantPanel(page).getByRole('button', { name: 'Assistant settings' }).click();
-    await settingsDialog(page).getByLabel('Groq API key').fill('sk-not-groq');
-    await expect(settingsDialog(page).getByText('A Groq key starts with gsk_')).toBeVisible();
-    await expect(settingsDialog(page).getByRole('button', { name: 'Save key' })).toBeDisabled();
+    await expect(meter(page, CREDITS_LIMIT)).toBeVisible();
+    await expect(assistantPanel(page).getByRole('heading', { name: 'Assistant' })).toBeVisible();
   });
 
-  test('a saved key is masked, sent with requests and can be removed', async ({ demoPage: page, aiCalls }) => {
-    await mockChat(page, aiCalls, (route) => fulfillStream(route, uiStream(textChunks('with key'))));
+  test('the remaining count follows the header of every chat response', async ({ demoPage: page, aiCalls }) => {
+    let remaining = CREDITS_LIMIT;
+    await mockChat(page, aiCalls, (route) => {
+      remaining -= 1;
+      return fulfillStream(route, uiStream(textChunks(`answer ${remaining}`)), creditsHeaders(remaining));
+    });
     await openAssistant(page);
-    await assistantPanel(page).getByRole('button', { name: 'Assistant settings' }).click();
-    await settingsDialog(page).getByLabel('Groq API key').fill('  gsk_test_abcd1234  ');
-    await settingsDialog(page).getByRole('button', { name: 'Save key' }).click();
-    await expect(settingsDialog(page)).toBeHidden();
-    await ask(page, 'hi');
-    await expect(assistantPanel(page).getByText('with key')).toBeVisible();
-    expect(chatCalls(aiCalls)[0].headers['x-groq-key']).toBe('gsk_test_abcd1234');
-    await assistantPanel(page).getByRole('button', { name: 'Assistant settings' }).click();
-    await expect(settingsDialog(page)).toContainText('Saved key: gsk_...1234');
-    await expect(settingsDialog(page)).not.toContainText('abcd1234');
-    await settingsDialog(page).getByRole('button', { name: 'Remove key' }).click();
-    await expect(settingsDialog(page)).not.toContainText('Saved key');
-    expect(await page.evaluate(() => localStorage.getItem('mailflow_groq_key'))).toBeNull();
+    await ask(page, 'one');
+    await expect(meter(page, 4)).toBeVisible();
+    await ask(page, 'two');
+    await expect(assistantPanel(page).getByText('answer 3')).toBeVisible();
+    await expect(meter(page, 3)).toBeVisible();
+    await expect(assistantPanel(page).getByText(/NaN|undefined/)).toHaveCount(0);
   });
 
-  test('with a saved key a 429 blames the user key, not the shared one', async ({ demoPage: page, aiCalls }) => {
-    await mockChat(page, aiCalls, (route) => route.fulfill({ status: 429, json: { error: 'rate_limited' } }));
+  test('a refund shows up: a failed turn that comes back with a higher count raises the meter again', async ({ demoPage: page, aiCalls }) => {
+    const counts = [4, 5];
+    await mockChat(page, aiCalls, (route) => {
+      const remaining = counts.shift() ?? CREDITS_LIMIT;
+      return remaining === 4
+        ? route.fulfill({ status: 502, headers: creditsHeaders(remaining), json: { error: 'The AI service failed' } })
+        : fulfillStream(route, uiStream(textChunks('fine')), creditsHeaders(remaining));
+    });
     await openAssistant(page);
-    await assistantPanel(page).getByRole('button', { name: 'Assistant settings' }).click();
-    await settingsDialog(page).getByLabel('Groq API key').fill('gsk_test_abcd1234');
-    await settingsDialog(page).getByRole('button', { name: 'Save key' }).click();
+    await ask(page, 'first');
+    await expect(meter(page, 4)).toBeVisible();
+    await ask(page, 'second');
+    await expect(meter(page, 5)).toBeVisible();
+  });
+
+  test('a 429 credits_exhausted disables the assistant and says when it resets', async ({ demoPage: page, aiCalls }) => {
+    const reset = resetIn(5);
+    await mockChat(page, aiCalls, (route) => route.fulfill(creditsExhaustedResponse(reset)));
+    await openAssistant(page);
+    await ask(page, 'one too many');
+    const message = await usedMessage(page, reset);
+    await expect(assistantPanel(page).getByRole('status').filter({ hasText: message })).toBeVisible();
+    await expect(sendButton(page)).toBeDisabled();
+    await expect(sendButton(page)).toHaveAttribute('title', message);
+    await expect(input(page)).toBeDisabled();
+    await expect(meter(page, 0)).toBeVisible();
+    await expect(errorNotice(page)).toHaveCount(0);
+    expect(chatCalls(aiCalls)).toHaveLength(1);
+  });
+
+  test('suggestion chips are disabled with the reset time once credits run out', async ({ demoPage: page, aiCalls }) => {
+    const reset = resetIn(5);
+    await page.route('**/api/ai/credits', (route) =>
+      route.fulfill({ status: 200, headers: creditsHeaders(0, reset), json: { limit: CREDITS_LIMIT, remaining: 0, resetAt: reset } })
+    );
+    await reopenAssistant(page);
+    const message = await usedMessage(page, reset);
+    const suggestion = assistantPanel(page).getByRole('button', { name: 'Show my unread emails' });
+    await expect(suggestion).toBeDisabled();
+    await expect(suggestion).toHaveAttribute('title', message);
+    await expect(input(page)).toBeDisabled();
+    expect(chatCalls(aiCalls)).toHaveLength(0);
+  });
+
+  test('every AI action elsewhere is disabled with the same message when credits are gone', async ({ demoPage: page }) => {
+    const reset = resetIn(5);
+    await page.route('**/api/ai/credits', (route) =>
+      route.fulfill({ status: 200, headers: creditsHeaders(0, reset), json: { limit: CREDITS_LIMIT, remaining: 0, resetAt: reset } })
+    );
+    await reopenAssistant(page);
+    await expect(meter(page, 0)).toBeVisible();
+    const message = await usedMessage(page, reset);
+    await closeAssistant(page);
+    await expect(page.getByRole('button', { name: 'Digest', exact: true })).toBeDisabled();
+    await expect(page.getByRole('button', { name: 'Digest', exact: true })).toHaveAttribute('title', message);
+    await goTo(page, 'automations');
+    await page.getByLabel('Describe a rule in your own words').fill('star hikes');
+    await expect(page.getByRole('button', { name: 'Create rule' })).toBeDisabled();
+    await expect(page.getByRole('button', { name: 'Create rule' })).toHaveAttribute('title', message);
+  });
+
+  test('a response without a reset time never locks the UI', async ({ demoPage: page, aiCalls }) => {
+    await mockChat(page, aiCalls, (route) =>
+      route.fulfill({ status: 429, headers: { ...creditsHeaders(0), 'x-ai-credits-reset': 'later' }, json: { error: 'credits_exhausted' } })
+    );
+    await openAssistant(page);
     await ask(page, 'hi');
-    await expect(errorNotice(page)).toContainText('Groq rate limit reached for your key.');
+    await expect(errorNotice(page)).toHaveText('Daily AI credits used.');
+    await expect(sendButton(page)).toBeDisabled();
+    await input(page).fill('again');
+    await expect(input(page)).toBeEnabled();
+    await expect(sendButton(page)).toBeEnabled();
+    await expect(page.getByText(/Invalid Date|NaN/)).toHaveCount(0);
+  });
+
+  for (const malformed of ['NaN', 'abc', '-1', '2.5', '', ' ', '1e999', '3 left', '0x10']) {
+    test(`a malformed remaining header (${JSON.stringify(malformed)}) is ignored, not shown as NaN`, async ({ demoPage: page, aiCalls }) => {
+      await mockChat(page, aiCalls, (route) => fulfillStream(route, uiStream(textChunks('still works')), creditsHeaders(malformed)));
+      await openAssistant(page);
+      await expect(meter(page, CREDITS_LIMIT)).toBeVisible();
+      await ask(page, 'hi');
+      await expect(assistantPanel(page).getByText('still works')).toBeVisible();
+      await expect(meter(page, CREDITS_LIMIT)).toBeVisible();
+      await expect(assistantPanel(page).getByText(/NaN|undefined|Infinity/)).toHaveCount(0);
+      await expect(sendButton(page)).toBeDisabled();
+      await input(page).fill('next');
+      await expect(sendButton(page)).toBeEnabled();
+    });
+  }
+
+  test('a malformed limit header hides the total instead of printing it', async ({ demoPage: page, aiCalls }) => {
+    await mockChat(page, aiCalls, (route) =>
+      fulfillStream(route, uiStream(textChunks('ok')), { ...creditsHeaders(2), 'x-ai-credits-limit': 'many' })
+    );
+    await openAssistant(page);
+    await ask(page, 'hi');
+    await expect(meter(page, 2)).toBeVisible();
+    await expect(assistantPanel(page).getByText(/NaN|undefined/)).toHaveCount(0);
+  });
+
+  test('no request ever carries a Groq key and there is no key UI', async ({ demoPage: page, aiCalls }) => {
+    await mockChat(page, aiCalls, (route) => fulfillStream(route, uiStream(textChunks('hello')), creditsHeaders(4)));
+    await openAssistant(page);
+    await ask(page, 'hi');
+    await expect(assistantPanel(page).getByText('hello')).toBeVisible();
+    expect(aiCalls.map((call) => call.path)).toContain('/api/chat');
+    expect(aiCalls.filter((call) => GROQ_KEY_HEADER in call.headers)).toEqual([]);
+    await expect(assistantPanel(page).getByRole('button', { name: /settings|key/i })).toHaveCount(0);
+    await expect(page.getByLabel(/groq/i)).toHaveCount(0);
+    await expect(page.getByRole('dialog', { name: /assistant settings/i })).toHaveCount(0);
+    expect((await localStorageKeys(page)).filter((key) => /groq/i.test(key))).toEqual([]);
+  });
+
+  test('no AI request is made until the user asks: opening mail and waiting spends nothing', async ({ demoPage: page, aiCalls }) => {
+    await openEmail(page, 'Saturday hike?');
+    await expect(page.getByRole('button', { name: 'Suggest replies' })).toBeVisible();
+    await page.waitForTimeout(1_500);
+    expect(aiCalls.filter((call) => call.path !== CREDITS_PATH)).toEqual([]);
+  });
+
+  test('Suggest replies is the explicit action that makes the one request', async ({ demoPage: page, aiCalls }) => {
+    await mockAi(page, aiCalls, '/api/ai/smart-replies', (route) =>
+      route.fulfill({ status: 200, headers: creditsHeaders(4), json: { replies: ['Count me in', 'Not this weekend'] } })
+    );
+    await openEmail(page, 'Saturday hike?');
+    await page.getByRole('button', { name: 'Suggest replies' }).click();
+    await expect(page.getByRole('button', { name: 'Count me in' })).toBeVisible();
+    expect(aiCalls.filter((call) => call.path === '/api/ai/smart-replies')).toHaveLength(1);
   });
 });

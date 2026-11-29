@@ -10,7 +10,7 @@ import { errorMessage } from '../errors';
 import { canUndo, describeEntry } from '../history';
 import { AI_DRAFT_LABEL } from '../labels';
 import { RUN_INTERVAL_MS, RUN_LIMITS } from '../runner';
-import { runAutomations } from '../schedule';
+import { runAutomationsNow } from '../schedule';
 import { undoHistoryEntry } from '../undo';
 import { useRulesStore } from '../store';
 import { useDraftVoice } from '../useDraftVoice';
@@ -24,7 +24,7 @@ const NOTE = `There is no server. Automations run only while MailFlow is open in
   RUN_INTERVAL_MS / MS_PER_MINUTE
 } minutes. They only see the inbox emails MailFlow has loaded in this tab, not older pages or other folders, only act on mail dated after a rule was turned on, and handle each email once per rule. Each run makes at most ${
   RUN_LIMITS.maxActions
-} changes and ${RUN_LIMITS.maxDrafts} drafts. Rules and history are saved in this browser only.`;
+} changes. Reply drafts use AI, so they are written only when you press Run now or Apply on a rule, up to ${RUN_LIMITS.maxDrafts} drafts and one AI credit each. Rules and history are saved in this browser only.`;
 
 function AutoDraftCard() {
   const settings = useRulesStore((state) => state.settings);
@@ -52,11 +52,12 @@ function AutoDraftCard() {
       <p className="text-xs text-neutral-500">
         For new emails that AI sorting marks as Needs reply, MailFlow writes a reply in your voice, saves it to Gmail Drafts and adds
         the label <code>{AI_DRAFT_LABEL}</code> to the email. Drafts are never sent: you review and send them yourself. The thread
-        text is sent to the AI model. At most {RUN_LIMITS.maxDrafts} drafts per run.
+        text is sent to the AI model. Drafts are written only when you press Run now, at most {RUN_LIMITS.maxDrafts} per run, and each one uses an
+        AI credit.
       </p>
       {enabled && triageMode !== 'on' && (
         <p className="text-xs text-warning">
-          AI sorting is off, so new emails are not marked Needs reply and no drafts are made. Turn on auto-sort in the inbox.
+          AI sorting is off, so new emails are not marked Needs reply and no drafts are made. Turn on Sort inbox with AI in the inbox settings.
         </p>
       )}
       {enabled && !profile && (
@@ -119,7 +120,7 @@ function RunStatus() {
   const voice = useDraftVoice();
 
   const runNow = (): void => {
-    runAutomations(voice.current).catch((error: unknown) => toast.error(errorMessage(error)));
+    runAutomationsNow(voice.current).catch((error: unknown) => toast.error(errorMessage(error)));
   };
 
   return (

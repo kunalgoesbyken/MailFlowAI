@@ -4,7 +4,7 @@ import { useAppStore } from '@/store';
 import { TRIAGE_CATEGORIES, TRIAGE_META } from '../categories';
 import { countByCategory } from '../selectors';
 import { useTriageStore, type TriageTab } from '../store';
-import { useAutoTriage } from '../useAutoTriage';
+import { useTriageRun } from '../useTriageRun';
 import { DigestDialog } from './DigestDialog';
 import { TriageNotice } from './TriageNotice';
 import { TriageProgress } from './TriageProgress';
@@ -13,7 +13,7 @@ import { TriageSettings } from './TriageSettings';
 type TabEntry = { tab: TriageTab; name: string; count: number | null };
 
 export function TriageBar() {
-  const { resume, stop } = useAutoTriage();
+  const { run, stop, pending } = useTriageRun();
   const inbox = useAppStore((state) => state.emails.inbox);
   const currentView = useAppStore((state) => state.currentView);
   const isSearchMode = useAppStore((state) => state.search.isSearchMode);
@@ -55,7 +55,7 @@ export function TriageBar() {
             </UnderlineTab>
           ))}
         </div>
-        <TriageProgress onStop={stop} onResume={resume} />
+        <TriageProgress pending={pending} onStop={stop} onRun={run} />
         <DigestDialog />
         <TriageSettings />
       </div>

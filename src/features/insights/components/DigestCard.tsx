@@ -1,5 +1,6 @@
 import { Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { useAiGate } from '@/lib/ai-credits-store';
 import { ACTION_LABELS, runSuggestion } from '../actions';
 import { DAY_MS, formatStamp } from '../format';
 import { DIGEST_DAYS, DIGEST_LIMITS } from '../limits';
@@ -11,6 +12,7 @@ const STALE_MS = DIGEST_DAYS * DAY_MS;
 export function DigestCard({ snapshot, disabled }: { snapshot: InsightsSnapshot; disabled: boolean }) {
   const loading = useInsightsStore((state) => state.digestLoading);
   const error = useInsightsStore((state) => state.digestError);
+  const aiGate = useAiGate();
   const { digest } = snapshot;
   const stale = digest !== null && (Date.now() - digest.generatedAt > STALE_MS || digest.basedOnFetchedAt !== snapshot.fetchedAt);
 
@@ -20,7 +22,13 @@ export function DigestCard({ snapshot, disabled }: { snapshot: InsightsSnapshot;
         <h3 id="insights-digest" className="flex-1 text-sm font-medium">
           Weekly digest
         </h3>
-        <Button size="sm" variant={digest ? 'outline' : 'default'} disabled={loading || disabled} onClick={() => void generateDigest()}>
+        <Button
+          size="sm"
+          variant={digest ? 'outline' : 'default'}
+          disabled={loading || disabled || aiGate.disabled}
+          title={aiGate.title}
+          onClick={() => void generateDigest()}
+        >
           {loading && <Loader2 className="animate-spin" />}
           {digest ? 'Write again' : 'Write weekly digest'}
         </Button>

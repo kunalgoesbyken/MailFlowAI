@@ -4,17 +4,15 @@ import {
   ALL_VIEWS,
   BASE_USE,
   CORE_SIZES,
-  assistantPanel,
   composeDialog,
   emailRows,
   gotoView,
   mainRegion,
-  openAssistant,
   openDemo,
   openThread,
   paletteDialog,
   resetFocus,
-  settingsDialog,
+  labelDialog,
   sidebar,
   sidebarNav,
   tabWalk,
@@ -157,11 +155,10 @@ test.describe('dialogs', () => {
     await expectFocusReturns(page, page.getByRole('button', { name: 'Toggle theme' }), () => page.keyboard.press('Control+k'), paletteDialog(page), 'palette');
   });
 
-  test('assistant settings traps focus and Escape restores it', async ({ page }) => {
+  test('new label dialog traps focus and Escape restores it', async ({ page }) => {
     await openDemo(page);
-    await openAssistant(page);
-    const trigger = assistantPanel(page).getByRole('button', { name: 'Assistant settings' });
-    await expectFocusReturns(page, trigger, () => page.keyboard.press('Enter'), settingsDialog(page), 'settings');
+    const trigger = sidebar(page).getByRole('button', { name: 'New label' });
+    await expectFocusReturns(page, trigger, () => page.keyboard.press('Enter'), labelDialog(page), 'new label');
   });
 
   test('keyboard shortcuts help traps focus and Escape restores it', async ({ page }) => {

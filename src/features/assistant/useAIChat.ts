@@ -3,7 +3,6 @@ import { DefaultChatTransport } from 'ai';
 import { useMemo } from 'react';
 import { useAppStore } from '@/store';
 import type { Email } from '@/types/email';
-import { aiHeaders } from '@/lib/ai-client';
 import { truncateText } from '@/lib/prompt';
 import { useCurrentFilters } from '@/features/mail/list/useVisibleEmails';
 import { runAppTools } from './app-tools';
@@ -41,7 +40,7 @@ export function useAIChat() {
   );
 
   const chat = useChat({
-    transport: new DefaultChatTransport({ api: '/api/chat', headers: aiHeaders, fetch: chatFetch }),
+    transport: new DefaultChatTransport({ api: '/api/chat', fetch: chatFetch }),
     onFinish: ({ message }) => runAppTools(message),
   });
 

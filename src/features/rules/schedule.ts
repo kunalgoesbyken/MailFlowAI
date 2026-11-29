@@ -35,11 +35,14 @@ const enqueue = (task: () => Promise<RunSummary>): Promise<RunSummary> => {
 export const runAutomations = (voice: DraftVoice): Promise<RunSummary> => {
   pendingScheduled ??= enqueue(() => {
     pendingScheduled = null;
-    return report(() => withLock(() => execute({ voice }), false));
+    return report(() => withLock(() => execute({ voice, allowDrafts: false }), false));
   });
   return pendingScheduled;
 };
 
+export const runAutomationsNow = (voice: DraftVoice): Promise<RunSummary> =>
+  enqueue(() => report(() => withLock(() => execute({ voice, allowDrafts: true }), true)));
+
 export const applyRuleNow = (ruleId: string, voice: DraftVoice): Promise<RunSummary> =>
-  enqueue(() => report(() => withLock(() => execute({ voice, onlyRuleId: ruleId }), true)));
+  enqueue(() => report(() => withLock(() => execute({ voice, onlyRuleId: ruleId, allowDrafts: true }), true)));
 

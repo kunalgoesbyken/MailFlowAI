@@ -9,7 +9,7 @@ import {
   openCompose,
   openDemo,
   openPalette,
-  openSettings,
+  openLabelDialog,
   openThread,
   settle,
 } from './helpers';
@@ -25,7 +25,7 @@ const scenes: { name: string; show: (page: Page) => Promise<void> }[] = [
   { name: 'thread', show: async (page) => void (await openThread(page)) },
   { name: 'compose', show: async (page) => void (await openCompose(page)) },
   { name: 'palette', show: (page) => openPalette(page) },
-  { name: 'settings', show: async (page) => void (await openSettings(page)) },
+  { name: 'settings', show: async (page) => void (await openLabelDialog(page)) },
   { name: 'automations', show: (page) => gotoView(page, 'automations') },
   {
     name: 'empty-search',

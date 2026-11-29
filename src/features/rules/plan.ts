@@ -63,7 +63,7 @@ const inWindow = (email: Email, since: number | null, now: number): boolean => {
   return Number.isFinite(sentAt) && sentAt >= since - CLOCK_SKEW_MS && sentAt >= now - LEDGER_RETENTION_MS;
 };
 
-const wantsDraft = (source: PlanSource): string | null => {
+export const wantsDraft = (source: PlanSource): string | null => {
   if (!source.rule) return '';
   const action = source.rule.actions.find((item) => item.type === 'draftReply');
   return action ? action.instruction : null;

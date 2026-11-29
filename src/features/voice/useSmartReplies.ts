@@ -48,27 +48,17 @@ export const useSmartReplies = (thread: Email[] | null) => {
   const needsReply = !!last && expectsReply(last, user?.emailAddress);
 
   useEffect(() => {
-    setReplies([]);
-    if (!lastId || !needsReply) return;
+    setReplies(needsReply && lastId ? (cache.get(lastId) ?? []) : []);
+    return cancel;
+  }, [lastId, needsReply, cancel]);
 
-    const cached = cache.get(lastId);
-    if (cached) {
-      setReplies(cached);
-      return;
-    }
-
-    const timer = setTimeout(async () => {
-      const result = await run();
-      if (!result) return;
-      remember(lastId, result);
-      setReplies(result);
-    }, VOICE_LIMITS.smartReplyDebounceMs);
-
-    return () => {
-      clearTimeout(timer);
-      cancel();
-    };
-  }, [lastId, needsReply, run, cancel]);
+  const suggest = async (): Promise<void> => {
+    if (!lastId) return;
+    const result = await run();
+    if (!result) return;
+    remember(lastId, result);
+    setReplies(result);
+  };
 
   const pick = (text: string): void => {
     if (!thread?.length) return;
@@ -76,5 +66,5 @@ export const useSmartReplies = (thread: Email[] | null) => {
     openCompose(buildReplyCompose(email, { to, draft: text, isAIComposed: true }));
   };
 
-  return { replies, pick, isLoading: task.isLoading, error: task.error };
+  return { replies, suggest, canSuggest: needsReply && replies.length === 0, pick, isLoading: task.isLoading, error: task.error };
 };

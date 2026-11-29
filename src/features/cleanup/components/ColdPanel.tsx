@@ -1,4 +1,5 @@
 import { Button } from '@/components/ui/button';
+import { useAiGate } from '@/lib/ai-credits-store';
 import { senderLabel } from '@/features/safe-html/sender-label';
 import { COLD_SIGNALS } from '../data/cold-signals';
 import { borderlineForAi, type ColdRow } from '../cold';
@@ -35,6 +36,8 @@ export function ColdPanel({
   onAskAi,
   onApply,
 }: ColdPanelProps) {
+  const aiGate = useAiGate();
+
   if (!analyzed) {
     return (
       <div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center text-sm text-neutral-500">
@@ -65,9 +68,9 @@ export function ColdPanel({
           <Button
             size="sm"
             variant="outline"
-            disabled={busy}
+            disabled={busy || aiGate.disabled}
             onClick={onAskAi}
-            title="Sends the sender, subject and a short snippet of these emails to the AI provider"
+            title={aiGate.title ?? 'Sends the sender, subject and a short snippet of these emails to the AI provider'}
           >
             Ask AI about {askAiCount} unsure
           </Button>

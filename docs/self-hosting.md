@@ -1,6 +1,6 @@
 # Self-hosting
 
-MailFlowAI is one Next.js app. There is no database to run. You need three things: a Google OAuth client, a Groq key (optional if visitors bring their own), and somewhere to run Node.
+MailFlowAI is one Next.js app. There is no database to run. You need three things: a Google OAuth client, a Groq key (required for any AI feature), and somewhere to run Node.
 
 ## 1. Create the Google Cloud project
 
@@ -34,12 +34,13 @@ Copy `.env.example` to `.env.local` and fill it in.
 | `NEXT_PUBLIC_GMAIL_CLIENT_ID` | Browser and server, inlined at build time | Yes, to sign in | Rebuild after changing it. The server also uses it to check that incoming tokens were issued to your client. |
 | `NEXT_PUBLIC_GMAIL_REDIRECT_URI` | Browser, inlined at build time | No | Defaults to `<origin>/auth/callback`. |
 | `GMAIL_CLIENT_SECRET` | Server only, `/api/auth/token` | Yes, to sign in | Never prefix with `NEXT_PUBLIC_`. |
-| `GROQ_API_KEY` | Server only, AI routes | No | Without it, signed-in users must paste their own Groq key in the assistant settings, and the demo assistant needs a visitor key too. |
-| `MAILFLOW_DEMO_AI` | Server only | No | Set to `off` so demo visitors cannot use `GROQ_API_KEY`. They can still paste their own key. |
+| `GROQ_API_KEY` | Server only, AI routes | For AI | The only key the AI uses. Users never enter a key. Without it every AI route answers 503 `ai_not_configured` and the app says AI is not configured on this server. |
+| `AI_DAILY_CREDITS` | Server only, AI routes | No | AI requests each user may make per UTC day. Whole number from 1 to 10000, default 5. An invalid value makes AI routes answer 503. |
+| `MAILFLOW_DEMO_AI` | Server only | No | Set to `off` so demo visitors cannot use `GROQ_API_KEY`. |
 | `TRUSTED_PROXY_HOPS` | Server only | Behind a reverse proxy | How many proxies in front of the app append to `X-Forwarded-For`. The client IP is read that many entries from the right. Ignored on Vercel, which provides its own client IP header. |
 | `NEXT_STANDALONE` | Build time | No | `1` emits a standalone server. The Dockerfile sets it. |
 
-Without `GROQ_API_KEY`, every AI request must carry a visitor key in the `x-groq-key` header. The app does this for you when the user saves a key. Keys must start with `gsk_`.
+Every AI request is made with `GROQ_API_KEY`, so you pay for what your users spend. `AI_DAILY_CREDITS` is what bounds that cost per person. See [AI credits](#ai-credits).
 
 ## 4. Run it
 
@@ -95,8 +96,9 @@ Run it behind a reverse proxy that terminates TLS and appends the client address
 ## 5. Things to know when running it for others
 
 - The rate limiters live in process memory. They are per server instance and reset on restart, so on a multi-instance deployment each instance counts separately.
-- Anyone who can reach the demo route can spend `GROQ_API_KEY` up to the demo limits below. Set `MAILFLOW_DEMO_AI=off` if you do not want that.
-- Background features (snooze wake-ups, follow-up reminders, auto-triage, automations) run in the open browser tab. With the tab closed, nothing happens until the next visit.
+- Anyone who can reach the demo route can spend `GROQ_API_KEY` up to the daily credits per client IP and the global demo cap below. Set `MAILFLOW_DEMO_AI=off` if you do not want that.
+- The AI credit counters are in process memory too. On serverless hosts such as Vercel they are per instance and reset on a cold start, so the limit is best effort.
+- Background features (snooze wake-ups, follow-up reminders, automation rules) run in the open browser tab. With the tab closed, nothing happens until the next visit. Nothing in the background calls AI: sorting the inbox, reply drafts, smart replies and digests run only when the user presses the button, so they never spend credits on their own.
 - Security headers come from `vercel.json`. Outside Vercel, add equivalent headers in your proxy.
 
 ## Rate limits
@@ -107,16 +109,25 @@ Request limits are in `src/lib/ai-route.ts` (`AI_ROUTE_LIMITS` and `DEMO_LIMITS`
 | :-- | :-- | :-- |
 | Per client IP | Every AI request | 60 per minute |
 | Per signed-in user | Every AI request with a Google token | 20 per minute |
-| Per demo visitor | Demo AI requests that use `GROQ_API_KEY` | 20 per 10 minutes, per client IP |
-| Global demo cap | All demo AI requests that use `GROQ_API_KEY`, together | 200 per 10 minutes |
+| Global demo cap | All demo AI requests, together | 200 per 10 minutes |
 
-Demo visitors who paste their own Groq key are not counted against the two demo limits. The global demo cap is what bounds the cost of a public demo, no matter how many addresses the requests come from.
+The global demo cap bounds the cost of a public demo, no matter how many addresses the requests come from. The daily credits below apply on top of these limits.
+
+### AI credits
+
+Each user gets `AI_DAILY_CREDITS` credits per UTC day. The counter is keyed by the verified Google address, or by client IP for demo requests, which have no Google account.
+
+- One credit is one user-initiated AI request. A whole assistant chat turn, with all its tool calls, costs one.
+- The credit is reserved before Groq is called and refunded when Groq fails (5xx, network error, timeout, provider rate limit). Requests rejected for being invalid are not refunded.
+- When a user has none left, the route answers `429` with `{ "error": "credits_exhausted", "resetAt": "<ISO time>" }`.
+- Every AI response carries `x-ai-credits-remaining`, `x-ai-credits-limit` and `x-ai-credits-reset` (ISO time). `GET /api/ai/credits` returns the same numbers without spending a credit.
+- Counters live in server memory, and expired entries are pruned, so memory stays bounded. On serverless hosts counts are per instance and reset on cold starts, so treat the limit as best effort. Behind your own proxy, set `TRUSTED_PROXY_HOPS`, or every demo visitor shares one allowance.
 
 How the client IP is found:
 
 - **On Vercel**, from the platform's `x-vercel-forwarded-for` header. Nothing to configure.
 - **Behind your own proxy**, from `X-Forwarded-For`, counting `TRUSTED_PROXY_HOPS` entries from the right. Entries further left are written by the client and are not trusted. Set the number to exactly the proxies you run: too high and clients can pick their own address, too low and every request looks like it comes from your proxy.
-- **With `TRUSTED_PROXY_HOPS` unset**, the server does not trust the header at all. Every request then falls into one shared per-IP bucket with a higher limit, and all demo visitors share one per-visitor budget. The per-user and global demo limits still apply.
+- **With `TRUSTED_PROXY_HOPS` unset**, the server does not trust the header at all. Every request then falls into one shared per-IP bucket with a higher limit, and all demo visitors share one daily credit allowance. The per-user and global demo limits still apply.
 
 ## Troubleshooting
 
@@ -126,5 +137,6 @@ How the client IP is found:
 | `Access blocked: app has not completed verification` | The signing-in account is not on the test user list. |
 | Sign-in works but returns after a week | Refresh tokens from apps in Testing expire after 7 days. |
 | `OAuth is not configured` | `GMAIL_CLIENT_SECRET` or `NEXT_PUBLIC_GMAIL_CLIENT_ID` is missing on the server. |
-| `AI is not configured` | No `GROQ_API_KEY` on the server and the request carried no `x-groq-key`. Save a key in the assistant settings. |
+| `AI is not configured on this server` | No `GROQ_API_KEY` on the server. AI routes answer 503 `ai_not_configured` until it is set. |
+| Everyone runs out of credits quickly | `AI_DAILY_CREDITS` is low, or `TRUSTED_PROXY_HOPS` is unset so every demo visitor shares one allowance. |
 | Client ID change has no effect | It is inlined at build time. Rebuild. |

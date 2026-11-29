@@ -3,6 +3,7 @@ import { Send, Square, Trash2 } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import type { UIMessage } from 'ai';
 import { cn } from '@/lib/utils';
+import { useAiGate } from '@/lib/ai-credits-store';
 import { useAIChat } from './useAIChat';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
@@ -21,12 +22,9 @@ const getText = (msg: UIMessage): string =>
     .join('\n\n')
     .trim();
 
-type AssistantChatProps = {
-  onOpenSettings?: () => void;
-};
-
-export const AssistantChat = memo(function AssistantChat({ onOpenSettings }: AssistantChatProps) {
+export const AssistantChat = memo(function AssistantChat() {
   const { messages, sendMessage, setMessages, stop, status, error } = useAIChat();
+  const aiGate = useAiGate();
   const [input, setInput] = useState('');
   const endRef = useRef<HTMLDivElement>(null);
 
@@ -38,10 +36,10 @@ export const AssistantChat = memo(function AssistantChat({ onOpenSettings }: Ass
 
   const send = useCallback((text: string) => {
     const trimmed = text.trim();
-    if (!trimmed || isBusy) return;
+    if (!trimmed || isBusy || aiGate.disabled) return;
     setInput('');
     sendMessage(trimmed);
-  }, [isBusy, sendMessage]);
+  }, [isBusy, aiGate.disabled, sendMessage]);
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === 'Enter' && !e.shiftKey) {
@@ -64,7 +62,9 @@ export const AssistantChat = memo(function AssistantChat({ onOpenSettings }: Ass
               <button
                 key={suggestion}
                 onClick={() => send(suggestion)}
-                className="block w-full rounded-lg border border-neutral-200 px-3 py-2 text-left text-sm hover:bg-neutral-100 dark:border-neutral-800 dark:hover:bg-neutral-800"
+                disabled={aiGate.disabled}
+                title={aiGate.title}
+                className="block w-full rounded-lg border border-neutral-200 px-3 py-2 text-left text-sm hover:bg-neutral-100 disabled:opacity-50 disabled:hover:bg-transparent dark:border-neutral-800 dark:hover:bg-neutral-800"
               >
                 {suggestion}
               </button>
@@ -93,11 +93,16 @@ export const AssistantChat = memo(function AssistantChat({ onOpenSettings }: Ass
         ))}
 
         {isWorking && <p className="text-xs text-neutral-600 dark:text-neutral-400">Thinking...</p>}
-        {error && <ChatError error={error} onOpenSettings={onOpenSettings} />}
+        {error && !aiGate.disabled && <ChatError error={error} />}
         <div ref={endRef} />
       </div>
 
       <div className="p-3">
+        {aiGate.title && (
+          <p role="status" className="mb-2 text-xs text-neutral-600 dark:text-neutral-400">
+            {aiGate.title}
+          </p>
+        )}
         <div className="flex items-end gap-1 rounded-2xl border border-neutral-300 bg-surface py-1 pl-3 pr-1 dark:border-neutral-700">
           <Textarea
             value={input}
@@ -105,6 +110,7 @@ export const AssistantChat = memo(function AssistantChat({ onOpenSettings }: Ass
             onKeyDown={handleKeyDown}
             placeholder="Ask the assistant"
             aria-label="Message the assistant"
+            disabled={aiGate.disabled}
             dir="auto"
             rows={2}
             className="min-h-0 resize-none border-0 bg-transparent px-0 pointer-coarse:text-base"
@@ -114,7 +120,7 @@ export const AssistantChat = memo(function AssistantChat({ onOpenSettings }: Ass
               <Square />
             </Button>
           ) : (
-            <Button size="icon" variant="ghost" onClick={() => send(input)} disabled={!input.trim()} aria-label="Send" title="Send">
+            <Button size="icon" variant="ghost" onClick={() => send(input)} disabled={!input.trim() || aiGate.disabled} aria-label="Send" title={aiGate.title ?? 'Send'}>
               <Send />
             </Button>
           )}

@@ -17,7 +17,7 @@ export function TriageSettings() {
       </PopoverTrigger>
       <PopoverContent align="end" className="flex flex-col gap-2 text-sm">
         <label className="flex items-center justify-between gap-3 font-medium">
-          Auto-sort inbox with AI
+          Sort inbox with AI
           <input
             type="checkbox"
             role="switch"
@@ -27,9 +27,10 @@ export function TriageSettings() {
           />
         </label>
         <p className="text-xs text-neutral-500">
-          When on, MailFlowAI adds Gmail labels named <code>{LABEL_PREFIX}&lt;Category&gt;</code> to your messages and
-          sends the sender, subject and a short snippet of unsorted emails to the AI model. Turning it off keeps the
-          labels you already have.
+          When on, the inbox shows a Sort inbox button. Pressing it adds Gmail labels named{' '}
+          <code>{LABEL_PREFIX}&lt;Category&gt;</code> to your messages and sends the sender, subject and a short snippet
+          of unsorted emails to the AI model. Each batch of emails uses one AI credit, and nothing is sorted until you
+          press the button. Turning it off keeps the labels you already have.
         </p>
       </PopoverContent>
     </Popover>

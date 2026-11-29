@@ -16,6 +16,5 @@ export const VOICE_LIMITS = {
   draftChars: 6000,
   smartReplies: 3,
   smartReplyChars: 100,
-  smartReplyDebounceMs: 600,
   smartReplyCacheSize: 50,
 } as const;

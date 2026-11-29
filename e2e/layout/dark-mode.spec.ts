@@ -14,7 +14,7 @@ import {
   openCompose,
   openDemo,
   openPalette,
-  openSettings,
+  openLabelDialog,
   openThread,
   probe,
   setAppTheme,
@@ -91,7 +91,7 @@ for (const size of [CORE_SIZES.mobile, CORE_SIZES.laptop]) {
       expect.soft(await probe.lightSurfaces(page), 'compose: light surfaces in dark mode').toEqual([]);
       await composeDialog(page).getByRole('button', { name: 'Close', exact: true }).click();
       await openAssistant(page);
-      await openSettings(page);
+      await openLabelDialog(page);
       expect.soft(await probe.lightSurfaces(page), 'settings: light surfaces in dark mode').toEqual([]);
       await page.keyboard.press('Escape');
       await openPalette(page);

@@ -3,7 +3,7 @@ import { toast } from 'sonner';
 import { useAppStore } from '@/store';
 import { registerCommands } from '@/features/flow/commands';
 import { RUN_INTERVAL_MS } from '../runner';
-import { runAutomations } from '../schedule';
+import { runAutomations, runAutomationsNow } from '../schedule';
 import { useRulesStore, type RunSummary } from '../store';
 import { useDraftVoice } from '../useDraftVoice';
 
@@ -26,8 +26,8 @@ export function RulesRoot() {
   const active = isAuthenticated && !!account;
 
   const run = useCallback(
-    (notify: boolean) =>
-      runAutomations(voice.current)
+    (start: typeof runAutomations, notify: boolean) =>
+      start(voice.current)
         .then((summary) => {
           if (notify) announce(summary);
           return summary;
@@ -45,9 +45,9 @@ export function RulesRoot() {
 
   useEffect(() => {
     if (!active) return;
-    const interval = setInterval(() => void run(true), RUN_INTERVAL_MS);
+    const interval = setInterval(() => void run(runAutomations, true), RUN_INTERVAL_MS);
     const runWhenVisible = (): void => {
-      if (document.visibilityState === 'visible') void run(true);
+      if (document.visibilityState === 'visible') void run(runAutomations, true);
     };
     document.addEventListener('visibilitychange', runWhenVisible);
     return () => {
@@ -58,7 +58,7 @@ export function RulesRoot() {
 
   useEffect(() => {
     if (!active || inbox.length === 0) return;
-    const timer = setTimeout(() => void run(true), SYNC_DEBOUNCE_MS);
+    const timer = setTimeout(() => void run(runAutomations, true), SYNC_DEBOUNCE_MS);
     return () => clearTimeout(timer);
   }, [active, inbox, run]);
 
@@ -78,7 +78,7 @@ export function RulesRoot() {
           group: 'Automations',
           keywords: ['rules', 'apply'],
           run: async () => {
-            const summary = await run(false);
+            const summary = await run(runAutomationsNow, false);
             if (summary) toast.success(summary.emails > 0 ? `Handled ${summary.emails} emails` : 'Nothing new to handle');
           },
         },

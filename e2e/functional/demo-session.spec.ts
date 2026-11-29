@@ -1,21 +1,27 @@
 import type { Page } from '@playwright/test';
 import {
   DEMO_ACCOUNT,
+  GROQ_KEY_HEADER,
+  creditsHeaders,
   emailRow,
   expect,
+  fulfillStream,
   goTo,
   indexedDbNames,
   isDesktop,
   localStorageKeys,
   loadAllPages,
   mockAi,
+  mockChat,
   openDemo,
   openEmail,
   openPalette,
   runCommand,
   sidebar,
   test,
+  textChunks,
   toast,
+  uiStream,
 } from '../fixtures';
 
 const banner = (page: Page) => page.getByRole('status').filter({ hasText: "You're in the demo." });
@@ -139,14 +145,19 @@ test.describe('nothing from the demo is left behind after Exit demo', () => {
     expect(stored).not.toContain(DEMO_ACCOUNT);
   });
 
-  test('a Groq key typed into the demo is not kept for the next visitor', async ({ demoPage: page }) => {
-    if (!(await page.getByRole('complementary', { name: 'Assistant' }).isVisible())) await page.getByRole('button', { name: 'Toggle assistant' }).click();
-    await page.getByRole('button', { name: 'Assistant settings' }).click();
-    await page.getByLabel('Groq API key').fill('gsk_demo_visitor_key');
-    await page.getByRole('button', { name: 'Save key' }).click();
-    await expect.poll(() => demoKeys(page)).toContainEqual(expect.stringContaining('mailflow_groq_key'));
+  test('using AI in the demo keeps no key and no credit state in the browser', async ({ demoPage: page, aiCalls }) => {
+    await mockChat(page, aiCalls, (route) => fulfillStream(route, uiStream(textChunks('hi from the mock')), creditsHeaders(4)));
+    const panel = page.getByRole('complementary', { name: 'Assistant' });
+    if (!(await panel.isVisible())) await page.getByRole('button', { name: 'Toggle assistant' }).click();
+    await panel.getByPlaceholder('Ask the assistant').fill('hello');
+    await panel.getByRole('button', { name: 'Send', exact: true }).click();
+    await expect(panel.getByText('hi from the mock')).toBeVisible();
+    await expect(panel.getByText('4 of 5 AI credits left today', { exact: true })).toBeVisible();
+    const stored = await page.evaluate(() => JSON.stringify([...Object.entries(localStorage), ...Object.entries(sessionStorage)]));
+    expect(stored).not.toMatch(/groq|credit/i);
+    expect(aiCalls.filter((call) => GROQ_KEY_HEADER in call.headers)).toEqual([]);
     await exitDemo(page);
-    expect(await page.evaluate(() => localStorage.getItem('mailflow_groq_key'))).toBeNull();
     expect(await demoKeys(page)).toEqual([]);
+    expect(await page.evaluate(() => Object.keys(localStorage).filter((key) => /groq/i.test(key)))).toEqual([]);
   });
 });
