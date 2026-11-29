@@ -18,7 +18,7 @@ export function useAIChat() {
     compose,
     setSelectedEmailId,
     setCurrentView,
-    setCompose,
+    openCompose,
   } = useAppStore();
 
   const context = useMemo(() => ({
@@ -51,17 +51,7 @@ export function useAIChat() {
     compose.isOpen,
   ]);
 
-  const openDraft = (to: string, subject: string, body: string) =>
-    setCompose({
-      isOpen: true,
-      to,
-      subject,
-      body,
-      cc: '',
-      bcc: '',
-      isSending: false,
-      isAIComposed: true,
-    });
+  const openDraft = (to: string, subject: string, body: string) => openCompose({ to, subject, body, isAIComposed: true });
 
   const hasEmail = (emailId: string): boolean => {
     const { inbox, sent } = useAppStore.getState().emails;

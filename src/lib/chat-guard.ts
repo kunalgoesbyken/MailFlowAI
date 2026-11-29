@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import type { UIMessage } from 'ai';
 import { INVISIBLE_CHARS, truncateText } from '@/lib/prompt';
+import { VIEWS } from '@/types/email';
 
 export const CHAT_LIMITS = {
   maxBodyBytes: 192 * 1024,
@@ -33,7 +34,6 @@ const MAX_TOKEN_CHARS = 2048;
 const TOKEN_CACHE_TTL_MS = 5 * 60 * 1000;
 const MAX_TOKEN_CACHE = 1000;
 const MAX_LIMITER_KEYS = 10000;
-const VIEWS = ['inbox', 'sent', 'compose', 'detail', 'drafts'];
 
 export class HttpError extends Error {
   constructor(
@@ -308,7 +308,7 @@ export const buildChatContext = (raw: unknown): ChatContext => {
   const counts = isRecord(raw.emailCount) ? raw.emailCount : {};
 
   const data: ChatContextData = {
-    currentView: typeof raw.currentView === 'string' && VIEWS.includes(raw.currentView) ? raw.currentView : null,
+    currentView: typeof raw.currentView === 'string' && (VIEWS as readonly string[]).includes(raw.currentView) ? raw.currentView : null,
     selectedEmailId,
     filters: {
       query: cleanOrNull(filters.query, 200),

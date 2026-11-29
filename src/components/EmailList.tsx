@@ -161,7 +161,7 @@ export const EmailList = memo(function EmailList({
         />
       ))}
 
-      {pagination?.hasMore && (
+      {pagination?.nextPageToken && (
         <div className="p-3 text-center">
           <Button variant="outline" onClick={onLoadMore} disabled={isLoading}>
             {isLoading ? 'Loading...' : `Load more (${emails.length} loaded)`}

@@ -1,65 +1,53 @@
-import type { Email, FilterState, ViewType, UserProfile, PaginationState, SortOrder } from './email';
+import type { Email, FilterState, Folder, FolderPage, FolderPaginationState, PaginationStatus, SortOrder, UserProfile, ViewType } from './email';
 
-export interface SearchState {
+export type SearchState = {
   results: Email[];
   query: string;
   timestamp: number | null;
   isSearchMode: boolean;
-}
+};
 
-export interface AppState {
+export type ComposeState = {
+  isOpen: boolean;
+  to: string;
+  subject: string;
+  body: string;
+  cc?: string;
+  bcc?: string;
+  isAIComposed: boolean;
+};
+
+export type AppState = {
   user: UserProfile | null;
   isAuthenticated: boolean;
-  accessToken: string | null;
 
   currentView: ViewType;
   selectedEmailId: string | null;
   activeThread: Email[] | null;
+  isThreadLoading: boolean;
 
-  emails: {
-    inbox: Email[];
-    sent: Email[];
-  };
-  filters: {
-    inbox: FilterState;
-    sent: FilterState;
-  };
-
-  pagination: PaginationState;
+  emails: Record<Folder, Email[]>;
+  filters: Record<Folder, FilterState>;
+  pagination: Record<Folder, FolderPaginationState>;
 
   search: SearchState;
-
-  isLoading: boolean;
-  isSending: boolean;
-
-  lastSyncTime: Date | null;
-
+  compose: ComposeState;
   sortOrder: SortOrder;
+};
 
-  compose: {
-    isOpen: boolean;
-    to: string;
-    subject: string;
-    body: string;
-    cc?: string;
-    bcc?: string;
-    isSending: boolean;
-    isAIComposed: boolean;
-  };
-}
-
-export interface AppActions {
+export type AppActions = {
   setUser: (user: UserProfile | null) => void;
-  setAccessToken: (token: string | null) => void;
-  setIsAuthenticated: (isAuthenticated: boolean) => void;
   logout: () => void;
 
   setCurrentView: (view: ViewType) => void;
   setSelectedEmailId: (id: string | null) => void;
   setActiveThread: (thread: Email[] | null) => void;
+  setIsThreadLoading: (loading: boolean) => void;
 
-  setEmails: (type: 'inbox' | 'sent', emails: Email[]) => void;
+  setEmails: (folder: Folder, emails: Email[]) => void;
   updateEmail: (id: string, updates: Partial<Email>) => void;
+  setFolderStatus: (folder: Folder, status: PaginationStatus) => void;
+  setFolderPage: (folder: Folder, page: FolderPage) => void;
 
   setFilters: (filters: FilterState) => void;
   clearFilters: () => void;
@@ -68,27 +56,11 @@ export interface AppActions {
   setSearchResults: (results: Email[], query: string) => void;
   clearSearch: () => void;
 
-  setIsLoading: (loading: boolean) => void;
-  setIsSending: (sending: boolean) => void;
-
-  setLastSyncTime: (time: Date) => void;
-
   setSortOrder: (order: SortOrder) => void;
 
-  setCompose: (compose: {
-    isOpen: boolean;
-    to: string;
-    subject: string;
-    body: string;
-    cc?: string;
-    bcc?: string;
-    isSending: boolean;
-    isAIComposed: boolean;
-  }) => void;
+  setCompose: (compose: ComposeState) => void;
+  openCompose: (draft: Partial<Omit<ComposeState, 'isOpen'>>) => void;
   resetCompose: () => void;
+};
 
-  setPagination: (type: 'inbox' | 'sent', updates: Partial<import('./email').FolderPaginationState>) => void;
-  resetAllPagination: () => void;
-}
-
-export interface AppStore extends AppState, AppActions { }
+export type AppStore = AppState & AppActions;

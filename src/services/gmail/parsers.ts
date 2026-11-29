@@ -1,127 +1,73 @@
-import type {
-  Email,
-  EmailAddress,
-  GmailMessage,
-  GmailMessagePayload,
-} from '@/types/email';
+import type { Email, EmailAddress, GmailMessage, GmailMessagePayload } from '@/types/email';
 import { base64UrlDecode } from '@/lib/utils';
-import { parseAddress, parseAddressList } from './address';
+import { parseAddressList } from './address';
 import { headerValue } from './headers';
 import { collectAttachments } from './attachments';
 
-/**
- * Parse a Gmail message to our Email format
- */
-export function parseMessage(message: GmailMessage): Email {
-  const getHeader = (name: string): string => headerValue(message, name) ?? '';
+const PLAIN = 'text/plain';
+const HTML = 'text/html';
+const NO_SUBJECT = '(No subject)';
+const UNKNOWN_SENDER: EmailAddress = { email: 'unknown@example.com', name: 'Unknown' };
 
-  const subject = getHeader('Subject') || '(No subject)';
-  const dateStr = getHeader('Date');
+type ExtractedBody = { body: string; isHtml: boolean };
 
-  const sender = parseAddress(getHeader('From'));
-  const from: EmailAddress = sender.email
-    ? { email: sender.email, name: sender.name || sender.email }
-    : { email: 'unknown@example.com', name: 'Unknown' };
-  const toAddresses = (value: string): EmailAddress[] =>
-    parseAddressList(value).map(({ name, email }) => ({ email, name: name || email }));
-  const to = toAddresses(getHeader('To'));
-  const cc = toAddresses(getHeader('Cc'));
+const EMPTY_BODY: ExtractedBody = { body: '', isHtml: false };
 
-  // Parse date
-  let date = new Date();
-  try {
-    date = new Date(dateStr);
-  } catch {
-    // Keep current date
+const parseAddresses = (value: string): EmailAddress[] =>
+  parseAddressList(value).map(({ name, email }) => ({ email, name: name || email }));
+
+const parseDate = (header: string, internalDate?: string): Date => {
+  const sent = new Date(header);
+  if (header && !Number.isNaN(sent.getTime())) return sent;
+  const received = Number(internalDate);
+  return internalDate && Number.isFinite(received) ? new Date(received) : sent;
+};
+
+const isType = (part: GmailMessagePayload, mimeType: string): boolean => part.mimeType?.toLowerCase() === mimeType;
+
+const findPart = (parts: GmailMessagePayload[], mimeType: string): GmailMessagePayload | undefined => {
+  for (const part of parts) {
+    if (part.body?.data && isType(part, mimeType)) return part;
+    const nested = part.parts && findPart(part.parts, mimeType);
+    if (nested) return nested;
   }
+  return undefined;
+};
 
-  // Extract body
-  let body = '';
-  let bodyIsHtml = false;
-  if (message.payload?.body?.data) {
-    body = base64UrlDecode(message.payload.body.data);
-    bodyIsHtml = message.payload.mimeType === 'text/html';
-  } else if (message.payload?.parts) {
-    // Prefer text/plain over text/html
-    const textPart = message.payload.parts.find(
-      (part) => part.mimeType === 'text/plain'
-    ) || message.payload.parts.find(
-      (part) => part.mimeType === 'text/html'
-    );
-    if (textPart?.body?.data) {
-      body = base64UrlDecode(textPart.body.data);
-      bodyIsHtml = textPart.mimeType === 'text/html';
-    } else {
-      // Recursively search for body
-      const { body: extractedBody, isHtml } = extractBodyFromParts(message.payload.parts);
-      body = extractedBody;
-      bodyIsHtml = isHtml;
-    }
-  }
+const decodePart = (part: GmailMessagePayload | undefined, isHtml: boolean): ExtractedBody | null =>
+  part?.body?.data ? { body: base64UrlDecode(part.body.data), isHtml } : null;
+
+export const extractBodyFromParts = (parts: GmailMessagePayload[]): ExtractedBody =>
+  decodePart(findPart(parts, PLAIN), false) ?? decodePart(findPart(parts, HTML), true) ?? EMPTY_BODY;
+
+const extractBody = (payload?: GmailMessagePayload): ExtractedBody => {
+  if (payload?.body?.data) return { body: base64UrlDecode(payload.body.data), isHtml: isType(payload, HTML) };
+  return payload?.parts ? extractBodyFromParts(payload.parts) : EMPTY_BODY;
+};
+
+export const parseMessage = (message: GmailMessage): Email => {
+  const header = (name: string): string => headerValue(message, name) ?? '';
+  const { body, isHtml } = extractBody(message.payload);
+  const parts = message.payload?.parts;
+  const cc = parseAddresses(header('Cc'));
 
   return {
     id: message.id,
     threadId: message.threadId,
-    messageId: getHeader('Message-ID') || undefined,
-    references: getHeader('References') || undefined,
-    snippet: message.snippet || '',
-    subject,
-    from,
-    to,
+    messageId: header('Message-ID') || undefined,
+    references: header('References') || undefined,
+    snippet: message.snippet ?? '',
+    subject: header('Subject') || NO_SUBJECT,
+    from: parseAddresses(header('From'))[0] ?? UNKNOWN_SENDER,
+    to: parseAddresses(header('To')),
     cc: cc.length > 0 ? cc : undefined,
-    date,
+    date: parseDate(header('Date'), message.internalDate),
     body,
-    bodyIsHtml,
-    htmlBody: !bodyIsHtml && message.payload?.parts ? extractBodyFromPartsNestedHtml(message.payload.parts).body || undefined : undefined,
+    bodyIsHtml: isHtml,
+    htmlBody: !isHtml && parts ? decodePart(findPart(parts, HTML), true)?.body : undefined,
     attachments: collectAttachments(message.id, message.payload),
-    isUnread: message.labelIds?.includes('UNREAD') || false,
-    labels: message.labelIds || [],
-    hasListUnsubscribe: getHeader('List-Unsubscribe') !== '',
+    isUnread: message.labelIds?.includes('UNREAD') ?? false,
+    labels: message.labelIds ?? [],
+    hasListUnsubscribe: header('List-Unsubscribe') !== '',
   };
-}
-
-/**
- * Extract body from nested parts
- * Prefers text/plain over text/html
- * @returns Object with body content and whether it's HTML
- */
-export function extractBodyFromParts(parts: GmailMessagePayload[]): { body: string; isHtml: boolean } {
-  // First pass: look for text/plain
-  for (const part of parts) {
-    if (part.body?.data && part.mimeType === 'text/plain') {
-      return { body: base64UrlDecode(part.body.data), isHtml: false };
-    }
-    if (part.parts) {
-      const result = extractBodyFromParts(part.parts);
-      if (result.body) return result;
-    }
-  }
-  // Second pass: look for text/html
-  for (const part of parts) {
-    if (part.body?.data && part.mimeType === 'text/html') {
-      return { body: base64UrlDecode(part.body.data), isHtml: true };
-    }
-    if (part.parts) {
-      const result = extractBodyFromPartsNestedHtml(part.parts);
-      if (result.body) return result;
-    }
-  }
-  return { body: '', isHtml: false };
-}
-
-/**
- * Extract HTML body from nested parts (second pass helper)
- * @returns Object with body content and whether it's HTML
- */
-function extractBodyFromPartsNestedHtml(parts: GmailMessagePayload[]): { body: string; isHtml: boolean } {
-  for (const part of parts) {
-    if (part.body?.data && part.mimeType === 'text/html') {
-      return { body: base64UrlDecode(part.body.data), isHtml: true };
-    }
-    if (part.parts) {
-      const result = extractBodyFromPartsNestedHtml(part.parts);
-      if (result.body) return result;
-    }
-  }
-  return { body: '', isHtml: false };
-}
+};

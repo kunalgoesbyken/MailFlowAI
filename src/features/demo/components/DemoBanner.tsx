@@ -1,12 +1,10 @@
 import { Button } from '@/components/ui/button';
-import { useGoogleAuth } from '@/hooks/useGoogleAuth';
+import { signIn } from '@/features/accounts/sign-in';
 import { exitDemo } from '../is-demo';
 
 const SOURCE_URL = 'https://github.com/kunalgoesbyken/MailFlowAI';
 
 export function DemoBanner() {
-  const { login } = useGoogleAuth();
-
   return (
     <div
       role="status"
@@ -19,7 +17,7 @@ export function DemoBanner() {
         </a>
         . Sign in with Google to use your real inbox.
       </p>
-      <Button size="sm" className="h-7" onClick={login}>
+      <Button size="sm" className="h-7" onClick={signIn}>
         Sign in with Google
       </Button>
       <button onClick={exitDemo} className="underline underline-offset-2">

@@ -30,6 +30,13 @@ describe('parseAddressList', () => {
     ]);
   });
 
+  it('keeps escaped quotes and commas inside a quoted name', () => {
+    expect(parseAddressList('"Say \\"hi, there\\"" <q@x.io>, c@x.io')).toStrictEqual([
+      { name: 'Say "hi, there"', email: 'q@x.io' },
+      { name: '', email: 'c@x.io' },
+    ]);
+  });
+
   it('drops group names and empty groups', () => {
     expect(parseAddressList('undisclosed-recipients:;')).toStrictEqual([]);
     expect(parseAddressList('Team: ann@x.io, bob@y.io;')).toStrictEqual([

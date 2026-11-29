@@ -21,7 +21,7 @@ const COLLAPSE_THRESHOLD = 3;
 export const EmailDetail = memo(function EmailDetail({ email, onBack, onReply, onForward }: EmailDetailProps) {
   const { fetchThread, starEmail, archiveEmail, deleteEmail, markAsRead } = useEmails();
   const activeThread = useAppStore((state) => state.activeThread);
-  const isLoading = useAppStore((state) => state.isLoading);
+  const isLoading = useAppStore((state) => state.isThreadLoading);
   const scrollRef = useRef<HTMLDivElement>(null);
   const [isExpanded, setIsExpanded] = useState(false);
 

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createApiMethods } from './api';
-import { EmailError } from './types';
+import { GmailApiError, isNotFound } from './errors';
 
 type Sent = { raw: string; threadId?: string };
 
@@ -19,7 +19,7 @@ const stubSend = () => {
 
 const sendAndRead = async (options: Partial<Parameters<ReturnType<typeof createApiMethods>['sendEmail']>[0]>) => {
   const fetchMock = stubSend();
-  const api = createApiMethods(() => 'token');
+  const api = createApiMethods('token');
   await api.sendEmail({ to: ['a@example.com'], subject: 'Hi', body: 'Hello', ...options });
   const request = fetchMock.mock.calls[0][0];
   const payload = JSON.parse(fetchMock.bodies[0]) as Sent;
@@ -105,15 +105,65 @@ describe('sendEmail reply threading', () => {
 });
 
 describe('sendEmail failures', () => {
-  it('requires an access token', async () => {
-    const api = createApiMethods(() => null);
-    await expect(api.sendEmail({ to: ['a@x.io'], subject: 's', body: 'b' })).rejects.toThrow(EmailError);
+  it('surfaces the Gmail error text and status', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('quota exceeded', { status: 429 })));
+    const api = createApiMethods('token');
+    const error = await api.sendEmail({ to: ['a@x.io'], subject: 's', body: 'b' }).catch((caught: unknown) => caught);
+    expect(error).toBeInstanceOf(GmailApiError);
+    expect(error).toMatchObject({ status: 429 });
+    expect((error as Error).message).toContain('quota exceeded');
+  });
+});
+
+describe('error statuses', () => {
+  it('reports a missing message as not found', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('Requested entity was not found.', { status: 404 })));
+    const api = createApiMethods('token');
+    const error = await api.modifyMessage('gone', ['INBOX'], []).catch((caught: unknown) => caught);
+    expect(error).toBeInstanceOf(GmailApiError);
+    expect(isNotFound(error)).toBe(true);
   });
 
-  it('surfaces the Gmail error text', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => new Response('quota exceeded', { status: 429 })));
-    const api = createApiMethods(() => 'token');
-    await expect(api.sendEmail({ to: ['a@x.io'], subject: 's', body: 'b' })).rejects.toThrow('quota exceeded');
+  it('keeps network failures apart from Gmail answers', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => Promise.reject(new TypeError('Failed to fetch'))));
+    const api = createApiMethods('token');
+    const error = await api.modifyMessage('m1', ['INBOX'], []).catch((caught: unknown) => caught);
+    expect(error).not.toBeInstanceOf(GmailApiError);
+    expect(isNotFound(error)).toBe(false);
+  });
+
+  it('does not treat other failures as not found', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('backend error', { status: 500 })));
+    const error = await createApiMethods('token').getMessage('m1').catch((caught: unknown) => caught);
+    expect(error).toMatchObject({ status: 500 });
+    expect(isNotFound(error)).toBe(false);
+  });
+});
+
+describe('listEmails', () => {
+  it('sends every label as its own parameter and returns the parsed page with its cursor', async () => {
+    const urls: string[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (request: Request) => {
+        urls.push(request.url);
+        if (request.url.includes('/messages?')) {
+          return Response.json({ messages: [{ id: 'm1', threadId: 't1' }], nextPageToken: 'next-2', resultSizeEstimate: 1 });
+        }
+        return Response.json({ id: 'm1', threadId: 't1', labelIds: ['INBOX'] });
+      })
+    );
+    const page = await createApiMethods('token').listEmails(['INBOX', 'UNREAD'], 30, 'page-2');
+    const list = new URL(urls[0]);
+    expect(list.searchParams.getAll('labelIds')).toEqual(['INBOX', 'UNREAD']);
+    expect(list.searchParams.get('pageToken')).toBe('page-2');
+    expect(page.nextPageToken).toBe('next-2');
+    expect(page.emails.map((email) => email.id)).toEqual(['m1']);
+  });
+
+  it('returns a null cursor on the last page', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => Response.json({ resultSizeEstimate: 0 })));
+    expect(await createApiMethods('token').listEmails(['SENT'], 30)).toEqual({ emails: [], nextPageToken: null });
   });
 });
 
@@ -133,7 +183,7 @@ describe('getBatchMessages', () => {
         return Response.json({ id, threadId: `t-${id}` });
       })
     );
-    const api = createApiMethods(() => 'token');
+    const api = createApiMethods('token');
     const ids = Array.from({ length: 30 }, (_, index) => `m${index}`);
     const messages = await api.getBatchMessages(ids);
     expect(peak).toBeLessThanOrEqual(8);
@@ -144,6 +194,6 @@ describe('getBatchMessages', () => {
 
   it('returns an empty list for no ids', async () => {
     stubSend();
-    expect(await createApiMethods(() => 'token').getBatchMessages([])).toEqual([]);
+    expect(await createApiMethods('token').getBatchMessages([])).toEqual([]);
   });
 });

@@ -41,7 +41,6 @@ export function WaitingView() {
       ...buildNudgeDraft(entry.reminder),
       cc: '',
       bcc: '',
-      isSending: false,
       isAIComposed: false,
     });
   }, []);

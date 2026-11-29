@@ -80,7 +80,6 @@ const insertSnippet = (body: string) => () => {
     body,
     cc: '',
     bcc: '',
-    isSending: false,
     isAIComposed: false,
   });
 };

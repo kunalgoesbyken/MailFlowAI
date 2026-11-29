@@ -16,7 +16,6 @@ const composeUnsubscribeMail = (target: MailtoTarget): void => {
     subject: target.subject,
     body: target.body,
     cc: '',
-    isSending: false,
     isAIComposed: false,
   });
   toast.info('Review the unsubscribe email and send it');

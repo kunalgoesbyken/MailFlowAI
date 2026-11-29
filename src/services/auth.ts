@@ -1,147 +1,69 @@
-import { GmailService } from './gmail';
 import { DEMO_TOKEN, isDemoMode, leaveDemo } from '@/features/demo/is-demo';
-import {
-  storeToken,
-  getToken,
-  getTimestamp,
-  setTimestamp,
-} from '@/lib/token-storage';
+import { getTimestamp, getToken, setTimestamp, storeToken } from '@/lib/token-storage';
+import { getAuthUrl, refreshToken } from './gmail/oauth';
 
-/**
- * OAuth configuration
- * These should be set in environment variables
- */
-export interface OAuthConfig {
+export const ACCESS_TOKEN_LIFETIME_MS = 55 * 60 * 1000;
+const OAUTH_STATE_BYTES = 16;
+
+export type OAuthConfig = {
   clientId: string;
   redirectUri: string;
-}
+};
 
-/**
- * Get OAuth config from environment or defaults
- */
-export function getOAuthConfig(): OAuthConfig {
-  return {
-    clientId: process.env.NEXT_PUBLIC_GMAIL_CLIENT_ID || '',
-    redirectUri: process.env.NEXT_PUBLIC_GMAIL_REDIRECT_URI ||
-      `${window.location.origin}/auth/callback`,
-  };
-}
+export const getOAuthConfig = (): OAuthConfig => ({
+  clientId: process.env.NEXT_PUBLIC_GMAIL_CLIENT_ID || '',
+  redirectUri: process.env.NEXT_PUBLIC_GMAIL_REDIRECT_URI || `${window.location.origin}/auth/callback`,
+});
 
-/**
- * Generate random state for OAuth flow
- * Uses cryptographically secure random values for CSRF protection
- */
-export function generateState(): string {
-  const array = new Uint8Array(16);
-  crypto.getRandomValues(array);
-  return Array.from(array, byte => byte.toString(16).padStart(2, '0')).join('');
-}
+const generateState = (): string => {
+  const bytes = crypto.getRandomValues(new Uint8Array(OAUTH_STATE_BYTES));
+  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
+};
 
-/**
- * Store OAuth state
- */
-export function storeOAuthState(state: string): void {
+const storeOAuthState = (state: string): void => {
   sessionStorage.setItem('oauth_state', state);
   sessionStorage.setItem('oauth_timestamp', Date.now().toString());
-}
+};
 
-/**
- * Get stored access token
- * Refresh token is preferred if more recent than access token
- */
-export function getStoredAccessToken(): string | null {
-  if (isDemoMode()) return DEMO_TOKEN;
-  // Logic simplified as token-storage only tracks one timestamp
-  const token = getToken('access');
-  return token || null;
-}
+const getStoredAccessToken = (): string | null => (isDemoMode() ? DEMO_TOKEN : getToken('access'));
 
-/**
- * Set a fresh timestamp for the access token (marks it as valid)
- */
-export function setTokenTimestamp(): void {
-  if (isDemoMode()) return;
-  const timestamp = Date.now();
-  setTimestamp(timestamp);
-}
-
-/**
- * Check if token is expired (tokens expire in 1 hour)
- */
-export function isTokenExpired(): boolean {
+const isTokenExpired = (): boolean => {
   if (isDemoMode()) return false;
-  const timestamp = getTimestamp();
+  const issuedAt = getTimestamp();
+  return issuedAt === null || !Number.isFinite(issuedAt) || Date.now() - issuedAt > ACCESS_TOKEN_LIFETIME_MS;
+};
 
-  // If no timestamp stored, token is expired
-  if (!timestamp) {
-    return true;
-  }
+export const hasStoredSession = (): boolean => isDemoMode() || Boolean(getToken('access') || getToken('refresh'));
 
-  // Token is expired if older than 55 minutes (1 hour)
-  const age = Date.now() - Number(timestamp);
-  return age > 55 * 60 * 1000;
-}
-
-/**
- * Initiate OAuth flow
- */
-export function initiateOAuth(prompt?: string): void {
-  const config = getOAuthConfig();
+export const initiateOAuth = (prompt?: string): void => {
+  const { clientId, redirectUri } = getOAuthConfig();
   const state = generateState();
   storeOAuthState(state);
   leaveDemo();
+  window.location.href = getAuthUrl(clientId, redirectUri, state, prompt);
+};
 
-  const authUrl = GmailService.getAuthUrl(
-    config.clientId,
-    config.redirectUri,
-    state,
-    prompt
-  );
+const refreshAccessToken = async (): Promise<string> => {
+  const stored = getToken('refresh');
+  if (!stored) throw new Error('No refresh token available');
 
-  window.location.href = authUrl;
-}
-
-/**
- * Refresh access token
- */
-export async function refreshAccessToken(): Promise<string> {
-  if (isDemoMode()) return DEMO_TOKEN;
-  const refreshToken = getToken('refresh');
-
-  if (!refreshToken) {
-    throw new Error('No refresh token available');
-  }
-
-  const tokens = await GmailService.refreshToken(refreshToken);
-
+  const tokens = await refreshToken(stored);
   storeToken('access', tokens.access_token);
-  // Gmail API replaces refresh token sometimes, but if not we keep the old one.
-  // Assuming tokens object might have refresh_token
-  if (tokens.refresh_token) {
-    storeToken('refresh', tokens.refresh_token);
-  }
+  setTimestamp(Date.now());
+  if (tokens.refresh_token) storeToken('refresh', tokens.refresh_token);
   return tokens.access_token;
-}
+};
 
-/**
- * Get valid access token (refreshing if necessary)
- */
-export async function getValidAccessToken(): Promise<string> {
-  const storedToken = getStoredAccessToken();
+let refreshInFlight: Promise<string> | null = null;
 
-  if (!storedToken || isTokenExpired()) {
-    return refreshAccessToken();
-  }
+export const getValidAccessToken = async (): Promise<string> => {
+  const stored = getStoredAccessToken();
+  if (stored && !isTokenExpired()) return stored;
 
-  return storedToken;
-}
+  refreshInFlight ??= refreshAccessToken().finally(() => {
+    refreshInFlight = null;
+  });
+  return refreshInFlight;
+};
 
-/**
- * Check if user is authenticated
- * Returns true if user has a valid, non-expired access token
- */
-export function isAuthenticated(): boolean {
-  return !!getStoredAccessToken() && !isTokenExpired();
-}
-
-
+export const isAuthenticated = (): boolean => !!getStoredAccessToken() && !isTokenExpired();

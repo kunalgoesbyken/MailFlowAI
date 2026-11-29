@@ -1,16 +1,9 @@
-import { Clock, Eraser, Hourglass, Inbox, PenSquare, Send } from 'lucide-react';
+import { PenSquare } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { ViewType } from '@/types/email';
 import { useFlowStore } from '@/features/flow/flow-store';
 import { useAppStore } from '@/store';
-
-const TABS = [
-  { id: 'inbox', label: 'Inbox', icon: Inbox },
-  { id: 'sent', label: 'Sent', icon: Send },
-  { id: 'waiting', label: 'Waiting', icon: Hourglass },
-  { id: 'snoozed', label: 'Snoozed', icon: Clock },
-  { id: 'cleanup', label: 'Cleanup', icon: Eraser },
-] as const satisfies readonly { id: ViewType; label: string; icon: unknown }[];
+import { MOBILE_TABS } from '@/components/nav-items';
 
 const BADGE_CAP = 99;
 
@@ -44,7 +37,7 @@ export function MobileTabBar({ currentView, onViewChange, onCompose, unreadCount
         aria-label="Mailboxes"
         className="flex shrink-0 border-t border-neutral-200 bg-white pb-[env(safe-area-inset-bottom)] dark:border-neutral-800 dark:bg-neutral-950 lg:hidden"
       >
-        {TABS.map(({ id, label, icon: Icon }) => {
+        {MOBILE_TABS.map(({ id, shortLabel, icon: Icon }) => {
           const count = counts[id] ?? 0;
           const isActive = currentView === id;
           return (
@@ -59,7 +52,7 @@ export function MobileTabBar({ currentView, onViewChange, onCompose, unreadCount
               )}
             >
               <Icon className="h-5 w-5" aria-hidden />
-              <span className="truncate">{label}</span>
+              <span className="truncate">{shortLabel}</span>
               {count > 0 && (
                 <span className="absolute top-1.5 left-[calc(50%+0.5rem)] rounded-full bg-accent-600 px-1 text-[10px] leading-4 text-white tabular-nums">
                   {badge(count)}

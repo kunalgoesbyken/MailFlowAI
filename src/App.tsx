@@ -1,12 +1,11 @@
-import { useEffect, useCallback, useState, useMemo, useRef } from 'react';
+import { useEffect, useCallback, useState, useMemo } from 'react';
 import { useAppStore } from '@/store';
-import { useEmails } from '@/hooks/useEmails';
-import { useBootstrapAuthAndInbox } from '@/hooks/useBootstrapAuthAndInbox';
+import { refreshFolder, useEmails } from '@/hooks/useEmails';
+import { useBootstrapAuth } from '@/hooks/useBootstrapAuth';
 import { useViewSync } from '@/hooks/useViewSync';
-import { useFilterPaginationReset } from '@/hooks/useFilterPaginationReset';
 import { useEmailHandlers } from '@/hooks/useEmailHandlers';
 import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts';
-import type { Email } from '@/types/email';
+import { isFolder, type Email } from '@/types/email';
 import { Sidebar } from '@/components/Sidebar';
 import { EmailList } from '@/components/EmailList';
 import { EmailDetail } from '@/components/EmailDetail';
@@ -15,7 +14,6 @@ import { LoadingScreen } from '@/components/LoadingScreen';
 import { ErrorScreen } from '@/components/ErrorScreen';
 import { AppHeader } from '@/components/AppHeader';
 import { ThemeProvider } from '@/components/theme-provider';
-import { SendConfirmDialog, type EmailConfirmData } from '@/components/SendConfirmDialog';
 import { CopilotSidebar } from '@/components/CopilotSidebar';
 import { InlineErrorBoundary } from '@/components/ErrorBoundary';
 import { CleanupScreen } from '@/features/cleanup/components/CleanupScreen';
@@ -26,17 +24,28 @@ import { FlowRoot } from '@/features/flow/components/FlowRoot';
 import { FlowViewPanel, isFlowView } from '@/features/flow/components/FlowViewPanel';
 import { useFlowStore } from '@/features/flow/flow-store';
 import { requestSnooze } from '@/features/flow/selection';
-import { isDemoMode } from '@/features/demo/is-demo';
-import { DemoBanner } from '@/features/demo/components/DemoBanner';
-import { InsightsView } from '@/features/insights/components/InsightsView';
-import { useInsightsCommands } from '@/features/insights/useInsightsCommands';
-import { AutomationsView } from '@/features/rules/components/AutomationsView';
-import { RulesRoot } from '@/features/rules/components/RulesRoot';
-import { SearchModeBar } from '@/features/search/components/SearchModeBar';
-import { MobileTabBar } from '@/features/pwa/components/MobileTabBar';
-import { isDesktopViewport } from '@/features/pwa/viewport';
-import { useInboxCache } from '@/features/offline/useInboxCache';
-import { OfflineNotice } from '@/features/offline/OfflineNotice';
+import { isDemoMode } from '@/features/demo/is-demo';
+
+import { DemoBanner } from '@/features/demo/components/DemoBanner';
+
+import { InsightsView } from '@/features/insights/components/InsightsView';
+
+import { useInsightsCommands } from '@/features/insights/useInsightsCommands';
+
+import { AutomationsView } from '@/features/rules/components/AutomationsView';
+
+import { RulesRoot } from '@/features/rules/components/RulesRoot';
+
+import { SearchModeBar } from '@/features/search/components/SearchModeBar';
+
+import { MobileTabBar } from '@/features/pwa/components/MobileTabBar';
+
+import { isDesktopViewport } from '@/features/pwa/viewport';
+
+import { useInboxCache } from '@/features/offline/useInboxCache';
+
+import { OfflineNotice } from '@/features/offline/OfflineNotice';
+
 
 function AppContent() {
   const {
@@ -46,7 +55,6 @@ function AppContent() {
     setCurrentView,
     setSelectedEmailId,
     compose,
-    setCompose,
     getCurrentFilters,
     isAuthenticated,
     search,
@@ -56,8 +64,6 @@ function AppContent() {
   } = useAppStore();
 
   const {
-    fetchInbox,
-    fetchSent,
     starEmail,
     archiveEmail,
     deleteEmail,
@@ -83,73 +89,29 @@ function AppContent() {
   const [copilotWidth, setCopilotWidth] = useState(340);
   const [isSyncing, setIsSyncing] = useState(false);
 
-  const [showSendConfirm, setShowSendConfirm] = useState(false);
-  const [pendingEmail, setPendingEmail] = useState<EmailConfirmData | null>(null);
-
   const composeInitialData = useMemo(() => ({
     to: compose.to,
     subject: compose.subject,
     body: compose.body,
     cc: compose.cc,
     bcc: compose.bcc,
-    isSending: compose.isSending,
     isAIComposed: compose.isAIComposed,
-  }), [compose.to, compose.subject, compose.body, compose.cc, compose.bcc, compose.isSending, compose.isAIComposed]);
-
-  const fetchers = useRef({ fetchInbox, fetchSent });
-  fetchers.current = { fetchInbox, fetchSent };
-
-  useEffect(() => {
-    if (!isAuthenticated) return;
-
-    fetchers.current.fetchInbox();
-
-    const interval = setInterval(() => {
-      if (currentView === 'inbox') {
-        fetchers.current.fetchInbox();
-      } else if (currentView === 'sent') {
-        fetchers.current.fetchSent();
-      }
-    }, 30000);
-
-    return () => clearInterval(interval);
-  }, [isAuthenticated, currentView]);
+  }), [compose.to, compose.subject, compose.body, compose.cc, compose.bcc, compose.isAIComposed]);
 
   const sync = useCallback(async () => {
     setIsSyncing(true);
     try {
-      if (currentView === 'inbox') {
-        await fetchInbox();
-      } else if (currentView === 'sent') {
-        await fetchSent();
-      }
+      if (isFolder(currentView)) await refreshFolder(currentView);
     } finally {
       setIsSyncing(false);
     }
-  }, [currentView, fetchInbox, fetchSent]);
+  }, [currentView]);
 
-  const { isInitializing, hasError, error: bootstrapError, retry: retryBootstrap } = useBootstrapAuthAndInbox();
+  const bootstrap = useBootstrapAuth();
 
   useViewSync();
 
-  useFilterPaginationReset();
-
   useInsightsCommands();
-
-  useEffect(() => {
-    if (compose.isSending && compose.to && !showSendConfirm) {
-      setPendingEmail({
-        to: compose.to,
-        subject: compose.subject,
-        body: compose.body,
-        cc: compose.cc,
-        bcc: compose.bcc,
-      });
-      setShowSendConfirm(true);
-
-      setCompose({ ...compose, isSending: false });
-    }
-  }, [compose.isSending, compose.to, compose.subject, compose.body, compose.cc, compose.bcc, showSendConfirm, setCompose]);
 
   const currentFilters = getCurrentFilters();
 
@@ -217,36 +179,13 @@ function AppContent() {
     }
   }, [tabbedEmailList, sortOrder]);
 
-  const getCurrentPagination = useCallback(() => {
-    if (currentView === 'inbox') return pagination.inbox;
-    if (currentView === 'sent') return pagination.sent;
-    return undefined;
-  }, [currentView, pagination]);
+  const currentPagination = isFolder(currentView) && !search.isSearchMode ? pagination[currentView] : undefined;
 
   const handleLoadMore = useCallback(() => {
-    if (currentView === 'inbox') {
-      loadMore('inbox');
-    } else if (currentView === 'sent') {
-      loadMore('sent');
-    }
+    if (isFolder(currentView)) void loadMore(currentView);
   }, [currentView, loadMore]);
 
   const selectedEmail = sortedEmailList.find((e: Email) => e.id === selectedEmailId) || null;
-
-  const handleConfirmSend = useCallback(async () => {
-    if (!pendingEmail) return;
-
-    await handleSendEmail(pendingEmail);
-    setShowSendConfirm(false);
-    useAppStore.getState().resetCompose();
-    setPendingEmail(null);
-  }, [pendingEmail, handleSendEmail]);
-
-  const handleCancelSend = useCallback(() => {
-    setShowSendConfirm(false);
-    setPendingEmail(null);
-    setCompose({ ...compose, isSending: false });
-  }, [showSendConfirm, pendingEmail, compose, setCompose]);
 
   const handleBackToList = useCallback(() => setSelectedEmailId(null), [setSelectedEmailId]);
 
@@ -278,17 +217,12 @@ function AppContent() {
 
   const unreadCount = emails.inbox.filter((e: Email) => e.isUnread).length;
 
-  if (isInitializing && !isAuthenticated) {
+  if (bootstrap.status === 'initializing' && !isAuthenticated) {
     return <LoadingScreen />;
   }
 
-  if (hasError && !isAuthenticated) {
-    return (
-      <ErrorScreen
-        error={bootstrapError?.message}
-        onRetry={retryBootstrap}
-      />
-    );
+  if (bootstrap.status === 'failed' && !isAuthenticated) {
+    return <ErrorScreen error={bootstrap.error.message} onRetry={bootstrap.retry} />;
   }
 
   return (
@@ -349,7 +283,7 @@ function AppContent() {
                 onArchive={archiveEmail}
                 onDelete={deleteEmail}
                 onToggleRead={handleToggleRead}
-                pagination={search.isSearchMode ? undefined : getCurrentPagination()}
+                pagination={currentPagination}
                 onLoadMore={handleLoadMore}
               />
             )}
@@ -392,14 +326,6 @@ function AppContent() {
       />
 
       <RulesRoot />
-
-      <SendConfirmDialog
-        isOpen={showSendConfirm}
-        emailData={pendingEmail || { to: '', subject: '', body: '' }}
-        onConfirm={handleConfirmSend}
-        onCancel={handleCancelSend}
-        isSending={compose.isSending}
-      />
     </div>
   );
 }

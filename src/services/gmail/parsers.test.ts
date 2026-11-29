@@ -59,6 +59,27 @@ describe('parseMessage headers', () => {
     expect(email.from).toEqual({ email: 'solo@example.com', name: 'solo@example.com' });
   });
 
+  it('keeps a comma inside a quoted display name', () => {
+    const email = parseMessage(
+      message({
+        payload: { headers: [header('To', '"Doe, Jane" <jane@example.com>, "Müller, Jürgen" <j@example.de>, 李雷 <li@example.cn>')] },
+      })
+    );
+    expect(email.to).toEqual([
+      { email: 'jane@example.com', name: 'Doe, Jane' },
+      { email: 'j@example.de', name: 'Müller, Jürgen' },
+      { email: 'li@example.cn', name: '李雷' },
+    ]);
+  });
+
+  it('falls back to the received time when the Date header is unusable', () => {
+    const received = Date.UTC(2026, 2, 3, 10);
+    const email = parseMessage(
+      message({ internalDate: String(received), payload: { headers: [header('Date', 'not a date')] } })
+    );
+    expect(email.date.getTime()).toBe(received);
+  });
+
   it('maps labels and the unread flag', () => {
     expect(parseMessage(message()).isUnread).toBe(true);
     const read = parseMessage(message({ labelIds: ['INBOX'] }));

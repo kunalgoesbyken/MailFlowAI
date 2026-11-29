@@ -3,7 +3,7 @@ import { useAppStore } from '@/store';
 import { getAccount } from '@/features/flow/account';
 import { runPool } from '@/features/cleanup/pool';
 import { describeAiError } from '@/features/voice/errors';
-import { SNAPSHOT_VERSION, deleteSnapshot, readSnapshot, writeSnapshot } from './cache';
+import { SNAPSHOT_VERSION, readSnapshot, writeSnapshot } from './cache';
 import { computeInsights } from './compute';
 import { requestDigest } from './digest';
 import { DEFAULT_SAMPLE_SIZE, FETCH_CONCURRENCY } from './limits';
@@ -197,5 +197,4 @@ useAppStore.subscribe((state, previous) => {
   digestController?.abort();
   loadTask = null;
   useInsightsStore.setState(initialState());
-  if (!state.isAuthenticated) void deleteSnapshot(previousAccount).catch(() => undefined);
 });

@@ -1,38 +1,23 @@
-/**
- * Hook for synchronizing email data when view changes
- * Extracted from App.tsx for better organization
- */
-
-import { useEffect, useRef } from 'react';
+import { useEffect } from 'react';
 import { useAppStore } from '@/store';
-import { useEmails } from './useEmails';
+import { isFolder } from '@/types/email';
+import { refreshFolder } from './useEmails';
 
-export function useViewSync() {
+const POLL_INTERVAL_MS = 30_000;
+
+export function useViewSync(): void {
   const currentView = useAppStore((state) => state.currentView);
   const isAuthenticated = useAppStore((state) => state.isAuthenticated);
-  const { fetchInbox, fetchSent, resetAllPagination } = useEmails();
-  const isFetchingRef = useRef(false);
 
   useEffect(() => {
-    const fetchForView = async () => {
-      if (!isAuthenticated || isFetchingRef.current) return;
+    if (!isAuthenticated) return;
+    if (!isFolder(currentView)) {
+      void refreshFolder('inbox');
+      return;
+    }
 
-      isFetchingRef.current = true;
-
-      try {
-        // Reset pagination when switching views
-        resetAllPagination();
-
-        if (currentView === 'inbox') {
-          await fetchInbox();
-        } else if (currentView === 'sent') {
-          await fetchSent();
-        }
-      } finally {
-        isFetchingRef.current = false;
-      }
-    };
-
-    fetchForView();
-  }, [currentView, isAuthenticated, fetchInbox, fetchSent, resetAllPagination]);
+    void refreshFolder(currentView);
+    const interval = setInterval(() => void refreshFolder(currentView), POLL_INTERVAL_MS);
+    return () => clearInterval(interval);
+  }, [currentView, isAuthenticated]);
 }

@@ -1,4 +1,4 @@
-import type { AppStore } from '@/types/store';
+import type { ComposeState } from '@/types/store';
 import type { Email } from '@/types/email';
 import { formatFullDate } from '@/lib/utils';
 import { replySubject } from '@/lib/subject';
@@ -24,13 +24,12 @@ const quotePreview = (email: Pick<Email, 'body' | 'bodyIsHtml'>): string => {
 export const buildReplyCompose = (
   email: Email,
   { to = email.from.email, draft = '', isAIComposed = false }: ReplyOptions = {}
-): AppStore['compose'] => ({
+): ComposeState => ({
   isOpen: true,
   to,
   subject: replySubject(email.subject),
   body: `${draft}${QUOTE_DIVIDER}On ${formatFullDate(email.date)}, ${email.from.name || email.from.email} wrote:\n${quotePreview(email)}`,
   cc: '',
-  isSending: false,
   isAIComposed,
 });
 

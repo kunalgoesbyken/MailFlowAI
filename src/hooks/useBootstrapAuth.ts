@@ -1,0 +1,56 @@
+import { useCallback, useEffect, useState } from 'react';
+import { useAppStore } from '@/store';
+import { createGmailService } from '@/services/gmail';
+import { getValidAccessToken, hasStoredSession } from '@/services/auth';
+import { sweepSignedOutAccounts } from '@/features/accounts/vault';
+import { createAuthError, logError } from '@/lib/errors';
+
+export type RestoredSession = { kind: 'signed-out' } | { kind: 'signed-in'; emailAddress: string };
+
+export type BootstrapState = { status: 'initializing' } | { status: 'ready' } | { status: 'failed'; error: Error };
+
+export type BootstrapResult = BootstrapState & { retry: () => void };
+
+export const restoreSession = async (): Promise<RestoredSession> => {
+  if (!hasStoredSession()) return { kind: 'signed-out' };
+  const token = await getValidAccessToken();
+  const { emailAddress } = await createGmailService(token).getUserProfile();
+  return { kind: 'signed-in', emailAddress };
+};
+
+export function useBootstrapAuth(): BootstrapResult {
+  const [state, setState] = useState<BootstrapState>({ status: 'initializing' });
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    restoreSession()
+      .then((session) => {
+        if (cancelled) return;
+        const store = useAppStore.getState();
+        if (session.kind === 'signed-in') store.setUser({ emailAddress: session.emailAddress });
+        else store.logout();
+        setState({ status: 'ready' });
+        void sweepSignedOutAccounts();
+      })
+      .catch((cause: unknown) => {
+        if (cancelled) return;
+        const error = cause instanceof Error ? cause : new Error('Failed to restore your session');
+        logError(createAuthError({ userMessage: 'Failed to restore your session.', technicalMessage: error.message, originalError: error }));
+        useAppStore.getState().logout();
+        setState({ status: 'failed', error });
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [attempt]);
+
+  const retry = useCallback(() => {
+    setState({ status: 'initializing' });
+    setAttempt((count) => count + 1);
+  }, []);
+
+  return { ...state, retry };
+}
