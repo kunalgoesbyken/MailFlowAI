@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useAppStore } from '@/store';
-import { createGmailService } from '@/services/gmail';
 import { getValidAccessToken, hasStoredSession } from '@/services/auth';
 import { isRevokedGrant } from '@/services/gmail/oauth';
-import { sweepSignedOutAccounts } from '@/features/accounts/vault';
+import { activeProviderId, sweepSignedOutAccounts } from '@/features/accounts/vault';
+import { createMailProvider } from '@/services/mail/registry';
+import type { ProviderId } from '@/services/mail/provider-id';
 import { createAuthError, logError } from '@/lib/errors';
 
-type RestoredSession = { kind: 'signed-out' } | { kind: 'signed-in'; emailAddress: string };
+type RestoredSession = { kind: 'signed-out' } | { kind: 'signed-in'; emailAddress: string; provider: ProviderId };
 
 type BootstrapState = { status: 'initializing' } | { status: 'ready' } | { status: 'failed'; error: Error };
 
@@ -21,8 +22,9 @@ const restoreSession = async (): Promise<RestoredSession> => {
     throw error;
   });
   if (token === null) return SIGNED_OUT;
-  const { emailAddress } = await createGmailService(token).getUserProfile();
-  return { kind: 'signed-in', emailAddress };
+  const provider = activeProviderId();
+  const { emailAddress } = await createMailProvider(provider, token).reader.profile();
+  return { kind: 'signed-in', emailAddress, provider };
 };
 
 export function useBootstrapAuth(): BootstrapResult {
@@ -36,7 +38,7 @@ export function useBootstrapAuth(): BootstrapResult {
       .then((session) => {
         if (cancelled) return;
         const store = useAppStore.getState();
-        if (session.kind === 'signed-in') store.setUser({ emailAddress: session.emailAddress });
+        if (session.kind === 'signed-in') store.setUser({ emailAddress: session.emailAddress, provider: session.provider });
         else store.logout();
         setState({ status: 'ready' });
         void sweepSignedOutAccounts();

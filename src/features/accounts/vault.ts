@@ -1,12 +1,16 @@
 import { z } from 'zod';
 import { create } from 'zustand';
 import { useAppStore } from '@/store';
-import { createGmailService } from '@/services/gmail';
+import type { UserProfile } from '@/types/email';
 import { refreshToken, type TokenResponse } from '@/services/gmail/oauth';
+import { parseAccountKey, toAccountKey, type AccountKey } from '@/services/mail/account-key';
+import { DEFAULT_PROVIDER_ID, PROVIDER_IDS, type ProviderId } from '@/services/mail/provider-id';
+import { createMailProvider } from '@/services/mail/registry';
 import { getOAuthConfig, initiateOAuth } from '@/services/auth';
 import { clearAllTokens, getTimestamp, getToken, setTimestamp, storeToken } from '@/lib/token-storage';
 import { hasPendingSends } from '@/features/flow/undo-send';
-import { clearAccountData, normalizeAccount, sweepAccountData } from '@/lib/account-data';
+import { clearAccountData, sweepAccountData } from '@/lib/account-data';
+import { storageAccountOfKey } from '@/features/flow/account';
 
 export const MAX_ACCOUNTS = 3;
 
@@ -18,6 +22,7 @@ const PARKED_KEY = 'mailflow_parked_accounts';
 
 const parkedSchema = z.array(
   z.object({
+    provider: z.enum(PROVIDER_IDS).default(DEFAULT_PROVIDER_ID),
     email: z.string().min(1),
     access: z.string().nullable(),
     refresh: z.string().nullable(),
@@ -26,7 +31,14 @@ const parkedSchema = z.array(
 );
 
 type StoredAccount = z.infer<typeof parkedSchema>[number];
-type SlotTokens = Omit<StoredAccount, 'email'>;
+type SlotTokens = Omit<StoredAccount, 'provider' | 'email'>;
+
+const keyOf = ({ provider, email }: Pick<StoredAccount, 'provider' | 'email'>): AccountKey => toAccountKey(provider, email);
+
+const canonicalKey = (stored: string): AccountKey => {
+  const { provider, address } = parseAccountKey(stored);
+  return toAccountKey(provider, address);
+};
 
 const readSession = (key: string): string | null => {
   try {
@@ -59,23 +71,30 @@ const hasSlot = (): boolean => {
   return Boolean(slot.access || slot.refresh);
 };
 
-type VaultState = { active: string | null; parked: string[] };
+type VaultState = { active: AccountKey | null; parked: AccountKey[] };
 
 export const useVaultStore = create<VaultState>(() => ({ active: null, parked: [] }));
 
 export const refreshVault = (): void => {
-  useVaultStore.setState({ active: getActiveAccount(), parked: readParked().map((account) => account.email) });
+  useVaultStore.setState({ active: getActiveAccount(), parked: readParked().map(keyOf) });
 };
 
 const writeParked = (accounts: StoredAccount[]): void => {
   writeSession(PARKED_KEY, accounts.length ? JSON.stringify(accounts) : null);
 };
 
-const getActiveAccount = (): string | null => {
+const keyOfUser = (user: UserProfile | null): AccountKey | null =>
+  user ? toAccountKey(user.provider ?? DEFAULT_PROVIDER_ID, user.emailAddress) : null;
+
+const getActiveAccount = (): AccountKey | null => {
   if (!hasSlot()) return null;
   const recorded = readSession(ACTIVE_KEY);
-  const signedIn = useAppStore.getState().user?.emailAddress;
-  return recorded ?? (signedIn ? normalizeAccount(signedIn) : null);
+  return recorded ? canonicalKey(recorded) : keyOfUser(useAppStore.getState().user);
+};
+
+export const activeProviderId = (): ProviderId => {
+  const recorded = readSession(ACTIVE_KEY);
+  return recorded ? parseAccountKey(recorded).provider : DEFAULT_PROVIDER_ID;
 };
 
 const clearSlot = (): void => {
@@ -88,13 +107,14 @@ const fillSlot = (account: StoredAccount): void => {
   if (account.access) storeToken('access', account.access);
   if (account.refresh) storeToken('refresh', account.refresh);
   if (account.timestamp) setTimestamp(account.timestamp);
-  writeSession(ACTIVE_KEY, account.email);
+  writeSession(ACTIVE_KEY, keyOf(account));
 };
 
 const parkActive = (): void => {
-  const email = getActiveAccount();
-  if (!email) return;
-  writeParked([...readParked().filter((account) => account.email !== email), { email, ...readSlot() }]);
+  const active = getActiveAccount();
+  if (!active) return;
+  const { provider, address } = parseAccountKey(active);
+  writeParked([...readParked().filter((account) => keyOf(account) !== active), { provider, email: address, ...readSlot() }]);
 };
 
 const freshen = async (account: StoredAccount): Promise<StoredAccount> => {
@@ -116,28 +136,28 @@ const reloadMailbox = (): void => {
   window.location.reload();
 };
 
-const activate = async (email: string): Promise<void> => {
-  const target = readParked().find((account) => account.email === email);
-  if (!target) throw new Error(`${email} is no longer signed in here`);
+const activate = async (key: AccountKey): Promise<void> => {
+  const target = readParked().find((account) => keyOf(account) === key);
+  if (!target) throw new Error(`${parseAccountKey(key).address} is no longer signed in here`);
   const fresh = await freshen(target);
   parkActive();
-  writeParked(readParked().filter((account) => account.email !== email));
+  writeParked(readParked().filter((account) => keyOf(account) !== key));
   fillSlot(fresh);
   refreshVault();
   reloadMailbox();
 };
 
-export const switchAccount = async (email: string): Promise<void> => {
-  if (email === getActiveAccount()) return;
+export const switchAccount = async (key: AccountKey): Promise<void> => {
+  if (key === getActiveAccount()) return;
   assertNothingUnsent();
-  await activate(email);
+  await activate(key);
 };
 
-export const signOutAccount = async (email: string): Promise<void> => {
-  if (email !== getActiveAccount()) {
-    writeParked(readParked().filter((account) => account.email !== email));
+export const signOutAccount = async (key: AccountKey): Promise<void> => {
+  if (key !== getActiveAccount()) {
+    writeParked(readParked().filter((account) => keyOf(account) !== key));
     refreshVault();
-    await clearAccountData(email);
+    await clearAccountData(storageAccountOfKey(key));
     return;
   }
 
@@ -145,10 +165,10 @@ export const signOutAccount = async (email: string): Promise<void> => {
   const remaining = readParked();
   clearSlot();
   useAppStore.getState().logout();
-  await clearAccountData(email);
+  await clearAccountData(storageAccountOfKey(key));
   for (const next of remaining) {
     try {
-      await activate(next.email);
+      await activate(keyOf(next));
       return;
     } catch {
       continue;
@@ -167,8 +187,8 @@ export const startAddAccount = (): void => {
   initiateOAuth(ADD_ACCOUNT_PROMPT);
 };
 
-const signedInAccounts = (): string[] =>
-  [getActiveAccount(), ...readParked().map((account) => account.email)].filter((email) => email !== null);
+const signedInAccounts = (): AccountKey[] =>
+  [getActiveAccount(), ...readParked().map(keyOf)].filter((key) => key !== null);
 
 export const signOutAll = async (): Promise<void> => {
   assertNothingUnsent();
@@ -177,37 +197,38 @@ export const signOutAll = async (): Promise<void> => {
   writeParked([]);
   useAppStore.getState().logout();
   refreshVault();
-  await Promise.all(accounts.map(clearAccountData));
+  await Promise.all(accounts.map((key) => clearAccountData(storageAccountOfKey(key))));
   reloadMailbox();
 };
 
 export const sweepSignedOutAccounts = (): Promise<void> =>
-  sweepAccountData(signedInAccounts());
+  sweepAccountData(signedInAccounts().map(storageAccountOfKey));
 
-export const completeSignIn = async (tokens: TokenResponse): Promise<string> => {
-  const profile = await createGmailService(tokens.access_token).getUserProfile();
-  const email = normalizeAccount(profile.emailAddress);
+export const completeSignIn = async (provider: ProviderId, tokens: TokenResponse): Promise<AccountKey> => {
+  const { emailAddress } = await createMailProvider(provider, tokens.access_token).reader.profile();
+  const key = toAccountKey(provider, emailAddress);
   const active = getActiveAccount();
-  const earlier = active === email ? readSlot() : readParked().find((account) => account.email === email);
+  const earlier = active === key ? readSlot() : readParked().find((account) => keyOf(account) === key);
 
-  if (active && active !== email) parkActive();
-  writeParked(readParked().filter((account) => account.email !== email));
+  if (active && active !== key) parkActive();
+  writeParked(readParked().filter((account) => keyOf(account) !== key));
   fillSlot({
-    email,
+    provider,
+    email: parseAccountKey(key).address,
     access: tokens.access_token,
     refresh: tokens.refresh_token ?? earlier?.refresh ?? null,
     timestamp: Date.now(),
   });
-  useAppStore.getState().setUser({ emailAddress: profile.emailAddress });
+  useAppStore.getState().setUser({ emailAddress, provider });
   refreshVault();
-  return email;
+  return key;
 };
 
 useAppStore.subscribe((state, previous) => {
-  const email = state.user?.emailAddress;
-  if (!email || email === previous.user?.emailAddress || !hasSlot()) return;
+  const key = keyOfUser(state.user);
+  if (!key || key === keyOfUser(previous.user) || !hasSlot()) return;
   try {
-    writeSession(ACTIVE_KEY, normalizeAccount(email));
+    writeSession(ACTIVE_KEY, key);
   } catch {
     return;
   }

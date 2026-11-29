@@ -1,3 +1,6 @@
+import { SYSTEM_LABEL } from '@/services/mail/system-labels';
+import { CATEGORY_LABEL } from './label-ids';
+
 export type SearchableMessage = {
   labelIds: ReadonlySet<string>;
   from: string;
@@ -18,7 +21,7 @@ export type CompiledQuery = {
 type Token = { text: string; phrase: boolean; negated: boolean };
 type Term = (message: SearchableMessage) => boolean;
 
-export const HIDDEN_LABELS: ReadonlySet<string> = new Set(['TRASH', 'SPAM']);
+export const HIDDEN_LABELS: ReadonlySet<string> = new Set([SYSTEM_LABEL.trash, SYSTEM_LABEL.spam]);
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const AGE_UNITS = new Map([
@@ -31,25 +34,25 @@ const OR = 'OR';
 const AND = 'AND';
 const GROUPING = new Set(['(', ')', '{', '}']);
 
-const SYSTEM_ALIASES = new Map([
-  ['inbox', 'INBOX'],
-  ['sent', 'SENT'],
-  ['trash', 'TRASH'],
-  ['spam', 'SPAM'],
-  ['starred', 'STARRED'],
-  ['important', 'IMPORTANT'],
-  ['unread', 'UNREAD'],
-  ['draft', 'DRAFT'],
-  ['drafts', 'DRAFT'],
+const SYSTEM_ALIASES = new Map<string, string>([
+  ['inbox', SYSTEM_LABEL.inbox],
+  ['sent', SYSTEM_LABEL.sent],
+  ['trash', SYSTEM_LABEL.trash],
+  ['spam', SYSTEM_LABEL.spam],
+  ['starred', SYSTEM_LABEL.starred],
+  ['important', SYSTEM_LABEL.important],
+  ['unread', SYSTEM_LABEL.unread],
+  ['draft', SYSTEM_LABEL.draft],
+  ['drafts', SYSTEM_LABEL.draft],
 ]);
 
-const CATEGORY_ALIASES = new Map([
-  ['primary', 'CATEGORY_PERSONAL'],
-  ['personal', 'CATEGORY_PERSONAL'],
-  ['social', 'CATEGORY_SOCIAL'],
-  ['promotions', 'CATEGORY_PROMOTIONS'],
-  ['updates', 'CATEGORY_UPDATES'],
-  ['forums', 'CATEGORY_FORUMS'],
+const CATEGORY_ALIASES = new Map<string, string>([
+  ['primary', CATEGORY_LABEL.personal],
+  ['personal', CATEGORY_LABEL.personal],
+  ['social', CATEGORY_LABEL.social],
+  ['promotions', CATEGORY_LABEL.promotions],
+  ['updates', CATEGORY_LABEL.updates],
+  ['forums', CATEGORY_LABEL.forums],
 ]);
 
 const tokenize = (query: string): Token[] => {
@@ -125,7 +128,7 @@ const buildTerm = (token: Token, resolveLabel: LabelResolver, now: number): { te
     case 'subject':
       return { term: (message) => includes(message.subject, value), label: null };
     case 'is':
-      if (lower === 'read') return { term: (message) => !message.labelIds.has('UNREAD'), label: null };
+      if (lower === 'read') return { term: (message) => !message.labelIds.has(SYSTEM_LABEL.unread), label: null };
       return { term: labelTerm(SYSTEM_ALIASES.get(lower) ?? null), label: null };
     case 'in':
     case 'label': {

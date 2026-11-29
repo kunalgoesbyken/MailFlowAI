@@ -1,12 +1,19 @@
 import { createJSONStorage, type StateStorage } from 'zustand/middleware';
 import { useAppStore } from '@/store';
-import { getAccount } from '@/features/flow/account';
+import { accountOfUser, getAccount } from '@/features/flow/account';
 import { registerAccountCleanup } from '@/lib/account-data';
 import { removeLocalStorageKeys } from '@/lib/local-storage';
 
 type OwnerOf = (legacyValue: string) => string | null;
 
-const scopedKey = (name: string, account: string): string => `${name}:${account}`;
+const KEY_SEPARATOR = ':';
+
+const scopedKey = (name: string, account: string): string => `${name}${KEY_SEPARATOR}${account}`;
+
+const belongsToAccount = (key: string, account: string): boolean => {
+  const separatorAt = key.indexOf(KEY_SEPARATOR);
+  return separatorAt > 0 && key.slice(separatorAt + 1) === account;
+};
 
 const claimLegacy = (name: string, account: string, ownerOf?: OwnerOf): string | null => {
   const legacy = localStorage.getItem(name);
@@ -40,13 +47,12 @@ const accountStorage = (ownerOf?: OwnerOf): StateStorage => ({
 export const accountScopedStorage = <S>(ownerOf?: OwnerOf) => createJSONStorage<S>(() => accountStorage(ownerOf));
 
 registerAccountCleanup((account) => {
-  const suffix = scopedKey('', account);
-  removeLocalStorageKeys((key) => key.endsWith(suffix));
+  removeLocalStorageKeys((key) => belongsToAccount(key, account));
 });
 
 export const rehydrateOnAccountChange = (rehydrate: () => unknown): void => {
   useAppStore.subscribe((state, previous) => {
-    if (state.user?.emailAddress !== previous.user?.emailAddress) void rehydrate();
+    if (accountOfUser(state.user) !== accountOfUser(previous.user)) void rehydrate();
   });
 };
 
