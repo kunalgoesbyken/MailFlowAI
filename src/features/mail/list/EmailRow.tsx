@@ -8,9 +8,10 @@ import { useMultiSelect } from '@/features/bulk/multi-select';
 import { senderLabel } from '@/features/safe-html/sender-label';
 import { starEmail } from '../actions';
 import { isStarred } from '../email-state';
+import { rowOpenerProps } from '../row-focus';
 import { selectEmail } from '../select';
 import { useProviderCapabilities } from '../useProviderCapabilities';
-import { RowActions } from './RowActions';
+import { RowActions, rowActionName } from './RowActions';
 import { RowLabels } from './RowLabels';
 import { useLongPress } from './useLongPress';
 
@@ -69,7 +70,7 @@ export const EmailRow = memo(function EmailRow({ email, isSelected }: EmailRowPr
         <button
           type="button"
           onClick={always(() => starEmail(email.id))}
-          aria-label={starred ? 'Unstar' : 'Star'}
+          aria-label={rowActionName(starred ? 'Unstar' : 'Star', email)}
           aria-pressed={starred}
           className={cn(
             ABOVE_OVERLAY,
@@ -85,7 +86,8 @@ export const EmailRow = memo(function EmailRow({ email, isSelected }: EmailRowPr
         type="button"
         onClick={open}
         aria-current={isSelected ? 'true' : undefined}
-        className="flex h-full min-w-0 flex-1 text-start after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-accent-500 max-md:flex-col max-md:justify-center max-md:ps-2 max-md:pe-16 md:items-center md:gap-3 md:ps-2"
+        {...rowOpenerProps(email.id)}
+        className="flex h-full min-w-0 flex-1 text-start after:absolute after:inset-0 max-md:flex-col max-md:justify-center max-md:ps-2 max-md:pe-16 md:items-center md:gap-3 md:ps-2"
       >
         <span dir="auto" className="truncate md:w-52 md:shrink-0">
           {senderLabel(email.from)}

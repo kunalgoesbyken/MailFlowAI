@@ -12,6 +12,7 @@ import {
   openThread,
   paletteDialog,
   resetFocus,
+  rowOpener,
   labelDialog,
   sidebar,
   sidebarNav,
@@ -108,13 +109,13 @@ test.describe('keyboard-only walkthrough', () => {
   test('every sidebar destination opens with Enter and nothing needs a mouse', async ({ page }) => {
     await openDemo(page);
     const labels: Record<string, RegExp> = {
+      inbox: /^Inbox/,
       sent: /^Sent/,
       cleanup: /^Cleanup/,
       waiting: /^Waiting on reply/,
       snoozed: /^Snoozed/,
       insights: /^Insights/,
       automations: /^Automations/,
-      inbox: /^Inbox/,
     };
     for (const [view, name] of Object.entries(labels)) {
       const button = sidebarNav(page).getByRole('button', { name });
@@ -132,13 +133,12 @@ test.describe('keyboard-only walkthrough', () => {
 
   test('opening a thread with Enter and leaving with Escape puts focus back on that row', async ({ page }) => {
     await openDemo(page);
-    const row = emailRows(page).nth(2);
-    await row.focus();
+    await rowOpener(emailRows(page).nth(2)).focus();
     await page.keyboard.press('Enter');
     await expect(threadHeading(page)).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(threadHeading(page)).toBeHidden();
-    await expect(emailRows(page).nth(2), 'focus lands on the row that was opened').toBeFocused();
+    await expect(rowOpener(emailRows(page).nth(2)), 'focus lands on the row that was opened').toBeFocused();
   });
 
   test('j and k move the selection and the opened thread receives focus', async ({ page }) => {

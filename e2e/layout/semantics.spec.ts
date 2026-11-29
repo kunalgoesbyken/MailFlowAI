@@ -14,6 +14,7 @@ import {
   openPalette,
   openThread,
   probe,
+  rowOpener,
   runCommand,
   targetMinimum,
   type Size,
@@ -122,7 +123,7 @@ test.describe('ARIA validity', () => {
 
   test('email rows do not nest interactive controls inside a role=button', async ({ page }) => {
     await openDemo(page);
-    const nested = await emailRows(page).first().evaluate((row: Element) =>
+    const nested = await rowOpener(emailRows(page).first()).evaluate((row: Element) =>
       Array.from(row.querySelectorAll('a[href], button, input, select, textarea, [tabindex]:not([tabindex="-1"]), [role="button"]')).map(
         (el) => `${el.tagName.toLowerCase()}[${el.getAttribute('aria-label') ?? ''}]`
       )

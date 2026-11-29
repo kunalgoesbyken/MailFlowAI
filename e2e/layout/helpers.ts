@@ -752,6 +752,7 @@ export async function routeGmail(page: Page, mailbox: MockMailbox): Promise<void
 }
 
 export const emailRows = (page: Page): Locator => page.locator('#main-content').getByTestId('email-row');
+export const rowOpener = (row: Locator): Locator => row.locator('[data-row-open]');
 export const mainRegion = (page: Page): Locator => page.locator('#main-content');
 export const sidebar = (page: Page): Locator => page.locator('aside').filter({ has: page.locator('nav') });
 export const sidebarNav = (page: Page): Locator => sidebar(page).locator('nav');

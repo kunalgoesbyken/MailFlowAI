@@ -74,7 +74,7 @@ test.describe('creating rules', () => {
     await expect(composerBox(page)).toContainText(/: 1 match\. Nothing was changed\./);
     await expect(composerBox(page)).toContainText('Saturday hike?');
     await goTo(page, 'inbox');
-    await expect(emailRow(page, 'Saturday hike?').getByRole('button', { name: 'Star', exact: true })).toBeVisible();
+    await expect(emailRow(page, 'Saturday hike?').getByRole('button', { name: /^Star / })).toBeVisible();
   });
 
   test('Save and turn on lists the rule as on; Discard saves nothing', async ({ demoPage: page, aiCalls }) => {
@@ -213,7 +213,7 @@ test.describe('running rules', () => {
     await expect(entry).toContainText('Undone');
     await expect(entry.getByRole('button', { name: 'Undo' })).toHaveCount(0);
     await goTo(page, 'inbox');
-    await expect(emailRow(page, 'Saturday hike?').getByRole('button', { name: 'Star', exact: true })).toBeVisible();
+    await expect(emailRow(page, 'Saturday hike?').getByRole('button', { name: /^Star / })).toBeVisible();
   });
 
   test('an archive rule removes mail from the inbox and Undo brings it back', async ({ demoPage: page, aiCalls }) => {

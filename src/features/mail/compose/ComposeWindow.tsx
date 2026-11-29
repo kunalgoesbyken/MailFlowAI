@@ -5,6 +5,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useAppStore } from '@/store';
 import type { ComposeDraft, ComposeExit } from '@/store/types';
 import { cn } from '@/lib/utils';
+import { useReturnFocus } from '@/lib/focus';
 import { showSendError } from '@/features/flow/send-toasts';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -41,6 +42,7 @@ export function ComposeWindow({ draft }: { draft: ComposeDraft }) {
   const [isMinimized, setIsMinimized] = useState(false);
   const [isFullScreen, setIsFullScreen] = useState(false);
   const bodyRef = useRef<HTMLTextAreaElement>(null);
+  useReturnFocus();
   const { isDragging, dropHandlers, onPaste } = useAttachmentDrop();
 
   const {
