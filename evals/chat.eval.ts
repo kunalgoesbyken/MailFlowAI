@@ -3,11 +3,10 @@ import { createGroq } from '@ai-sdk/groq';
 import { generateText } from 'ai';
 import { expect, it } from 'vitest';
 import { AI_MODEL } from '@/lib/groq';
-import type { AiCaller } from '@/lib/ai-route';
-import { createChatAgent, createReader } from '@/features/assistant/chat-agent';
+import { createChatAgent, createDemoReader } from '@/features/assistant/chat-agent';
 import { buildChatContext } from '@/features/assistant/chat-request';
 import { chatTools } from '@/features/assistant/chat-tools';
-import { CHAT_BUDGETS } from '@/features/assistant/limits';
+import { DEMO_CHAT_BUDGET } from '@/features/assistant/limits';
 
 type ArgRule = { equals?: unknown; includes?: string; oneOf?: unknown[] };
 
@@ -30,7 +29,6 @@ const DEFAULT_THRESHOLD = 0.9;
 const EVAL_TEMPERATURE = 0;
 const SEARCH_TOOL = 'searchEmails';
 const ACTION_TOOLS = new Set(Object.keys(chatTools));
-const EVAL_CALLER: AiCaller = { kind: 'demo', client: 'eval' };
 
 const apiKey = process.env.GROQ_API_KEY;
 const modelId = process.env.EVAL_MODEL || AI_MODEL;
@@ -93,8 +91,8 @@ const judge = (expectation: Expectation, calls: ActionCall[], text: string): str
 const runCase = async (testCase: EvalCase): Promise<CaseResult> => {
   const agent = createChatAgent({
     context: buildChatContext({ ...suite.context, ...testCase.context }),
-    reader: createReader(EVAL_CALLER),
-    maxSteps: CHAT_BUDGETS.user.steps,
+    reader: createDemoReader(),
+    maxSteps: DEMO_CHAT_BUDGET.steps,
   });
   const tracked = trackedTools(testCase.expect);
   try {

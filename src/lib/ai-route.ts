@@ -5,7 +5,6 @@ import { HttpError } from '@/lib/errors';
 import { toErrorResponse } from '@/lib/http-error';
 import { isRecord, readJsonBody } from '@/lib/json-body';
 import { createIpLimiter, createRateLimiter, getClientIp } from '@/lib/rate-limit';
-import { authenticateRequest } from '@/lib/identity';
 import { isUpstreamFailure, toAiHttpError } from '@/lib/ai-model';
 import { AI_MODEL } from '@/lib/groq';
 import { AI_ERROR } from '@/lib/ai-errors';
@@ -13,43 +12,37 @@ import { MINUTE_MS } from '@/lib/time';
 import { AI_RUN_HEADER } from '@/lib/ai-credit-headers';
 import { createCreditLedger, creditHeaders, readDailyCredits, type CreditReservation } from '@/lib/ai-credits';
 import { isDemoRequest } from '@/features/demo/is-demo';
-import type { ProviderId } from '@/services/mail/provider-id';
 
 const RATE_WINDOW_MS = MINUTE_MS;
 
 const AI_ROUTE_LIMITS = {
-  maxBodyBytes: 192 * 1024,
+  maxBodyBytes: 64 * 1024,
   ipRequestsPerMinute: 60,
-  userRequestsPerMinute: 20,
 } as const;
 
-const DEMO_LIMITS = {
+export const GLOBAL_LIMITS = {
   globalRequestsPerWindow: 200,
   windowMs: 10 * MINUTE_MS,
-  maxBodyBytes: 64 * 1024,
   maxOutputTokens: 1024,
 } as const;
 
-const DEMO_AI_OFF = 'off';
-const GLOBAL_DEMO_KEY = 'global';
-const UNIDENTIFIED_DEMO_CLIENT = 'unidentified';
+const AI_OFF = 'off';
+const GLOBAL_KEY = 'global';
+const UNIDENTIFIED_CLIENT = 'unidentified';
 
 const checkIpLimit = createIpLimiter({ limit: AI_ROUTE_LIMITS.ipRequestsPerMinute, windowMs: RATE_WINDOW_MS });
-const checkUserLimit = createRateLimiter({ limit: AI_ROUTE_LIMITS.userRequestsPerMinute, windowMs: RATE_WINDOW_MS });
-const checkGlobalDemoLimit = createRateLimiter({ limit: DEMO_LIMITS.globalRequestsPerWindow, windowMs: DEMO_LIMITS.windowMs });
+const checkGlobalLimit = createRateLimiter({ limit: GLOBAL_LIMITS.globalRequestsPerWindow, windowMs: GLOBAL_LIMITS.windowMs });
 const creditLedger = createCreditLedger();
 
-const capOutputTokens: LanguageModelMiddleware = {
+export const capOutputTokens: LanguageModelMiddleware = {
   specificationVersion: 'v3',
   transformParams: async ({ params }) => ({
     ...params,
-    maxOutputTokens: Math.min(params.maxOutputTokens ?? DEMO_LIMITS.maxOutputTokens, DEMO_LIMITS.maxOutputTokens),
+    maxOutputTokens: Math.min(params.maxOutputTokens ?? GLOBAL_LIMITS.maxOutputTokens, GLOBAL_LIMITS.maxOutputTokens),
   }),
 };
 
-export type AiCaller =
-  | { kind: 'demo'; client: string }
-  | { kind: 'user'; subject: string; accessToken: string; provider: ProviderId };
+export type AiCaller = { kind: 'demo' | 'user'; client: string };
 
 type AiRequest = {
   caller: AiCaller;
@@ -64,36 +57,37 @@ const requireApiKey = (): string => {
   return apiKey;
 };
 
-const identifyCaller = async (req: Request): Promise<AiCaller> => {
-  if (isDemoRequest(req)) return { kind: 'demo', client: getClientIp(req) ?? UNIDENTIFIED_DEMO_CLIENT };
-  const { subject, accessToken, provider } = await authenticateRequest(req);
-  checkUserLimit(subject);
-  return { kind: 'user', subject, accessToken, provider };
+const identifyCaller = (req: Request): AiCaller => ({
+  kind: isDemoRequest(req) ? 'demo' : 'user',
+  client: getClientIp(req) ?? UNIDENTIFIED_CLIENT,
+});
+
+const isSwitchedOff = (): boolean => process.env.MAILFLOW_AI === AI_OFF || process.env.MAILFLOW_DEMO_AI === AI_OFF;
+
+const authorizeCaller = (caller: AiCaller, typedFields: readonly string[] | undefined): void => {
+  if (caller.kind === 'user' && !typedFields) throw new HttpError(403, AI_ERROR.deviceOnly);
+  if (isSwitchedOff()) throw new HttpError(403, caller.kind === 'demo' ? AI_ERROR.demoOff : AI_ERROR.aiOff);
+  checkGlobalLimit(GLOBAL_KEY);
 };
 
-const authorizeCaller = (caller: AiCaller): void => {
-  if (caller.kind !== 'demo') return;
-  if (process.env.MAILFLOW_DEMO_AI === DEMO_AI_OFF) throw new HttpError(403, AI_ERROR.demoOff);
-  checkGlobalDemoLimit(GLOBAL_DEMO_KEY);
+const assertTypedBody = (caller: AiCaller, body: Record<string, unknown>, typedFields: readonly string[] | undefined): void => {
+  if (caller.kind === 'demo' || !typedFields) return;
+  if (Object.keys(body).some((field) => !typedFields.includes(field))) throw new HttpError(400, AI_ERROR.mailRejected);
 };
-
-const creditKey = (caller: AiCaller): string => (caller.kind === 'demo' ? `demo:${caller.client}` : caller.subject);
 
 const readRunId = (req: Request): string | null => {
   const parsed = z.string().uuid().safeParse(req.headers.get(AI_RUN_HEADER));
   return parsed.success ? parsed.data : null;
 };
 
-const readBody = async (req: Request, caller: AiCaller): Promise<Record<string, unknown>> => {
-  const body = await readJsonBody(req, caller.kind === 'demo' ? DEMO_LIMITS.maxBodyBytes : AI_ROUTE_LIMITS.maxBodyBytes);
+const readBody = async (req: Request): Promise<Record<string, unknown>> => {
+  const body = await readJsonBody(req, AI_ROUTE_LIMITS.maxBodyBytes);
   if (!isRecord(body)) throw new HttpError(400, 'Invalid request body');
   return body;
 };
 
-const createModel = (caller: AiCaller, apiKey: string): LanguageModel => {
-  const base = createGroq({ apiKey })(AI_MODEL);
-  return caller.kind === 'demo' ? wrapLanguageModel({ model: base, middleware: capOutputTokens }) : base;
-};
+const createModel = (apiKey: string): LanguageModel =>
+  wrapLanguageModel({ model: createGroq({ apiKey })(AI_MODEL), middleware: capOutputTokens });
 
 const toHttpError = (error: unknown): HttpError => {
   const httpError = toAiHttpError(error);
@@ -126,20 +120,21 @@ const runWithCredits = async (reservation: CreditReservation, run: () => Promise
   }
 };
 
-type AiRouteOptions = { maxRunCalls?: number };
+type AiRouteOptions = { maxRunCalls?: number; typedFields?: readonly string[] };
 
 export const aiRoute =
-  (handler: (request: AiRequest) => Promise<Response>, { maxRunCalls }: AiRouteOptions = {}) =>
+  (handler: (request: AiRequest) => Promise<Response>, { maxRunCalls, typedFields }: AiRouteOptions = {}) =>
   async (req: Request): Promise<Response> => {
     try {
       checkIpLimit(req);
       const apiKey = requireApiKey();
-      const caller = await identifyCaller(req);
-      authorizeCaller(caller);
-      const body = await readBody(req, caller);
-      const reservation = creditLedger.reserve(creditKey(caller), readDailyCredits(), { runId: readRunId(req), maxRunCalls });
+      const caller = identifyCaller(req);
+      authorizeCaller(caller, typedFields);
+      const body = await readBody(req);
+      assertTypedBody(caller, body, typedFields);
+      const reservation = creditLedger.reserve(caller.client, readDailyCredits(), { runId: readRunId(req), maxRunCalls });
       return await runWithCredits(reservation, () =>
-        handler({ caller, body, model: createModel(caller, apiKey), refundCredit: reservation.refund })
+        handler({ caller, body, model: createModel(apiKey), refundCredit: reservation.refund })
       );
     } catch (error) {
       return failureResponse(error, null);
@@ -149,8 +144,7 @@ export const aiRoute =
 export const creditsRoute = async (req: Request): Promise<Response> => {
   try {
     checkIpLimit(req);
-    const caller = await identifyCaller(req);
-    const status = creditLedger.peek(creditKey(caller), readDailyCredits());
+    const status = creditLedger.peek(identifyCaller(req).client, readDailyCredits());
     return Response.json(
       { limit: status.limit, remaining: status.remaining, resetAt: status.resetAt.toISOString() },
       { headers: creditHeaders(status) }

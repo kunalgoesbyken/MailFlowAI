@@ -1,22 +1,28 @@
 export type SignInIssue = { title: string; message: string };
 
-export type DescribedSignInError = SignInIssue & { reference: string | null };
-
 const DECLINED: SignInIssue = {
   title: 'Sign in was cancelled',
   message: 'Google did not let this account through. If you pressed cancel, just try again. On a copy that is still in testing, the owner has to add your address as a test user first.',
 };
-const EXPIRED: SignInIssue = {
-  title: 'That sign in expired',
-  message: 'Google would not accept the sign in. The link may be old or already used. Try again to get a fresh one.',
+const WINDOW_CLOSED: SignInIssue = {
+  title: 'Sign in was cancelled',
+  message: 'The Google window was closed before sign in finished. Try again when you are ready.',
 };
-const UNFINISHED: SignInIssue = {
-  title: 'Sign in did not finish',
-  message: 'Something got lost on the way back from Google. Try again.',
+const WINDOW_BLOCKED: SignInIssue = {
+  title: 'Your browser blocked the Google window',
+  message: 'Allow pop-ups for this site, then try again.',
+};
+const PERMISSION_MISSING: SignInIssue = {
+  title: 'MailFlowAI needs access to your mail',
+  message: 'Sign in again and leave the Gmail permission ticked. Without it nothing in your mailbox can be shown.',
+};
+const SCRIPT_BLOCKED: SignInIssue = {
+  title: 'Could not load Google sign in',
+  message: 'Check your connection, and that an ad blocker is not blocking accounts.google.com, then try again.',
 };
 const NOT_SET_UP: SignInIssue = {
   title: 'This copy is not set up right',
-  message: 'The Google settings on this server do not match your Google Cloud project. The person who runs it needs to check them. You can look around the demo meanwhile.',
+  message: 'The Google client ID does not match your Google Cloud project. The person who runs it needs to check it and the authorized JavaScript origins. You can look around the demo meanwhile.',
 };
 const ORGANIZATION: SignInIssue = {
   title: 'This account cannot sign in here',
@@ -34,14 +40,13 @@ export const GENERIC_SIGN_IN_ISSUE: SignInIssue = {
 
 const ISSUES_BY_CODE: Record<string, SignInIssue> = {
   access_denied: DECLINED,
-  invalid_grant: EXPIRED,
-  invalid_state: UNFINISHED,
-  expired_state: UNFINISHED,
-  state_mismatch: UNFINISHED,
-  missing_code: UNFINISHED,
+  popup_closed: WINDOW_CLOSED,
+  popup_failed_to_open: WINDOW_BLOCKED,
+  scope_not_granted: PERMISSION_MISSING,
+  gis_unavailable: SCRIPT_BLOCKED,
   invalid_client: NOT_SET_UP,
   unauthorized_client: NOT_SET_UP,
-  redirect_uri_mismatch: NOT_SET_UP,
+  origin_mismatch: NOT_SET_UP,
   oauth_not_configured: NOT_SET_UP,
   org_internal: ORGANIZATION,
   admin_policy_enforced: ORGANIZATION,
@@ -49,7 +54,5 @@ const ISSUES_BY_CODE: Record<string, SignInIssue> = {
   temporarily_unavailable: GOOGLE_DOWN,
 };
 
-export const describeSignInError = (code: string | null): DescribedSignInError => {
-  const issue = code ? ISSUES_BY_CODE[code] : undefined;
-  return issue ? { ...issue, reference: code } : { ...GENERIC_SIGN_IN_ISSUE, reference: null };
-};
+export const describeSignInError = (code: string | null): SignInIssue =>
+  code !== null && Object.keys(ISSUES_BY_CODE).includes(code) ? ISSUES_BY_CODE[code] : GENERIC_SIGN_IN_ISSUE;

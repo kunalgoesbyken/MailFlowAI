@@ -1,7 +1,8 @@
 import { createAiRun } from '@/lib/ai-client';
 import { chunk } from '@/lib/chunk';
 import { runPool } from '@/lib/pool';
-import { getValidAccessToken } from '@/services/auth';
+import { UserFacingError } from '@/lib/errors';
+import { SECOND_MS } from '@/lib/time';
 import { isDemoMode } from '@/features/demo/is-demo';
 import { callAi } from '@/features/local-ai/task';
 import { getMailProvider } from '@/features/flow/mail-service';
@@ -13,13 +14,16 @@ import { parseRecipientKeys, parseScannedMessage } from './parse-message';
 import { COLD_AI_LIMITS } from './limits';
 import type { CleanupService } from './service';
 import { coldTask } from './cold-local';
-import type { ColdVerdict, ScannedMessage, UnsubscribeResult } from './types';
+import type { ColdVerdict, ScannedMessage } from './types';
+import { parseSafeUnsubscribeUrl } from './safe-url';
+import { ONE_CLICK_VALUE } from './unsubscribe';
 
 const FETCH_CONCURRENCY = 8;
 const LIST_PAGE_SIZE = 500;
 const INBOX: Scope = { kind: 'system', label: SYSTEM_LABEL.inbox };
 const SENT: Scope = { kind: 'system', label: SYSTEM_LABEL.sent };
-const DEMO_UNSUBSCRIBE_RESULT: UnsubscribeResult = { ok: true, status: 200 };
+const UNSUBSCRIBE_TIMEOUT_MS = 8 * SECOND_MS;
+const SENDER_UNREACHABLE = 'Could not reach the sender. Try again.';
 
 const listIds = async (reader: MailReader, scope: Scope, limit: number, signal?: AbortSignal): Promise<string[]> => {
   const ids: string[] = [];
@@ -100,15 +104,21 @@ export const createProviderCleanupService = (): CleanupService => ({
   },
 
   async unsubscribeOneClick(url) {
-    if (isDemoMode()) return DEMO_UNSUBSCRIBE_RESULT;
-    const response = await fetch('/api/unsubscribe', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${await getValidAccessToken()}` },
-      body: JSON.stringify({ url }),
-    });
-    const data: (UnsubscribeResult & { error?: string }) | null = await response.json().catch(() => null);
-    if (!response.ok || !data) throw new Error(data?.error ?? 'Unsubscribe request failed');
-    return { ok: data.ok, status: data.status };
+    if (isDemoMode()) return;
+    const target = parseSafeUnsubscribeUrl(url);
+    try {
+      await fetch(target, {
+        method: 'POST',
+        mode: 'no-cors',
+        credentials: 'omit',
+        referrerPolicy: 'no-referrer',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: ONE_CLICK_VALUE,
+        signal: AbortSignal.timeout(UNSUBSCRIBE_TIMEOUT_MS),
+      });
+    } catch {
+      throw new UserFacingError(SENDER_UNREACHABLE);
+    }
   },
 
   async classifyCold(items) {

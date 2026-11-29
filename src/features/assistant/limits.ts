@@ -1,5 +1,3 @@
-import type { AiCaller } from '@/lib/ai-route';
-
 export const CHAT_LIMITS = {
   maxMessages: 40,
   maxPartsPerMessage: 48,
@@ -15,9 +13,4 @@ export const CHAT_LIMITS = {
   maxOutputTokens: 1024,
 } as const;
 
-type ChatBudget = { messages: number; steps: number };
-
-export const CHAT_BUDGETS: Record<AiCaller['kind'], ChatBudget> = {
-  user: { messages: CHAT_LIMITS.maxMessages, steps: 5 },
-  demo: { messages: 16, steps: 3 },
-};
+export const DEMO_CHAT_BUDGET = { messages: 16, steps: 3 } as const;

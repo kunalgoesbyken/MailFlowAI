@@ -1,7 +1,5 @@
 import { stepCountIs } from 'ai';
-import type { AiCaller } from '@/lib/ai-route';
 import { NO_INVENTED_FACTS_RULE, UNTRUSTED_DATA_RULE, toPromptBlock } from '@/lib/prompt';
-import type { ProviderId } from '@/services/mail/provider-id';
 import { DEMO_TOKEN } from '@/features/demo/is-demo';
 import { createDemoFetch, createDemoMailbox } from '@/features/demo/mailbox';
 import { chatTools } from './chat-tools';
@@ -47,12 +45,7 @@ const createChatTools = (reader: MailboxReader, emailIds: ReadonlySet<string>) =
   };
 };
 
-const READERS: Record<ProviderId, (accessToken: string) => MailboxReader> = { gmail: createGmailMailboxReader };
-
-export const createReader = (caller: AiCaller): MailboxReader =>
-  caller.kind === 'demo'
-    ? createGmailMailboxReader(DEMO_TOKEN, createDemoFetch(createDemoMailbox()))
-    : READERS[caller.provider](caller.accessToken);
+export const createDemoReader = (): MailboxReader => createGmailMailboxReader(DEMO_TOKEN, createDemoFetch(createDemoMailbox()));
 
 type ChatAgentOptions = {
   context: ChatContext;

@@ -21,7 +21,7 @@ export function DemoBanner() {
           Open source on GitHub
         </a>
       </p>
-      <Button size="sm" variant="outline" className="max-sm:hidden" onClick={signIn}>
+      <Button size="sm" variant="outline" className="max-sm:hidden" onClick={() => void signIn()}>
         Sign in with Google
       </Button>
       <Button variant="link" size="inline" onClick={() => void exitDemo()}>

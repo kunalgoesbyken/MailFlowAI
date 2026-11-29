@@ -72,7 +72,7 @@ describe('runAgentTurn', () => {
     const result = await runAgentTurn({ transcript: user, deps });
     expect(result.proposals).toEqual([]);
     expect(deps.onProposal).not.toHaveBeenCalled();
-    expect(seen[1].at(-1)).toMatchObject({ role: 'result', ok: false, data: 'Unknown email id' });
+    expect(seen[1][seen[1].length - 1]).toMatchObject({ role: 'result', ok: false, data: 'Unknown email id' });
   });
 
   it('stops after the step cap and says so instead of looping forever', async () => {

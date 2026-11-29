@@ -1,5 +1,6 @@
 import { DEMO_ENTRY_PATH, SIGN_IN_PATH } from '@/features/demo/is-demo';
 import { REPO_URL, repoFile } from '@/lib/links';
+import { PRIVACY_PATH, TERMS_PATH } from '@/lib/routes';
 import type { DemoId } from './demos';
 
 export { SCALE, SCHEMES, SHOTS, VIEWPORTS, shotOf, shotSrc } from './shots';
@@ -57,11 +58,11 @@ export const intro = {
 export const statement = {
   headline: 'What leaves your browser.',
   body: 'MailFlowAI has no database, so there is no stored copy of your mail. This is what moves, and when.',
-  link: { label: 'Read the full privacy notes', href: repoFile('docs/privacy.md') },
+  link: { label: 'Read the privacy policy', href: PRIVACY_PATH },
   facts: [
     { term: 'No stored mailbox', detail: 'Your mail stays in Gmail. The only copies are in your own browser: the last 100 inbox messages for offline reading, and message details for Insights.' },
-    { term: 'Straight to Gmail', detail: 'Listing, labels, sending, snooze, rules and cleanup scans go from your browser to the Gmail API without touching our server.' },
-    { term: 'Only on a button press', detail: 'Nothing calls the AI in the background. When you use it, the text it needs goes through our server to Groq: a snippet of up to 240 characters per email when sorting, up to 8 recent messages of a thread for a draft, and email bodies cut to 3000 characters when the assistant reads one.' },
+    { term: 'Straight to Gmail', detail: 'Sign in, listing, labels, sending, snooze, rules and cleanup scans go from your browser to Google without touching our server. Your Google token and your mail never reach it.' },
+    { term: 'AI on your device', detail: 'Nothing calls the AI in the background. AI that reads your mail runs on your device. The online AI only gets text you type yourself, such as a rule description, and the fake mail of the demo.' },
   ],
 };
 
@@ -135,14 +136,14 @@ export const more = {
   ] satisfies MoreItem[],
 };
 
-const DEPLOY_ENV = ['NEXT_PUBLIC_GMAIL_CLIENT_ID', 'GMAIL_CLIENT_SECRET', 'GROQ_API_KEY'];
+const DEPLOY_ENV = ['NEXT_PUBLIC_GMAIL_CLIENT_ID', 'GROQ_API_KEY'];
 const DEPLOY_URL = 'https://vercel.com/new/clone';
 
 const deployUrl = (): string => {
   const query = new URLSearchParams({
     'repository-url': REPO_URL,
     env: DEPLOY_ENV.join(','),
-    envDescription: 'A Google OAuth web client ID and secret with the Gmail API turned on, and a Groq API key.',
+    envDescription: 'A Google OAuth web client ID with the Gmail API turned on, and a Groq API key.',
     envLink: repoFile('docs/self-hosting.md'),
   });
   return `${DEPLOY_URL}?${query}`;
@@ -179,7 +180,7 @@ export const footer = {
   use: { title: 'Use it', links: [{ label: 'Demo mailbox', href: tryDemo.href }, signIn] } satisfies FooterColumn,
   learn: {
     title: 'Learn',
-    links: [docs, { label: 'Self-hosting', href: repoFile('docs/self-hosting.md') }, { label: 'Privacy notes', href: repoFile('docs/privacy.md') }],
+    links: [docs, { label: 'Self-hosting', href: repoFile('docs/self-hosting.md') }, { label: 'Privacy policy', href: PRIVACY_PATH }, { label: 'Terms', href: TERMS_PATH }],
   } satisfies FooterColumn,
   madeBy: { title: 'Made by', links: [{ label: 'Kunal Roy Choudhury', href: 'https://kunalrc.xyz' }] } satisfies FooterColumn,
   repoLabel: 'Repository',

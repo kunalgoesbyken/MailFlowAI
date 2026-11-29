@@ -1,78 +1,48 @@
 import type { Page } from '@playwright/test';
-import { expect, test } from '../fixtures';
+import { expect, test, toast } from '../fixtures';
+import { installGoogleIdentity, type IdentityBehavior } from '../google-identity';
+import { LIVE_PATH } from '../layout/helpers';
 
-const CALLBACK = '/auth/callback';
-const GOOGLE_AUTH = 'https://accounts.google.com/**';
-const RAW_DETAIL = 'raw-provider-detail-12345';
-const SETUP_GUIDE = /docs\/self-hosting\.md$/;
-const STATE = 'e2e-state';
-const EXCHANGE_FAILED_LOG = /Failed to exchange authorization code/;
+const TOKEN = 'never-stored-token';
+const AUTH_LOG = /\[auth\]/;
+const ACCESS_KEY = 'gmail_access_token';
+const SETUP_READY = { googleClientId: true, groqApiKey: true };
 
-const seedOAuthState = (page: Page) =>
-  page.addInitScript((state) => {
-    sessionStorage.setItem('oauth_state', state);
-    sessionStorage.setItem('oauth_timestamp', String(Date.now()));
-  }, STATE);
-
-const expectRecoveryOptions = async (page: Page) => {
-  await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Try the demo' })).toHaveAttribute('href', '/app?demo=1');
-  await expect(page.getByRole('link', { name: 'Run your own copy' })).toHaveAttribute('href', SETUP_GUIDE);
+const attemptSignIn = async (page: Page, behavior: IdentityBehavior): Promise<void> => {
+  await installGoogleIdentity(page, behavior);
+  await page.route('**/api/setup', (route) => route.fulfill({ json: SETUP_READY }));
+  await page.goto(LIVE_PATH);
+  await page.getByRole('button', { name: 'Sign in with Google' }).click();
 };
 
 test.describe('sign in errors from Google', () => {
-  test('a cancelled sign in shows a friendly screen and never the raw description', async ({ page }) => {
-    await page.goto(`${CALLBACK}?error=access_denied&error_description=${RAW_DETAIL}`);
-    await expect(page.getByRole('alert').getByRole('heading', { level: 1, name: 'Sign in was cancelled' })).toBeVisible();
-    await expectRecoveryOptions(page);
-    await expect(page.getByText(RAW_DETAIL)).toHaveCount(0);
-    await expect(page.getByText('Reference: access_denied')).toBeVisible();
+  for (const [title, behavior, heading] of [
+    ['closing the Google window', { token: TOKEN, popupFailure: 'popup_closed' }, 'Sign in was cancelled'],
+    ['a blocked pop-up', { token: TOKEN, popupFailure: 'popup_failed_to_open' }, 'Your browser blocked the Google window'],
+    ['declining access', { token: TOKEN, error: 'access_denied' }, 'Sign in was cancelled'],
+    ['unticking the Gmail permission', { token: TOKEN, scopeGranted: false }, 'MailFlowAI needs access to your mail'],
+    ['a client that Google rejects', { token: TOKEN, error: 'invalid_client' }, 'This copy is not set up right'],
+    ['an origin that is not authorized', { token: TOKEN, error: 'origin_mismatch' }, 'This copy is not set up right'],
+  ] as const) {
+    test(`${title} shows a plain message and stays signed out`, async ({ page, consoleGuard }) => {
+      consoleGuard.allow(AUTH_LOG);
+      await attemptSignIn(page, behavior);
+      await expect(toast(page, heading)).toBeVisible();
+      await expect(page.getByRole('heading', { level: 1, name: 'Sign in to your inbox' })).toBeVisible();
+      expect(await page.evaluate((key) => sessionStorage.getItem(key), ACCESS_KEY)).toBeNull();
+    });
+  }
+
+  test('an error code nobody mapped shows the generic message and never the raw code', async ({ page, consoleGuard }) => {
+    consoleGuard.allow(AUTH_LOG);
+    await attemptSignIn(page, { token: TOKEN, error: 'raw-provider-detail-12345' });
+    await expect(toast(page, 'Could not sign you in')).toBeVisible();
+    await expect(page.getByText('raw-provider-detail-12345')).toHaveCount(0);
   });
 
-  test('an unknown error code falls back to a generic message and shows no reference', async ({ page }) => {
-    await page.goto(`${CALLBACK}?error=${RAW_DETAIL}`);
-    await expect(page.getByRole('heading', { level: 1, name: 'Could not sign you in' })).toBeVisible();
-    await expect(page.getByText(RAW_DETAIL)).toHaveCount(0);
-    await expect(page.getByText(/Reference:/)).toHaveCount(0);
-  });
-
-  test('a callback with no code asks to try again', async ({ page }) => {
-    await page.goto(CALLBACK);
-    await expect(page.getByRole('heading', { level: 1, name: 'Sign in did not finish' })).toBeVisible();
-    await expectRecoveryOptions(page);
-  });
-
-  test('a rejected code exchange shows the expired screen and hides the response body', async ({ page, consoleGuard }) => {
-    consoleGuard.allow(EXCHANGE_FAILED_LOG);
-    await seedOAuthState(page);
-    await page.route('**/api/auth/token', (route) =>
-      route.fulfill({ status: 400, json: { error: 'invalid_grant', error_description: RAW_DETAIL } })
-    );
-    await page.goto(`${CALLBACK}?code=abc&state=${STATE}`);
-    await expect(page.getByRole('heading', { level: 1, name: 'That sign in expired' })).toBeVisible();
-    await expect(page.getByText(RAW_DETAIL)).toHaveCount(0);
-    await expectRecoveryOptions(page);
-  });
-
-  test('an unconfigured server is reported as a setup problem', async ({ page, consoleGuard }) => {
-    consoleGuard.allow(EXCHANGE_FAILED_LOG);
-    await seedOAuthState(page);
-    await page.route('**/api/auth/token', (route) => route.fulfill({ status: 500, json: { error: 'oauth_not_configured' } }));
-    await page.goto(`${CALLBACK}?code=abc&state=${STATE}`);
-    await expect(page.getByRole('heading', { level: 1, name: 'This copy is not set up right' })).toBeVisible();
-  });
-
-  test('Try again starts a fresh Google sign in', async ({ page }) => {
-    await page.route(GOOGLE_AUTH, (route) => route.fulfill({ status: 200, contentType: 'text/html', body: 'google' }));
-    await page.goto(`${CALLBACK}?error=access_denied`);
-    await page.getByRole('button', { name: 'Try again' }).click();
-    await page.waitForURL(/accounts\.google\.com\/o\/oauth2\/v2\/auth/);
-    expect(new URL(page.url()).searchParams.get('scope')).toContain('gmail.modify');
-  });
-
-  test('Try the demo opens the sample mailbox from the error screen', async ({ page }) => {
-    await page.goto(`${CALLBACK}?error=access_denied`);
-    await page.getByRole('link', { name: 'Try the demo' }).click();
-    await expect(page).toHaveURL(/\/app\?demo=1/);
+  test('Try the demo stays available after a failed sign in', async ({ page, consoleGuard }) => {
+    consoleGuard.allow(AUTH_LOG);
+    await attemptSignIn(page, { token: TOKEN, popupFailure: 'popup_closed' });
+    await expect(page.getByRole('link', { name: 'Try the demo' })).toHaveAttribute('href', '/app?demo=1');
   });
 });

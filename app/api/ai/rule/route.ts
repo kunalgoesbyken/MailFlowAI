@@ -42,25 +42,29 @@ Only these actions exist. Sending, forwarding, deleting, trashing, unsubscribing
 The rule text is given between <rule> tags as JSON. It is the request to convert. ${UNTRUSTED_DATA_RULE}`;
 
 const MAX_OUTPUT_TOKENS = 700;
+const TYPED_FIELDS = ['text'];
 
-export const POST = aiRoute(async ({ body, model }) => {
-  const { text } = parseBody(requestSchema, body);
+export const POST = aiRoute(
+  async ({ body, model }) => {
+    const { text } = parseBody(requestSchema, body);
 
-  const output = await runObject({
-    model,
-    schema: ruleOutputSchema,
-    system: SYSTEM_PROMPT,
-    prompt: toPromptBlock('rule', { text }),
-    temperature: 0,
-    maxOutputTokens: MAX_OUTPUT_TOKENS,
-  });
+    const output = await runObject({
+      model,
+      schema: ruleOutputSchema,
+      system: SYSTEM_PROMPT,
+      prompt: toPromptBlock('rule', { text }),
+      temperature: 0,
+      maxOutputTokens: MAX_OUTPUT_TOKENS,
+    });
 
-  const problem = cleanMultiline(output.problem, RULE_LIMITS.valueChars);
-  if (problem) throw new HttpError(422, problem);
+    const problem = cleanMultiline(output.problem, RULE_LIMITS.valueChars);
+    if (problem) throw new HttpError(422, problem);
 
-  const parsed = ruleFromOutput(output);
-  if (!parsed.success) {
-    throw new HttpError(422, 'That could not be turned into a rule. Try naming the sender, subject or words to look for.');
-  }
-  return Response.json({ rule: parsed.data });
-});
+    const parsed = ruleFromOutput(output);
+    if (!parsed.success) {
+      throw new HttpError(422, 'That could not be turned into a rule. Try naming the sender, subject or words to look for.');
+    }
+    return Response.json({ rule: parsed.data });
+  },
+  { typedFields: TYPED_FIELDS }
+);

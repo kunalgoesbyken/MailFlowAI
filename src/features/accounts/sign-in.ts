@@ -1,20 +1,24 @@
-import { getOAuthConfig, initiateOAuth } from '@/services/auth';
+import { toast } from 'sonner';
+import { isDemoMode, leaveDemo } from '@/features/demo/is-demo';
+import { describeSignInError } from '@/features/auth/sign-in-errors';
+import { requestAccessToken, tokenErrorCode } from '@/services/gmail/oauth';
 import { createAuthError, logError } from '@/lib/errors';
+import { completeSignIn, reloadMailbox } from './vault';
 
-const NOT_CONFIGURED = 'OAuth is not configured. Please check your environment variables.';
-const LOGIN_FAILED = 'Failed to initiate login. Please try again.';
+const reportFailure = (error: unknown): void => {
+  const issue = describeSignInError(tokenErrorCode(error));
+  logError(createAuthError({ userMessage: issue.title, originalError: error }));
+  toast.error(issue.title, { description: issue.message });
+};
 
-export const signIn = (): void => {
-  if (!getOAuthConfig().clientId) {
-    logError(createAuthError({ userMessage: 'OAuth is not configured. Missing NEXT_PUBLIC_GMAIL_CLIENT_ID.' }));
-    alert(NOT_CONFIGURED);
-    return;
-  }
-
+export const signIn = async (): Promise<void> => {
+  const fromDemo = isDemoMode();
   try {
-    initiateOAuth();
+    const token = await requestAccessToken({ prompt: 'select_account' });
+    leaveDemo();
+    await completeSignIn('gmail', token);
+    if (fromDemo) reloadMailbox();
   } catch (error) {
-    logError(createAuthError({ userMessage: LOGIN_FAILED, originalError: error }));
-    alert(LOGIN_FAILED);
+    reportFailure(error);
   }
 };

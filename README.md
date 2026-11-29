@@ -11,14 +11,14 @@ A free, open-source Gmail client with an AI assistant. It has no database: your 
 
 Google caps an app like this at 100 users until it passes a paid security review, so the hosted demo cannot serve everyone. Run your own copy instead: you use your own Google OAuth client and your own Groq key, and nobody shares a limit. It takes about 15 minutes and costs nothing.
 
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fkunalgoesbyken%2FMailFlowAI&env=NEXT_PUBLIC_GMAIL_CLIENT_ID,GMAIL_CLIENT_SECRET,GROQ_API_KEY&envDescription=Your%20Google%20OAuth%20client%20ID%20and%20secret%2C%20and%20a%20free%20Groq%20API%20key.%20Make%20the%20Google%20client%20first.&envLink=https%3A%2F%2Fgithub.com%2Fkunalgoesbyken%2FMailFlowAI%2Fblob%2Fmain%2Fdocs%2Fself-hosting.md%231-create-the-google-cloud-project&project-name=mailflowai&repository-name=mailflowai)
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fkunalgoesbyken%2FMailFlowAI&env=NEXT_PUBLIC_GMAIL_CLIENT_ID,GROQ_API_KEY&envDescription=Your%20Google%20OAuth%20client%20ID%2C%20and%20a%20free%20Groq%20API%20key.%20Make%20the%20Google%20client%20first.&envLink=https%3A%2F%2Fgithub.com%2Fkunalgoesbyken%2FMailFlowAI%2Fblob%2Fmain%2Fdocs%2Fself-hosting.md%231-create-the-google-cloud-project&project-name=mailflowai&repository-name=mailflowai)
 
-Make the Google OAuth client (section 1 of [docs/self-hosting.md](docs/self-hosting.md)) and a free Groq key (section 3) first, because the button asks for them. Once Vercel gives you a domain, add `https://YOUR-DOMAIN/auth/callback` to the client's redirect URIs. The three values it asks for are `NEXT_PUBLIC_GMAIL_CLIENT_ID`, `GMAIL_CLIENT_SECRET` and `GROQ_API_KEY`.
+Make the Google OAuth client (section 1 of [docs/self-hosting.md](docs/self-hosting.md)) and a free Groq key (section 3) first, because the button asks for them. Once Vercel gives you a domain, add `https://YOUR-DOMAIN` to the client's authorized JavaScript origins. The two values it asks for are `NEXT_PUBLIC_GMAIL_CLIENT_ID` and `GROQ_API_KEY`. There is no client secret.
 
 Or run it with Docker, with no clone needed:
 
 ```bash
-docker build -t mailflowai --build-arg NEXT_PUBLIC_GMAIL_CLIENT_ID=YOUR_CLIENT_ID.apps.googleusercontent.com https://github.com/kunalgoesbyken/MailFlowAI.git && docker run -p 3000:3000 -e NEXT_PUBLIC_GMAIL_CLIENT_ID=YOUR_CLIENT_ID.apps.googleusercontent.com -e GMAIL_CLIENT_SECRET=YOUR_CLIENT_SECRET -e GROQ_API_KEY=YOUR_GROQ_KEY mailflowai
+docker build -t mailflowai --build-arg NEXT_PUBLIC_GMAIL_CLIENT_ID=YOUR_CLIENT_ID.apps.googleusercontent.com https://github.com/kunalgoesbyken/MailFlowAI.git && docker run -p 3000:3000 -e NEXT_PUBLIC_GMAIL_CLIENT_ID=YOUR_CLIENT_ID.apps.googleusercontent.com -e GROQ_API_KEY=YOUR_GROQ_KEY mailflowai
 ```
 
 This works with Gmail only. A copy you deploy shows a setup screen that names any missing setting. See [docs/self-hosting.md](docs/self-hosting.md) for Docker behind HTTPS, plain Node, and the Google limits.

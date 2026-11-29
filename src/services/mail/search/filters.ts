@@ -26,7 +26,7 @@ export const searchFiltersShape = z.object({
   from: terms('Sender names, email addresses or domains such as acme.com. Empty if any sender.'),
   to: terms('Recipient names, email addresses or domains. Empty if any recipient.'),
   subject: terms('Words that must appear in the subject line. Empty if none.'),
-  labels: terms('Label names copied exactly from the <labels> list. Empty if none.'),
+  labels: terms('Label names, copied exactly. Empty if none.'),
   hasAttachment: z.boolean().describe('True only when the person asks for messages with attachments or files.'),
   fileType: z.string().describe('Attachment file extension without the dot, for example pdf. Empty if none.'),
   after: z.string().describe('Start date as YYYY-MM-DD, inclusive. Empty if none.'),

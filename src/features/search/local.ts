@@ -24,5 +24,5 @@ export const searchTask: AiTask<SearchRequest, SearchResult> = {
   path: '/api/ai/search',
   response: z.object({ filters: searchFiltersShape }),
   local: localSearch,
-  serverBody: (request) => ({ ...request, labels: [] }),
+  serverBody: ({ text, today, searchFields, categories }) => ({ text, today, searchFields, categories }),
 };
