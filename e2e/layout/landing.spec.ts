@@ -100,3 +100,115 @@ test('landing tap targets are at least 44px on a phone', async ({ page }) => {
   await openLanding(page);
   expect(await probe.tapTargets(page, TOUCH_TARGET_PX), 'undersized landing targets').toEqual([]);
 });
+
+const REPO_DOCS_PATH = '/kunalgoesbyken/MailFlowAI/tree/main/docs';
+
+test('the nav and the footer both link to the repository docs', async ({ page }) => {
+  await page.setViewportSize(CORE_SIZES.laptop);
+  await openLanding(page);
+  for (const region of [page.getByRole('navigation', { name: 'Primary' }), page.getByRole('contentinfo')]) {
+    const href = await region.getByRole('link', { name: 'Docs', exact: true }).getAttribute('href');
+    expect(new URL(href ?? '').pathname, 'docs link path').toBe(REPO_DOCS_PATH);
+  }
+});
+
+test('the licence is mentioned once and only in the footer', async ({ page }) => {
+  await page.setViewportSize(CORE_SIZES.laptop);
+  await openLanding(page);
+  const mentions = await page.locator('main, header, footer').evaluateAll((regions) =>
+    regions.filter((region) => /\bMIT\b/.test(region.textContent ?? '')).map((region) => region.tagName.toLowerCase()),
+  );
+  expect(mentions, 'regions that mention MIT').toEqual(['footer']);
+});
+
+test('product images are real 2x captures shown at exactly half their pixel size', async ({ page }) => {
+  await page.setViewportSize(CORE_SIZES.laptop);
+  await openLanding(page);
+  const sizes = await page.locator('.demo__layer img').evaluateAll(async (imgs) => {
+    const images = imgs as HTMLImageElement[];
+    for (const img of images) {
+      img.scrollIntoView({ block: 'center', behavior: 'instant' });
+      await Promise.race([img.decode().catch(() => undefined), new Promise((resolve) => setTimeout(resolve, 5000))]);
+    }
+    return images
+      .filter((img) => img.offsetWidth > 0)
+      .map((img) => ({ src: img.currentSrc, shown: [img.offsetWidth, img.offsetHeight], natural: [img.naturalWidth, img.naturalHeight], attributes: [img.width, img.height] }));
+  });
+  expect(sizes.length, 'visible product images').toBeGreaterThan(0);
+  for (const size of sizes) {
+    expect(size.natural, `${size.src} is a 2x capture`).toEqual(size.shown.map((value) => value * 2));
+    expect(size.attributes, `${size.src} declares its display size`).toEqual(size.shown);
+  }
+});
+
+test('every product image has a dark variant chosen by the colour scheme', async ({ page }) => {
+  await page.setViewportSize(CORE_SIZES.laptop);
+  await openLanding(page);
+  const withoutDark = await page.locator('.demo__layer picture').evaluateAll((pictures) =>
+    pictures.filter((picture) => !picture.querySelector('source[media="(prefers-color-scheme: dark)"]')).map((picture) => picture.innerHTML),
+  );
+  expect(withoutDark, 'pictures without a dark source').toEqual([]);
+});
+
+test('the hero demo plays in view, pauses off screen and shows a finished still for reduced motion', async ({ page }) => {
+  await page.setViewportSize(CORE_SIZES.laptop);
+  await openLanding(page);
+  const states = () => page.evaluate(() => document.getAnimations().filter((animation) => (animation.effect as KeyframeEffect | null)?.target?.closest('.demo[data-demo="triage"]')).map((animation) => animation.playState));
+  await expect.poll(async () => (await states()).filter((state) => state === 'running').length, 'hero layers animate').toBeGreaterThan(0);
+  await page.evaluate(() => scrollTo({ top: 5000, behavior: 'instant' }));
+  await expect.poll(async () => (await states()).filter((state) => state === 'running').length, 'hero layers pause off screen').toBe(0);
+
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.reload();
+  await settle(page);
+  expect(await states(), 'no demo animation under reduced motion').toEqual([]);
+  const sorted = page.locator('.demo[data-demo="triage"] [data-layer="2"]');
+  await expect(sorted).toHaveCSS('opacity', '1');
+  await expect(sorted).toHaveCSS('clip-path', /^(none|inset(0(%|px)?( 0(%|px)?){0,3}))$/);
+});
+
+test('the copy button is a 44px icon button that announces Copied', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.setViewportSize(CORE_SIZES.mobile);
+  await openLanding(page);
+  const copy = page.getByRole('button', { name: /^Copy Run it$/ });
+  await copy.scrollIntoViewIfNeeded();
+  const box = await rectOf(copy);
+  expect(box.width, 'copy button width').toBeGreaterThanOrEqual(TOUCH_TARGET_PX);
+  expect(box.height, 'copy button height').toBeGreaterThanOrEqual(TOUCH_TARGET_PX);
+  await copy.click();
+  await expect(page.getByRole('status').filter({ hasText: 'Copied' })).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText()), 'clipboard text').toBe('npm run dev');
+});
+
+test('things that cannot be clicked do not look clickable', async ({ page }) => {
+  await page.setViewportSize(CORE_SIZES.laptop);
+  await openLanding(page);
+  const cursors = await page.locator('.demo, .demo img, .keys kbd, .labels li, .more__row, .facts__item').evaluateAll((nodes) => [...new Set(nodes.map((node) => getComputedStyle(node).cursor))]);
+  expect(cursors, 'cursors on static content').toEqual(['auto']);
+});
+
+test('the keyboard band shares its top and bottom edges between the text and the demo', async ({ page }) => {
+  await page.setViewportSize(CORE_SIZES.laptop);
+  await openLanding(page);
+  const heading = await rectOf(page.locator('#speed-title'));
+  const keys = await rectOf(page.getByRole('list', { name: 'Single-key shortcuts' }));
+  const demo = await rectOf(page.locator('.speed__demo'));
+  expect(Math.abs(heading.y - demo.y), 'heading top against demo top').toBeLessThanOrEqual(12);
+  expect(Math.abs(keys.bottom - demo.bottom), 'keys bottom against demo bottom').toBeLessThanOrEqual(2);
+});
+
+test('pulling past the end of the page lifts the footer and springs back', async ({ page }) => {
+  await page.setViewportSize(CORE_SIZES.laptop);
+  await openLanding(page);
+  await page.evaluate(() => scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }));
+  const lifted = await page.evaluate(async () => {
+    window.dispatchEvent(new WheelEvent('wheel', { deltaY: 300 }));
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    return { active: document.querySelector<HTMLElement>('.flip')?.dataset.active, transform: document.querySelector<HTMLElement>('.lift')?.style.transform };
+  });
+  expect(lifted.active, 'reveal panel shown').toBe('true');
+  expect(lifted.transform, 'footer lifted').toContain('translate3d');
+  await expect(page.locator('.flip')).toHaveAttribute('data-active', 'false');
+  expect(await page.locator('.lift').evaluate((node) => (node as HTMLElement).style.transform), 'footer settled').toBe('');
+});

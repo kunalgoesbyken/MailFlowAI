@@ -11,9 +11,7 @@ export function ShortcutKeys() {
     <ul className="keys" aria-label={speed.keysLabel}>
       {singleKeys.map(({ key, label }) => (
         <li key={key}>
-          <kbd title={label} aria-label={`${key}: ${label}`}>
-            {key}
-          </kbd>
+          <kbd aria-label={`${key}: ${label}`}>{key}</kbd>
         </li>
       ))}
     </ul>
