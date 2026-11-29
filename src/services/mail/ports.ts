@@ -34,7 +34,6 @@ export type MailReader = {
 
 export type MailWriter = {
   modify(ids: string[], change: LabelChange): Promise<ModifyOutcome>;
-  deleteForever(ids: string[]): Promise<ModifyOutcome>;
   send(message: OutgoingMessage): Promise<SentMessage>;
   createDraft(message: OutgoingMessage): Promise<{ id: string }>;
   deleteDraft(id: string): Promise<void>;

@@ -16,7 +16,6 @@ import { useSnippetsStore } from './snippets-store';
 import { SHORTCUT_KEYS } from './shortcuts';
 import {
   ARCHIVE,
-  DELETE_FOREVER,
   MARK_READ,
   MARK_UNREAD,
   MOVE_TO_INBOX,
@@ -129,14 +128,6 @@ export function useBuiltinCommands(onOpenAssistant: () => void): void {
         keywords: ['restore', 'not spam', 'undelete'],
         isAvailable: allTargetsAre('trash', 'spam'),
         run: onTargets(moveEmailToInbox, MOVE_TO_INBOX, true),
-      },
-      {
-        id: 'delete-forever',
-        title: 'Delete forever',
-        group: 'Email',
-        keywords: ['permanently', 'remove'],
-        isAvailable: allTargetsAre('trash', 'spam'),
-        run: () => void performBulkAction(DELETE_FOREVER, getActionTargets()),
       },
       { id: 'mark-read', title: 'Mark as read', group: 'Email', isAvailable: allTargetsAre('normal', 'trash', 'spam'), run: onTargets((id) => markAsRead(id, true), MARK_READ) },
       {

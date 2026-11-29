@@ -161,29 +161,23 @@ test.describe('Trash and Spam', () => {
     await expect(emailRow(page, TRASHED)).toBeVisible();
   });
 
-  test('Delete forever asks first, Cancel keeps the message, confirming removes it for good', async ({ demoPage: page }) => {
+  test('Trash and Spam say Gmail deletes after 30 days and offer no permanent delete', async ({ demoPage: page }) => {
     await goTo(page, 'trash');
+    await expect(main(page).getByText('Messages that have been in Trash more than 30 days will be automatically deleted.')).toBeVisible();
     await select(page, TRASHED_TWO).check();
-    await bulk(page, 'Delete forever').click();
-    const dialog = page.getByRole('dialog', { name: 'Delete 1 message forever?' });
-    await expect(dialog).toContainText('This cannot be undone');
-    await dialog.getByRole('button', { name: 'Cancel' }).click();
-    await expect(emailRow(page, TRASHED_TWO)).toBeVisible();
-    await bulk(page, 'Delete forever').click();
-    await page.getByRole('dialog', { name: 'Delete 1 message forever?' }).getByRole('button', { name: 'Delete forever' }).click();
-    await expect(toast(page, 'Deleted 1 message forever')).toBeVisible();
-    await expect(emailRow(page, TRASHED_TWO)).toHaveCount(0);
-    await expect(toast(page, 'Deleted 1 message forever').getByRole('button', { name: 'Undo' })).toHaveCount(0);
-    await refresh(page);
-    await expect(emailRow(page, TRASHED_TWO)).toHaveCount(0);
-    await expect(emailRow(page, TRASHED)).toBeVisible();
+    await expect(bulk(page, 'Move to inbox')).toBeVisible();
+    await expect(page.getByRole('button', { name: /Delete forever/ })).toHaveCount(0);
+    await goTo(page, 'spam');
+    await expect(main(page).getByText('Messages that have been in Spam more than 30 days will be automatically deleted.')).toBeVisible();
+    await goTo(page, 'inbox');
+    await expect(main(page).getByText(/more than 30 days will be automatically deleted/)).toHaveCount(0);
   });
 
-  test('a trashed message opens with Move to inbox and Delete forever, not Archive', async ({ demoPage: page }) => {
+  test('a trashed message opens with Move to inbox, not Archive or Delete forever', async ({ demoPage: page }) => {
     await goTo(page, 'trash');
     await openEmail(page, TRASHED);
     await expect(main(page).getByRole('button', { name: 'Move to inbox' })).toBeVisible();
-    await expect(main(page).getByRole('button', { name: 'Delete forever' })).toBeVisible();
+    await expect(main(page).getByRole('button', { name: 'Delete forever' })).toHaveCount(0);
     await expect(main(page).getByRole('button', { name: 'Archive', exact: true })).toHaveCount(0);
   });
 
@@ -528,14 +522,14 @@ test.describe('command palette mail actions', () => {
     await expect(toast(page, 'Labelled Hiking')).toBeVisible();
   });
 
-  test('in Trash the palette offers Move to inbox and Delete forever instead of Archive', async ({ demoPage: page }) => {
+  test('in Trash the palette offers Move to inbox instead of Archive, and no Delete forever', async ({ demoPage: page }) => {
     await goTo(page, 'trash');
     await select(page, TRASHED).check();
     await openPalette(page);
     await paletteInput(page).fill('Move to inbox');
     await expect(paletteOption(page, /^Move to inbox/)).toHaveCount(1);
     await paletteInput(page).fill('Delete forever');
-    await expect(paletteOption(page, /^Delete forever/)).toHaveCount(1);
+    await expect(paletteOption(page, /^Delete forever/)).toHaveCount(0);
     await paletteInput(page).fill('Archive');
     await expect(paletteOption(page, /^Archive/)).toHaveCount(0);
   });

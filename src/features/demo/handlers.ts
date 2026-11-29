@@ -169,11 +169,6 @@ export const deleteDraft = (mailbox: DemoMailbox, draftId: string): Response => 
   return noContent();
 };
 
-export const deleteMessage = (mailbox: DemoMailbox, message: StoredMessage): Response => {
-  mailbox.messages.delete(message.id);
-  return noContent();
-};
-
 export const sendUpload = (mailbox: DemoMailbox, content: string, contentType: string): Response => {
   const upload = parseUpload(content, contentType);
   if (!upload) return failure(400, 'Invalid upload');

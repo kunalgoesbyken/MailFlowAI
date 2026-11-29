@@ -4,6 +4,7 @@ import type { Email, Folder, FolderPaginationState } from '@/types/email';
 import { formatCount } from '@/lib/format';
 import { Button } from '@/components/ui/button';
 import { useEnsureLabels } from '@/features/labels/useEnsureLabels';
+import { FOLDER_META } from '../folders';
 import { EmailRow } from './EmailRow';
 import { ListToolbar } from './ListToolbar';
 import { EmptyList, ListSkeleton } from './ListStates';
@@ -32,10 +33,12 @@ export const EmailList = memo(function EmailList({ emails, selectedId, folder, p
     getItemKey: (index) => emails[index].id,
   });
   useRestoreRowFocus(emails, virtualizer.scrollToIndex);
+  const notice = folder ? FOLDER_META[folder].notice : undefined;
 
   return (
     <div className="flex h-full flex-col">
       <ListToolbar emails={emails} folder={folder} hasMore={hasMore} />
+      {notice && <p className="border-b border-line-subtle px-4 py-2 text-center text-sm text-ink-muted">{notice}</p>}
       <div ref={scrollerRef} className="@container min-h-0 flex-1 overflow-y-auto">
         {isLoading && emails.length === 0 && <ListSkeleton />}
         {!isLoading && emails.length === 0 && <EmptyList />}

@@ -68,7 +68,6 @@ export type ApiMethods = {
   createDraft(options: SendEmailOptions): Promise<{ id: string }>;
   deleteDraft(id: string): Promise<void>;
   listDrafts(pageToken?: string): Promise<DraftPage>;
-  deleteMessage(id: string): Promise<void>;
   getAttachment(messageId: string, attachmentId: string): Promise<Uint8Array<ArrayBuffer>>;
   modifyMessage(id: string, addLabels?: string[], removeLabels?: string[]): Promise<void>;
 };
@@ -249,11 +248,6 @@ export const createApiMethods = (token: string): ApiMethods => {
       const searchParams = new URLSearchParams({ maxResults: String(MAX_DRAFT_PAGE) });
       if (pageToken) searchParams.set('pageToken', pageToken);
       return readJson('list drafts', client.get('users/me/drafts', { searchParams }), draftPageSchema);
-    },
-
-    async deleteMessage(id) {
-      const res = await client.delete(messagePath(id));
-      if (res.status !== HTTP_STATUS.notFound) await ensureOk('delete message', res);
     },
 
     async getAttachment(messageId, attachmentId) {

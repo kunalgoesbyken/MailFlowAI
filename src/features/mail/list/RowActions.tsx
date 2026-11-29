@@ -1,8 +1,8 @@
 import type { MouseEvent } from 'react';
-import { Archive, ArchiveRestore, Clock, Mail, MailOpen, ShieldCheck, Trash, Trash2, type LucideIcon } from 'lucide-react';
+import { Archive, ArchiveRestore, Clock, Mail, MailOpen, ShieldCheck, Trash2, type LucideIcon } from 'lucide-react';
 import type { Email } from '@/types/email';
 import { IconButton } from '@/components/ui/icon-button';
-import { DELETE_FOREVER, DISCARD_DRAFTS, performBulkAction } from '@/features/bulk/actions';
+import { DISCARD_DRAFTS, performBulkAction } from '@/features/bulk/actions';
 import { requestSnooze } from '@/features/flow/selection';
 import { archiveEmail, deleteEmail, markAsRead, moveEmailToInbox } from '../actions';
 import { kindOf } from '../email-state';
@@ -27,13 +27,11 @@ const actionsFor = (email: Email): RowAction[] => {
     case 'trash':
       return [
         { icon: ArchiveRestore, name: 'Move to inbox', run: () => void moveEmailToInbox(email.id) },
-        { icon: Trash, name: 'Delete forever', run: () => void performBulkAction(DELETE_FOREVER, [email]) },
         readAction(email),
       ];
     case 'spam':
       return [
         { icon: ShieldCheck, name: 'Not spam', run: () => void moveEmailToInbox(email.id) },
-        { icon: Trash, name: 'Delete forever', run: () => void performBulkAction(DELETE_FOREVER, [email]) },
       ];
     case 'draft':
       return [{ icon: Trash2, name: 'Discard draft', run: () => void performBulkAction(DISCARD_DRAFTS, [email]) }];

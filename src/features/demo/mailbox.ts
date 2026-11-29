@@ -8,7 +8,6 @@ import {
   createLabel,
   deleteDraft,
   deleteLabel,
-  deleteMessage,
   failure,
   getAttachment,
   getLabel,
@@ -114,7 +113,6 @@ const route = async (mailbox: DemoMailbox, request: Request): Promise<Response> 
     if (method === 'GET' && segments.length === 2) {
       return json(toResource(message, params.get('format') ?? 'full', params.getAll('metadataHeaders')));
     }
-    if (method === 'DELETE' && segments.length === 2) return deleteMessage(mailbox, message);
     if (method === 'POST' && action === 'modify' && segments.length === 3) {
       return modifyMessage(mailbox, message, await readBody());
     }

@@ -1,7 +1,6 @@
 import { useAppStore } from '@/store';
 import { isFolder, type Email, type FolderPaginationState } from '@/types/email';
 import { EmptyState } from '@/components/ui/empty-state';
-import { ConfirmBulkAction } from '@/features/bulk/components/ConfirmBulkAction';
 import { loadMoreMatches, toPhrase } from '@/features/search/folder-matches';
 import { useSearchStore } from '@/features/search/store';
 import { loadMore } from '../mailbox';
@@ -29,7 +28,7 @@ function useListPaging() {
   return { folder, paging };
 }
 
-function MailboxBody({ emails }: { emails: Email[] }) {
+export function MailboxView({ emails }: { emails: Email[] }) {
   const selectedEmailId = useAppStore((state) => state.selectedEmailId);
   const isReviewingSearch = useSearchStore((state) => state.draft !== null);
   const { folder, paging } = useListPaging();
@@ -42,13 +41,4 @@ function MailboxBody({ emails }: { emails: Email[] }) {
   if (selectedEmail) return <EmailDetail key={selectedEmail.id} email={selectedEmail} />;
 
   return <EmailList emails={emails} selectedId={selectedEmailId} folder={folder} paging={paging} />;
-}
-
-export function MailboxView({ emails }: { emails: Email[] }) {
-  return (
-    <>
-      <MailboxBody emails={emails} />
-      <ConfirmBulkAction />
-    </>
-  );
 }

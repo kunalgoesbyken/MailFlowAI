@@ -11,6 +11,7 @@ type FolderMeta = {
   scope: Scope;
   search: Partial<SearchFilters>;
   capability?: FolderCapability;
+  notice?: string;
 };
 
 export const FOLDER_META: Record<Folder, FolderMeta> = {
@@ -35,8 +36,18 @@ export const FOLDER_META: Record<Folder, FolderMeta> = {
     capability: 'important',
   },
   all: { title: 'All Mail', scope: { kind: 'all' }, search: {} },
-  spam: { title: 'Spam', scope: { kind: 'system', label: SYSTEM_LABEL.spam }, search: { folder: 'spam' } },
-  trash: { title: 'Trash', scope: { kind: 'system', label: SYSTEM_LABEL.trash }, search: { folder: 'trash' } },
+  spam: {
+    title: 'Spam',
+    scope: { kind: 'system', label: SYSTEM_LABEL.spam },
+    search: { folder: 'spam' },
+    notice: 'Messages that have been in Spam more than 30 days will be automatically deleted.',
+  },
+  trash: {
+    title: 'Trash',
+    scope: { kind: 'system', label: SYSTEM_LABEL.trash },
+    search: { folder: 'trash' },
+    notice: 'Messages that have been in Trash more than 30 days will be automatically deleted.',
+  },
 };
 
 export const isFolderSupported = (folder: Folder, capabilities: ProviderCapabilities): boolean => {

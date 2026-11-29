@@ -95,18 +95,6 @@ export const createGmailProvider = (token: string): MailProvider => {
       return outcome;
     },
 
-    async deleteForever(ids) {
-      const outcome: ModifyOutcome = { done: [], failed: [], moved: new Map() };
-      for (const id of ids) {
-        try {
-          await gmail.deleteMessage(id);
-          outcome.done.push(id);
-        } catch {
-          outcome.failed.push(id);
-        }
-      }
-      return outcome;
-    },
 
     send: (message) => gmail.sendEmail(message),
 

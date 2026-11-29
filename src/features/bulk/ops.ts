@@ -135,23 +135,6 @@ export const setStarred = (emails: Email[], starred: boolean): Promise<Revert> =
 export const setRead = (emails: Email[], read: boolean): Promise<Revert> =>
   changeLabels(emails, read ? { add: [], remove: [SYSTEM_LABEL.unread] } : { add: [SYSTEM_LABEL.unread], remove: [] });
 
-export const deleteForever = async (emails: Email[]): Promise<void> => {
-  if (emails.length === 0) return;
-  const ids = emails.map((email) => email.id);
-  const { restore } = hideFrom(refsFor(ALL_LISTS), new Set(ids));
-  let outcome: ModifyOutcome;
-  try {
-    const { writer } = await getMailProvider();
-    outcome = await writer.deleteForever(ids);
-  } catch (error) {
-    restore(new Set());
-    throw error;
-  }
-  if (outcome.failed.length === 0) return;
-  restore(new Set(outcome.done));
-  throw new Error(`Could not delete ${plural(outcome.failed.length, 'message')}`);
-};
-
 export const discardDrafts = async (emails: Email[]): Promise<void> => {
   if (emails.length === 0) return;
   const { reader, writer } = await getMailProvider();

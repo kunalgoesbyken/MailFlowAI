@@ -1,4 +1,4 @@
-import { ArrowLeft, Archive, ArchiveRestore, ChevronLeft, ChevronRight, Clock, Mail, ShieldCheck, Star, Trash, Trash2 } from 'lucide-react';
+import { ArrowLeft, Archive, ArchiveRestore, ChevronLeft, ChevronRight, Clock, Mail, ShieldCheck, Star, Trash2 } from 'lucide-react';
 import type { Email } from '@/types/email';
 import { cn } from '@/lib/utils';
 import { formatCount } from '@/lib/format';
@@ -6,7 +6,6 @@ import { IconButton } from '@/components/ui/icon-button';
 import { requestSnooze } from '@/features/flow/selection';
 import { LabelPicker } from '@/features/labels/components/LabelPicker';
 import { LabelChips } from '@/features/labels/components/LabelChips';
-import { DELETE_FOREVER, performBulkAction } from '@/features/bulk/actions';
 import { isStarred, kindOf } from '../email-state';
 import { useProviderCapabilities } from '../useProviderCapabilities';
 import { useListPosition } from './useListPosition';
@@ -56,14 +55,11 @@ export function EmailDetailHeader({ email, onBack, onStar, onArchive, onDelete, 
             <LabelPicker emails={[email]} />
           </>
         ) : (
-          <>
-            <IconButton
-              icon={kind === 'spam' ? ShieldCheck : ArchiveRestore}
-              label={kind === 'spam' ? 'Not spam' : 'Move to inbox'}
-              onClick={() => onMoveToInbox(email.id)}
-            />
-            <IconButton icon={Trash} label="Delete forever" onClick={() => void performBulkAction(DELETE_FOREVER, [email])} />
-          </>
+          <IconButton
+            icon={kind === 'spam' ? ShieldCheck : ArchiveRestore}
+            label={kind === 'spam' ? 'Not spam' : 'Move to inbox'}
+            onClick={() => onMoveToInbox(email.id)}
+          />
         )}
         <ListPositionNav emailId={email.id} />
       </div>
