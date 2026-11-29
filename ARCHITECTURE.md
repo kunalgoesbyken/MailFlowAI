@@ -1,23 +1,20 @@
 # Architecture
 
-MailFlowAI is a Next.js 15 (App Router) and React 19 app. The browser talks to the Gmail API directly. A thin set of route handlers exists only for things that need a secret or a server: the OAuth code exchange, the AI calls, and the unsubscribe request. There is no database.
+MailFlowAI is a Next.js 15 (App Router) and React 19 app. The browser talks to the Gmail API directly. A thin set of route handlers exists only for the AI calls that carry text a user typed (and the demo mailbox) and a setup check. The server never receives Gmail data or Google tokens for a signed-in account. There is no database.
 
 ```mermaid
 graph TD
     Browser["Browser: React UI, Zustand, IndexedDB, service worker"]
     Gmail["Gmail API"]
-    Token["/api/auth/token"]
     Chat["/api/chat"]
     Ai["/api/ai/*"]
-    Unsub["/api/unsubscribe"]
     Groq["Groq"]
-    Google["Google OAuth and tokeninfo"]
+    Google["Google Identity Services"]
 
     Browser -->|"mail reads and writes"| Gmail
-    Browser --> Token --> Google
+    Browser -->|"sign in popup"| Google
     Browser --> Chat
     Browser --> Ai
-    Browser --> Unsub
     Chat --> Groq
     Ai --> Groq
     Chat -->|"assistant read tools"| Gmail
@@ -51,14 +48,12 @@ Exact keys and what is sent to Groq are in [docs/privacy.md](docs/privacy.md).
 app/                      Next.js routes
   page.tsx                Landing page
   app/page.tsx            The mail client (client component)
-  auth/callback/          OAuth redirect target
+  privacy/, terms/        Policy pages for Google verification
   manifest.ts             PWA manifest
   api/chat/               Assistant, streaming
   api/ai/*                One route per AI task: triage, digest, cold, draft, smart-replies,
                           improve, style, rule, search, insights
-  api/auth/token/         Code exchange and refresh, holds the client secret
   api/setup/              Which required settings are set, as booleans only
-  api/unsubscribe/        One-click unsubscribe POST with SSRF guard
 src/
   App.tsx                 Session bootstrap, then the app shell
   components/             Shared primitives only (ui/, error boundary, loading and error screens, theme)
@@ -66,7 +61,7 @@ src/
   services/gmail/         Gmail client layer, the only code that calls Gmail from the browser
   services/mail/          Provider ports (reader, writer, labels), capabilities, canonical system labels, neutral search filters and the Gmail adapter
   services/auth.ts        Token lifecycle
-  lib/                    AI route wrapper, rate limits, Google token check, AI client, prompt helpers,
+  lib/                    AI route wrapper, rate limits, AI client, prompt helpers,
                           IndexedDB helper, per-account cleanup registry, and the shared helpers below
   types/                  Shared types and the one list of views
   features/
@@ -132,12 +127,11 @@ HTML bodies are sanitized with DOMPurify (`features/safe-html/sanitize.ts`) and 
 
 ## Auth
 
-1. The browser sends the user to Google with the `gmail.modify` scope, `access_type=offline` and a random `state`.
-2. Google redirects to `/auth/callback`, which posts the code to `/api/auth/token`.
-3. The route adds the client secret and exchanges the code (and later the refresh token) with Google. Nothing is stored server side.
-4. Tokens go to `sessionStorage`. `getValidAccessToken()` refreshes a token once it is 55 minutes old.
-5. If a required setting is missing, the sign in page asks `GET /api/setup` (booleans only, never values) and shows which ones to set. If Google sends back an error, `/auth/callback` maps its code to a short screen and never prints Google's own text.
-6. Adding another account parks the current tokens in the vault and runs the same flow with Google's account chooser. Switching swaps the tokens and reloads the mailbox. At most three accounts are signed in at once.
+1. The browser loads Google Identity Services and calls `initTokenClient` with the `gmail.modify` scope. Google shows the account chooser and consent in a popup.
+2. The popup returns an access token to the page. There is no code, no refresh token, no client secret and no server hop.
+3. The token goes to `sessionStorage`. `getValidAccessToken()` asks Google for a new one quietly (`prompt: ''`, `login_hint`) once it is 55 minutes old, or after a Gmail 401. If the browser blocks the quiet popup, a Continue banner appears and the click does the same request.
+4. If a required setting is missing, the sign in page asks `GET /api/setup` (booleans only, never values) and shows which ones to set. Google errors map to a short message and Google's own text is never printed.
+5. Adding another account parks the current token in the vault and runs the popup with the account chooser. Switching reuses a fresh parked token, or opens the quick popup with the address as a hint, then reloads the mailbox. At most three accounts are signed in at once.
 
 ## AI routes
 
@@ -145,7 +139,7 @@ All AI routes, including `/api/chat`, are wrapped by `aiRoute()` in `src/lib/ai-
 
 1. rate limits by client IP,
 2. requires `GROQ_API_KEY` in the environment and answers 503 `ai_not_configured` without it. There is no per-user key,
-3. identifies the caller: demo requests (`x-mailflow-demo: 1`) are keyed by client IP and checked against the global demo budget, every other request needs a Google bearer token (`tokeninfo` audience must equal the configured client id, then the Gmail profile gives the address) and is rate limited by user,
+3. identifies the caller: demo requests (`x-mailflow-demo: 1`) are checked against the global demo budget. Every other caller may only use a route that lists `typedFields`, and only with those fields. There is no Google token: callers are keyed by client IP,
 4. reads the JSON body with a byte cap,
 5. reserves one daily credit for the caller (`src/lib/ai-credits.ts`), or answers 429 `{ "error": "credits_exhausted", "resetAt": "<iso>" }`,
 6. hands a ready model to the handler, adds `x-ai-credits-remaining`, `x-ai-credits-limit` and `x-ai-credits-reset` headers to the response, and maps any thrown `HttpError` to a JSON error.
