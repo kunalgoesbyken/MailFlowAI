@@ -122,7 +122,7 @@ function installLayoutProbe(): void {
       watcher.disconnect();
       recordFirstFrame();
     });
-    watcher.observe(document.documentElement, { childList: true });
+    watcher.observe(document, { childList: true, subtree: true });
   }
 
   type Rgba = [number, number, number, number];
