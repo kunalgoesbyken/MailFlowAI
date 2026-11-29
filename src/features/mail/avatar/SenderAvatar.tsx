@@ -1,6 +1,7 @@
 import type { EmailAddress } from '@/types/email';
-import { cn } from '@/lib/utils';
-import { avatarColor, avatarInitial } from './sender-avatar';
+import { senderInitial } from '@/lib/sender';
+import { Avatar } from '@/components/ui/avatar';
+import { avatarColor } from './sender-avatar';
 
 type SenderAvatarProps = {
   sender: EmailAddress;
@@ -8,13 +9,5 @@ type SenderAvatarProps = {
 };
 
 export function SenderAvatar({ sender, className }: SenderAvatarProps) {
-  return (
-    <span
-      aria-hidden
-      style={{ backgroundColor: avatarColor(sender) }}
-      className={cn('flex size-10 shrink-0 select-none items-center justify-center rounded-full text-base font-medium text-white', className)}
-    >
-      {avatarInitial(sender)}
-    </span>
-  );
+  return <Avatar initial={senderInitial(sender)} color={avatarColor(sender)} className={className} />;
 }

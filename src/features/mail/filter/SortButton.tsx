@@ -1,5 +1,6 @@
 import { ArrowUpDown, Check } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
+import { IconButton } from '@/components/ui/icon-button';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -24,14 +25,12 @@ export function SortButton({ sortOrder, onSortChange }: SortButtonProps) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="outline" size="icon" aria-label="Sort">
-          <ArrowUpDown aria-hidden />
-        </Button>
+        <IconButton variant="outline" icon={ArrowUpDown} label="Sort" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
         {sortOptions.map((option) => (
           <DropdownMenuItem key={option.value} onClick={() => onSortChange(option.value)} className="gap-2">
-            <Check className={sortOrder === option.value ? 'h-4 w-4' : 'h-4 w-4 opacity-0'} />
+            <Check className={cn('size-4', sortOrder !== option.value && 'opacity-0')} />
             {option.label}
           </DropdownMenuItem>
         ))}

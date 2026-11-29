@@ -1,16 +1,14 @@
 import type { Email, FilterState, SortOrder } from '@/types/email';
+import { collator } from '@/lib/format';
+import { senderLabel } from '@/lib/sender';
 import { isWithinRange } from '@/lib/utils';
 
 const COMBINING_MARKS = /\p{M}/gu;
-
-const collator = new Intl.Collator(undefined, { sensitivity: 'base', numeric: true });
 
 const foldForSearch = (text: string): string => text.normalize('NFKD').replace(COMBINING_MARKS, '').toLocaleLowerCase();
 
 const includesFolded = (needle: string, ...haystacks: (string | undefined)[]): boolean =>
   haystacks.some((value) => !!value && foldForSearch(value).includes(needle));
-
-const senderLabel = (email: Email): string => email.from.name || email.from.email;
 
 const timeOf = (email: Email): number => new Date(email.date).getTime();
 
@@ -30,7 +28,7 @@ export const filterEmails = (emails: Email[], filters: FilterState): Email[] => 
 const COMPARATORS: Record<SortOrder, (a: Email, b: Email) => number> = {
   newest: (a, b) => timeOf(b) - timeOf(a),
   oldest: (a, b) => timeOf(a) - timeOf(b),
-  'sender-asc': (a, b) => collator.compare(senderLabel(a), senderLabel(b)),
+  'sender-asc': (a, b) => collator.compare(senderLabel(a.from), senderLabel(b.from)),
   'subject-asc': (a, b) => collator.compare(a.subject, b.subject),
 };
 

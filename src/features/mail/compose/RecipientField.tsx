@@ -1,20 +1,21 @@
 import type { ReactNode } from 'react';
 import type { UseFormRegister } from 'react-hook-form';
 import { Input } from '@/components/ui/input';
+import { Notice } from '@/components/ui/notice';
 import type { EmailForm } from './compose-schema';
 
 export const FIELD_CLASS = 'h-10 min-w-0 flex-1 rounded-none border-0 bg-transparent px-4 pointer-coarse:text-base';
 
 export function FieldRow({ children }: { children: ReactNode }) {
-  return <div className="flex items-center gap-1 border-b border-neutral-200 pr-2 dark:border-neutral-800">{children}</div>;
+  return <div className="flex items-center gap-1 border-b border-line pr-2">{children}</div>;
 }
 
 export function FieldError({ id, message }: { id: string; message?: string }) {
   if (!message) return null;
   return (
-    <p id={id} role="alert" className="px-4 py-1 text-xs text-error-ink">
+    <Notice variant="error" id={id} className="px-4 py-1 text-xs">
       {message}
-    </p>
+    </Notice>
   );
 }
 

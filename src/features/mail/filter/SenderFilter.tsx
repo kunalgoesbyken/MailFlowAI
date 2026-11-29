@@ -7,7 +7,7 @@ interface SenderFilterProps {
 
 export function SenderFilter({ value, onChange }: SenderFilterProps) {
   return (
-    <label className="flex flex-col gap-1.5 text-xs font-medium text-neutral-500">
+    <label className="flex flex-col gap-1.5 text-xs font-medium text-ink-muted">
       From
       <Input
         type="text"

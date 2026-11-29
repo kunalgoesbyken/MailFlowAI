@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useState, type FormEvent, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 
@@ -11,6 +11,7 @@ type ConfirmDialogProps = {
   busyLabel?: string;
   cancelLabel?: string;
   destructive?: boolean;
+  confirmDisabled?: boolean;
   onConfirm: () => Promise<void>;
   describeError: (error: unknown) => string;
   children?: ReactNode;
@@ -25,6 +26,7 @@ export function ConfirmDialog({
   busyLabel,
   cancelLabel = 'Cancel',
   destructive = false,
+  confirmDisabled = false,
   onConfirm,
   describeError,
   children,
@@ -38,7 +40,8 @@ export function ConfirmDialog({
     onOpenChange(next);
   };
 
-  const confirm = async (): Promise<void> => {
+  const confirm = async (event: FormEvent): Promise<void> => {
+    event.preventDefault();
     setBusy(true);
     setError(null);
     try {
@@ -54,24 +57,26 @@ export function ConfirmDialog({
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent>
-        <DialogHeader>
-          <DialogTitle>{title}</DialogTitle>
-          {description && <DialogDescription>{description}</DialogDescription>}
-        </DialogHeader>
-        {children}
-        {error && (
-          <p role="alert" className="text-sm text-error">
-            {error}
-          </p>
-        )}
-        <DialogFooter>
-          <Button type="button" variant="ghost" disabled={busy} onClick={() => handleOpenChange(false)}>
-            {cancelLabel}
-          </Button>
-          <Button type="button" variant={destructive ? 'destructive' : 'default'} loading={busy} onClick={confirm}>
-            {busy && busyLabel ? busyLabel : confirmLabel}
-          </Button>
-        </DialogFooter>
+        <form onSubmit={confirm} className="contents">
+          <DialogHeader>
+            <DialogTitle>{title}</DialogTitle>
+            {description && <DialogDescription>{description}</DialogDescription>}
+          </DialogHeader>
+          {children}
+          {error && (
+            <p role="alert" className="text-sm text-error">
+              {error}
+            </p>
+          )}
+          <DialogFooter>
+            <Button type="button" variant="ghost" disabled={busy} onClick={() => handleOpenChange(false)}>
+              {cancelLabel}
+            </Button>
+            <Button type="submit" variant={destructive ? 'destructive' : 'default'} loading={busy} disabled={confirmDisabled}>
+              {busy && busyLabel ? busyLabel : confirmLabel}
+            </Button>
+          </DialogFooter>
+        </form>
       </DialogContent>
     </Dialog>
   );

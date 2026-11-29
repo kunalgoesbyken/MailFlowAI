@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useAppStore } from '@/store';
+import { useIntervalWhenVisible } from '@/lib/use-interval-when-visible';
 import { isFolder, type Folder } from '@/types/email';
 import { refreshFolder } from './mailbox';
 import { useFolderRefresh } from './useFolderRefresh';
@@ -24,15 +25,16 @@ export function useMailboxSync(): { isSyncing: boolean; sync: () => Promise<void
   const folder = isFolder(view) ? view : null;
 
   useEffect(() => {
-    if (!isAuthenticated) return;
-    if (!folder) {
-      void refreshFolder('inbox');
-      return;
-    }
-    void refreshFolder(folder);
-    const interval = setInterval(() => void refreshFolder(folder), MAILBOX_POLL_INTERVAL_MS);
-    return () => clearInterval(interval);
+    if (isAuthenticated) void refreshFolder(folder ?? 'inbox');
   }, [isAuthenticated, folder]);
+
+  useIntervalWhenVisible(
+    () => {
+      if (folder) void refreshFolder(folder);
+    },
+    MAILBOX_POLL_INTERVAL_MS,
+    isAuthenticated && folder !== null
+  );
 
   useRefillWhenEmptied(folder);
 

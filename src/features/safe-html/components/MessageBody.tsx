@@ -5,12 +5,12 @@ import type { Email, EmailAttachment } from '@/types/email';
 import { useAppStore } from '@/store';
 import { Button } from '@/components/ui/button';
 import { plural } from '@/lib/plural';
+import { senderLabel } from '@/lib/sender';
 import { MAX_HTML_CHARS, NO_INLINE_IMAGES, sanitizeEmailHtml, type InlineImages } from '../sanitize';
 import { buildSrcdoc } from '../srcdoc';
 import { useImagePrefs, useSenderImagesAllowed } from '../image-prefs';
 import { inlineImageParts, loadInlineImages } from '../inline-images';
 import { splitTextQuote } from '../text-quote';
-import { senderLabel } from '../sender-label';
 import { SafeHtmlFrame } from './SafeHtmlFrame';
 
 const htmlToText = (html: string): string =>

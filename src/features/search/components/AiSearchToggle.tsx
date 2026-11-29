@@ -1,6 +1,6 @@
 import { WandSparkles } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { Button } from '@/components/ui/button';
+import { IconButton } from '@/components/ui/icon-button';
 import { cancelTranslation } from '../run';
 import { useSearchStore } from '../store';
 
@@ -21,16 +21,12 @@ export function AiSearchToggle() {
   };
 
   return (
-    <Button
-      variant="ghost"
-      size="icon"
-      onClick={toggle}
+    <IconButton
+      icon={WandSparkles}
+      label={aiMode ? 'Switch to plain search' : 'Search with AI'}
       aria-pressed={aiMode}
-      aria-label={aiMode ? 'Switch to plain search' : 'Search with AI'}
-      title={aiMode ? 'Switch to plain search' : 'Search with AI: describe the mail in your own words'}
-      className={cn(aiMode && 'bg-accent-50 text-accent-600 dark:bg-accent-600/20')}
-    >
-      <WandSparkles />
-    </Button>
+      onClick={toggle}
+      className={cn(aiMode && 'bg-selected text-ink')}
+    />
   );
 }

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { CheckCircle2, Loader2, AlertTriangle } from 'lucide-react';
+import { CheckCircle2, AlertTriangle } from 'lucide-react';
 import { exchangeCodeForToken } from '@/services/gmail/oauth';
 import { consumeOAuthState, getOAuthConfig, type OAuthStateCheck } from '@/services/auth';
 import { completeSignIn } from '@/features/accounts/vault';
@@ -11,6 +11,7 @@ import { messageOf } from '@/lib/error-message';
 import { createAuthError, logError } from '@/lib/errors';
 import { APP_PATH } from '@/lib/routes';
 import { Button } from '@/components/ui/button';
+import { Spinner } from '@/components/ui/spinner';
 
 const REDIRECT_DELAY_MS = 500;
 const EXCHANGE_FAILED = 'Failed to exchange authorization code for tokens.';
@@ -42,7 +43,7 @@ const readCallbackError = (params: URLSearchParams): CallbackError | null => {
 function StatusScreen({ children }: { children: React.ReactNode }) {
   return (
     <main className="flex min-h-dvh items-center justify-center bg-canvas px-4">
-      <div role="status" className="flex flex-col items-center gap-4 text-center text-lg text-neutral-500">
+      <div role="status" className="flex flex-col items-center gap-4 text-center text-lg text-ink-muted">
         {children}
       </div>
     </main>
@@ -52,7 +53,7 @@ function StatusScreen({ children }: { children: React.ReactNode }) {
 function Pending() {
   return (
     <StatusScreen>
-      <Loader2 aria-hidden className="h-10 w-10 animate-spin" />
+      <Spinner size="md" className="size-10" />
       <p>Completing sign in...</p>
     </StatusScreen>
   );
@@ -63,11 +64,11 @@ function FailedSignIn({ error, onHome, onRetry }: { error: CallbackError; onHome
     <main className="flex min-h-dvh items-center justify-center bg-canvas px-4">
       <div role="alert" className="w-full max-w-md rounded-lg bg-surface-raised p-8">
         <div className="mb-4 flex items-center gap-3">
-          <AlertTriangle aria-hidden className="h-6 w-6 shrink-0 text-error-ink" />
+          <AlertTriangle aria-hidden className="size-6 shrink-0 text-error" />
           <h1 className="text-xl font-semibold">Sign in failed</h1>
         </div>
-        <p className="mb-2 text-neutral-500">{error.message}</p>
-        {error.showCode && <p className="text-sm text-neutral-500">Error code: {error.code}</p>}
+        <p className="mb-2 text-ink-muted">{error.message}</p>
+        {error.showCode && <p className="text-sm text-ink-muted">Error code: {error.code}</p>}
         <div className="mt-6 flex flex-col gap-3 sm:flex-row">
           <Button className="flex-1" onClick={onHome}>
             Go to Home
@@ -125,7 +126,7 @@ function AuthCallbackContent() {
 
   return (
     <StatusScreen>
-      <CheckCircle2 aria-hidden className="h-10 w-10 text-success" />
+      <CheckCircle2 aria-hidden className="size-10 text-success" />
       <p>Signed in successfully</p>
     </StatusScreen>
   );

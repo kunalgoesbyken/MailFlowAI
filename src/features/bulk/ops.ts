@@ -4,9 +4,11 @@ import { plural } from '@/lib/plural';
 import { getMailProvider } from '@/features/flow/mail-service';
 import { applyMoved } from '@/features/mail/moved';
 import { SYSTEM_LABEL } from '@/services/mail/system-labels';
-import type { LabelChange } from '@/services/mail/types';
+import type { LabelChange, ModifyOutcome } from '@/services/mail/types';
 
 type ListName = 'inbox' | 'sent' | 'results';
+
+type EmailLabelState = Pick<Email, 'labels' | 'isUnread'>;
 
 const applyChange = (labels: string[], { add, remove }: LabelChange): string[] => {
   const removed = new Set(remove);
@@ -43,9 +45,15 @@ const hideFrom = (lists: ListName[], ids: ReadonlySet<string>): ((stayHidden: Re
   return (stayHidden) => restores.forEach((restore) => restore(stayHidden));
 };
 
+const restoreLabels = (previous: ReadonlyMap<string, EmailLabelState>, ids: Iterable<string>): void => {
+  for (const id of ids) {
+    const before = previous.get(id);
+    if (before) useAppStore.getState().updateEmail(id, before);
+  }
+};
+
 export const changeLabels = async (emails: Email[], change: LabelChange, hideIn: ListName[] = []): Promise<void> => {
   if (emails.length === 0) return;
-  const { writer } = await getMailProvider();
   const app = useAppStore.getState();
   const previous = new Map(emails.map((email) => [email.id, { labels: email.labels, isUnread: email.isUnread }]));
 
@@ -56,15 +64,21 @@ export const changeLabels = async (emails: Email[], change: LabelChange, hideIn:
   const ids = emails.map((email) => email.id);
   const unhide = hideFrom(hideIn, new Set(ids));
 
-  const outcome = await writer.modify(ids, change);
+  let outcome: ModifyOutcome;
+  try {
+    const { writer } = await getMailProvider();
+    outcome = await writer.modify(ids, change);
+  } catch (error) {
+    unhide(new Set());
+    restoreLabels(previous, ids);
+    throw error;
+  }
+
   applyMoved(outcome.moved);
   if (outcome.failed.length === 0) return;
 
   unhide(new Set(outcome.done));
-  for (const id of outcome.failed) {
-    const before = previous.get(id);
-    if (before) useAppStore.getState().updateEmail(id, before);
-  }
+  restoreLabels(previous, outcome.failed);
   throw new Error(`Could not update ${plural(outcome.failed.length, 'message')}`);
 };
 

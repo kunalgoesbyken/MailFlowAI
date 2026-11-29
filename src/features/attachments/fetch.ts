@@ -1,9 +1,10 @@
 import type { EmailAttachment } from '@/types/email';
-import { base64UrlToBytes } from '@/lib/utils';
+import { base64UrlToBytes } from '@/lib/base64';
+import { DEFAULT_MIME_TYPE, cleanFilename } from '@/lib/file-safety';
+import { formatBytes } from '@/lib/format';
 import { getMailProvider } from '@/features/flow/mail-service';
-import { cleanFilename } from '@/services/gmail/mime';
 import type { OutgoingAttachment } from '@/services/mail/types';
-import { MAX_DOWNLOAD_BYTES, OBJECT_URL_REVOKE_DELAY_MS, formatBytes } from './limits';
+import { MAX_DOWNLOAD_BYTES, OBJECT_URL_REVOKE_DELAY_MS } from './limits';
 import type { ComposeAttachment } from './types';
 
 const tooLarge = (size: number): Error =>
@@ -32,7 +33,7 @@ export const resolveAttachments = async (attachments: ComposeAttachment[]): Prom
 };
 
 export const saveBytes = (bytes: Uint8Array<ArrayBuffer>, filename: string): void => {
-  const url = URL.createObjectURL(new Blob([bytes], { type: 'application/octet-stream' }));
+  const url = URL.createObjectURL(new Blob([bytes], { type: DEFAULT_MIME_TYPE }));
   const link = document.createElement('a');
   link.href = url;
   link.download = cleanFilename(filename);

@@ -2,6 +2,7 @@ import { toast } from 'sonner';
 import { z } from 'zod';
 import { useAppStore } from '@/store';
 import { aiPost } from '@/lib/ai-client';
+import { toastError } from '@/lib/error-message';
 import { getCapabilities, getMailProvider } from '@/features/flow/mail-service';
 import { appendPage } from '@/store/folder-pages';
 import type { Email, FolderPage, ViewType } from '@/types/email';
@@ -71,7 +72,7 @@ const runScope = async (scope: SearchScope): Promise<void> => {
       .setActive({ scope, nextPageToken: page.nextPageToken, loadingMore: false, ignored: page.ignored });
   } catch (error) {
     if (run !== latestRun) return;
-    toast.error(error instanceof Error ? error.message : 'Search failed');
+    toastError(error, 'Search failed');
   } finally {
     if (run === latestRun) useSearchStore.getState().setRunning(null);
   }
@@ -103,7 +104,7 @@ export const loadMoreResults = async (): Promise<void> => {
     settle(merged.nextPageToken);
   } catch (error) {
     if (!current()) return;
-    toast.error(error instanceof Error ? error.message : 'Could not load more results');
+    toastError(error, 'Could not load more results');
     settle(active.nextPageToken);
   }
 };
@@ -162,15 +163,14 @@ export const translateSearch = async (rawText: string, labels: string[]): Promis
   const { searchFields, categories, nativeSearch } = getCapabilities();
 
   try {
-    const result = await aiPost<unknown>('/api/ai/search', {
-      text,
-      today: today(),
-      labels: knownLabels,
-      searchFields,
-      categories,
-    });
+    const result = await aiPost(
+      '/api/ai/search',
+      { text, today: today(), labels: knownLabels, searchFields, categories },
+      undefined,
+      translationSchema
+    );
     if (translation !== latestTranslation) return;
-    const filters = normalizeFilters(translationSchema.parse(result).filters, knownLabels);
+    const filters = normalizeFilters(result.filters, knownLabels);
     const isFallback = !hasFilters(filters);
     useSearchStore.getState().setDraft({ text, filters: isFallback ? wordsFilters(text) : filters, isFallback });
   } catch {

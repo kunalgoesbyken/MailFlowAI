@@ -1,8 +1,11 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { Loader2, Search, X } from 'lucide-react';
+import { Search, X } from 'lucide-react';
 import { useAppStore } from '@/store';
+import { plural } from '@/lib/plural';
 import { Button } from '@/components/ui/button';
+import { Tag } from '@/components/ui/chip';
 import { Input } from '@/components/ui/input';
+import { Spinner } from '@/components/ui/spinner';
 import { registerCommands } from '@/features/flow/commands';
 import { getProviderId } from '@/features/flow/account';
 import { useProviderCapabilities } from '@/features/mail/useProviderCapabilities';
@@ -12,10 +15,9 @@ import { nativeQueryOf } from '../native-query';
 import { cancelTranslation, loadMoreResults, openAiSearch, runFilters, runQuery, scopeTitle } from '../run';
 import { useSearchStore, type SearchDraft } from '../store';
 
-const BAR_CLASS =
-  'flex items-center gap-2 border-b border-neutral-200 bg-neutral-50 px-4 py-2 text-sm dark:border-neutral-800 dark:bg-neutral-900/60';
+const BAR_CLASS = 'flex items-center gap-2 border-b border-line bg-surface-muted px-4 py-2 text-sm';
 
-const NOTE_CLASS = 'w-full text-xs text-neutral-500';
+const NOTE_CLASS = 'w-full text-xs text-ink-muted';
 
 function ChipsDraftBar({ draft }: { draft: SearchDraft }) {
   const submit = (event: FormEvent): void => {
@@ -32,8 +34,8 @@ function ChipsDraftBar({ draft }: { draft: SearchDraft }) {
       </p>
       <ul aria-label="Search filters" className="flex min-w-0 flex-1 flex-wrap gap-1.5">
         {toFilterChips(draft.filters).map((chip) => (
-          <li key={chip.field} className="max-w-full truncate rounded-full border border-neutral-300 px-2.5 py-0.5 text-xs dark:border-neutral-700">
-            {chip.text}
+          <li key={chip.field} className="flex max-w-full">
+            <Tag name={chip.text} className="max-w-full" />
           </li>
         ))}
       </ul>
@@ -123,7 +125,7 @@ export function SearchModeBar() {
   if (translating) {
     return (
       <div className={BAR_CLASS} role="status">
-        <Loader2 className="h-4 w-4 animate-spin text-neutral-400" />
+        <Spinner className="text-ink-muted" />
         <span className="min-w-0 flex-1 truncate">Building a {nativeSearch ? 'Gmail ' : ''}search for &ldquo;{translating}&rdquo;</span>
         <Button variant="ghost" size="sm" onClick={cancelTranslation}>
           Cancel
@@ -137,7 +139,7 @@ export function SearchModeBar() {
   if (running) {
     return (
       <div className={BAR_CLASS} role="status">
-        <Loader2 className="h-4 w-4 animate-spin text-neutral-400" />
+        <Spinner className="text-ink-muted" />
         <span className="min-w-0 flex-1 truncate">Searching {scopeTitle(running)}</span>
       </div>
     );
@@ -149,16 +151,15 @@ export function SearchModeBar() {
     <div className={BAR_CLASS}>
       <span className="min-w-0 flex-1 truncate">
         <span className="font-medium">{active ? scopeTitle(active.scope) : 'Search results'}</span>
-        <span className="text-neutral-500">
+        <span className="text-ink-muted">
           {' '}
-          &middot; {resultCount === 1 ? '1 message' : `${resultCount} messages`}
+          &middot; {plural(resultCount, 'message')}
           {active?.nextPageToken ? ` loaded, more ${nativeSearch ? 'in Gmail' : 'available'}` : ''}
           {active?.ignored.length ? ` · ${notAppliedText(active.ignored)}` : ''}
         </span>
       </span>
       {active?.nextPageToken && (
-        <Button variant="outline" size="sm" disabled={active.loadingMore} onClick={() => void loadMoreResults()}>
-          {active.loadingMore && <Loader2 className="animate-spin" />}
+        <Button variant="outline" size="sm" loading={active.loadingMore} onClick={() => void loadMoreResults()}>
           Load more
         </Button>
       )}

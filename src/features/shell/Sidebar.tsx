@@ -32,7 +32,7 @@ function DemoFooter({ isRail }: { isRail: boolean }) {
   return (
     <div className="flex flex-col gap-1 pt-2">
       {userEmail && (
-        <p className={cn('truncate pl-6 pr-3 text-xs text-neutral-600 dark:text-neutral-500', isRail && 'hidden')}>{`Demo (${userEmail})`}</p>
+        <p className={cn('truncate pl-6 pr-3 text-xs text-ink-muted', isRail && 'hidden')}>{`Demo (${userEmail})`}</p>
       )}
       <NavButton icon={LogOut} label="Exit demo" isRail={isRail} onClick={() => void exitDemo()} />
     </div>
@@ -60,7 +60,7 @@ export function Sidebar({ placement, isRail, navRef, toggleMenu, closeOverlay, a
         'flex shrink-0 flex-col overflow-y-auto pb-3 outline-none',
         PLACEMENT_CLASSES[placement],
         placement === 'inline' && 'bg-canvas',
-        placement === 'inline' && (isRail ? 'w-[72px]' : 'w-64')
+        placement === 'inline' && (isRail ? 'w-rail' : 'w-64')
       )}
     >
       <div className={cn('flex h-16 shrink-0 items-center gap-1', isRail ? 'justify-center' : 'px-3')}>

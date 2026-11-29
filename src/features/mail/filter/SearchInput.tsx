@@ -1,7 +1,7 @@
 import { Search, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { FilterState } from '@/types/email';
-import { Button } from '@/components/ui/button';
+import { IconButton } from '@/components/ui/icon-button';
 import { Input } from '@/components/ui/input';
 import { SEARCH_FIELD_CLASS } from './SearchPill';
 import { useFilterText } from './useFilterText';
@@ -23,7 +23,7 @@ export function SearchInput({ filters, onFiltersChange }: SearchInputProps) {
 
   return (
     <div className="relative flex min-w-0 flex-1 items-center self-stretch">
-      <Search aria-hidden className="mx-3 size-5 shrink-0 text-neutral-600 max-md:hidden dark:text-neutral-500" />
+      <Search aria-hidden className="mx-3 size-5 shrink-0 text-ink-muted max-md:hidden" />
       <Input
         id={SEARCH_INPUT_ID}
         type="text"
@@ -35,9 +35,7 @@ export function SearchInput({ filters, onFiltersChange }: SearchInputProps) {
         className={cn(SEARCH_FIELD_CLASS, 'min-w-0', query.value && 'pr-10')}
       />
       {query.value && (
-        <Button type="button" variant="ghost" size="icon" onClick={clear} aria-label="Clear search" className="absolute right-0 size-8 pointer-coarse:size-11">
-          <X aria-hidden />
-        </Button>
+        <IconButton type="button" icon={X} label="Clear search" onClick={clear} className="absolute right-0 size-8 pointer-coarse:size-11" />
       )}
     </div>
   );

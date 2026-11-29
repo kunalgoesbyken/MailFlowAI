@@ -1,6 +1,7 @@
 import type { ComposeDraft } from '@/store/types';
 import type { Email } from '@/types/email';
-import { formatFullDate } from '@/lib/utils';
+import { formatDateTime } from '@/lib/format';
+import { senderLabel } from '@/lib/sender';
 import { forwardSubject, replySubject } from '@/lib/subject';
 import { htmlToOwnText, htmlToText } from '@/lib/html-text';
 
@@ -14,8 +15,6 @@ type ReplyOptions = {
   draft?: string;
   isAIComposed?: boolean;
 };
-
-const senderLabel = (email: Email): string => email.from.name || email.from.email;
 
 const plainBody = (email: Email): string => (email.bodyIsHtml ? htmlToText(email.body).trim() : email.body);
 
@@ -31,14 +30,14 @@ export const buildReplyCompose = (
 ): Pick<ComposeDraft, 'to' | 'subject' | 'body' | 'isAIComposed' | 'replyTo'> => ({
   to,
   subject: replySubject(email.subject),
-  body: `${draft}${QUOTE_DIVIDER}On ${formatFullDate(email.date)}, ${senderLabel(email)} wrote:\n${quotePreview(email)}`,
+  body: `${draft}${QUOTE_DIVIDER}On ${formatDateTime(email.date)}, ${senderLabel(email.from)} wrote:\n${quotePreview(email)}`,
   isAIComposed,
   replyTo: { threadId: email.threadId, messageId: email.messageId, references: email.references },
 });
 
 export const buildForwardCompose = (email: Email): Pick<ComposeDraft, 'subject' | 'body'> => ({
   subject: forwardSubject(email.subject),
-  body: `${QUOTE_DIVIDER}Forwarded message:\nFrom: ${senderLabel(email)}\nSubject: ${email.subject}\n\n${plainBody(email)}`,
+  body: `${QUOTE_DIVIDER}Forwarded message:\nFrom: ${senderLabel(email.from)}\nSubject: ${email.subject}\n\n${plainBody(email)}`,
 });
 
 export const splitQuote = (body: string): { own: string; quoted: string } => {

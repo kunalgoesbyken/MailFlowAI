@@ -2,8 +2,8 @@ import { create } from 'zustand';
 import { toast } from 'sonner';
 import type { Email } from '@/types/email';
 import { getCapabilities } from '@/features/flow/mail-service';
-import { DEFAULT_MIME_TYPE, cleanFilename } from '@/services/gmail/mime';
-import { formatBytes } from './limits';
+import { DEFAULT_MIME_TYPE, cleanFilename } from '@/lib/file-safety';
+import { formatBytes } from '@/lib/format';
 import type { ComposeAttachment } from './types';
 
 export const maxSendBytes = (): number => getCapabilities().maxSendBytes;

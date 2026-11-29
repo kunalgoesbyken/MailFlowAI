@@ -6,6 +6,8 @@ import { cn } from '@/lib/utils';
 import { useAiGate } from '@/lib/ai-credits-store';
 import { useAIChat } from './useAIChat';
 import { Button } from '@/components/ui/button';
+import { IconButton } from '@/components/ui/icon-button';
+import { Notice } from '@/components/ui/notice';
 import { Textarea } from '@/components/ui/textarea';
 import { ChatError } from './ChatError';
 
@@ -57,14 +59,14 @@ export const AssistantChat = memo(function AssistantChat() {
       <div role="log" aria-live="polite" aria-label="Assistant conversation" className="flex-1 space-y-4 overflow-y-auto px-4 py-2">
         {messages.length === 0 && (
           <div className="space-y-2">
-            <p className="text-sm text-neutral-600 dark:text-neutral-400">Ask me to find, open, draft or reply to email.</p>
+            <p className="text-sm text-ink-muted">Ask me to find, open, draft or reply to email.</p>
             {SUGGESTIONS.map((suggestion) => (
               <button
                 key={suggestion}
                 onClick={() => send(suggestion)}
                 disabled={aiGate.disabled}
                 title={aiGate.title}
-                className="block w-full rounded-lg border border-neutral-200 px-3 py-2 text-left text-sm hover:bg-neutral-100 disabled:opacity-50 disabled:hover:bg-transparent dark:border-neutral-800 dark:hover:bg-neutral-800"
+                className="block w-full rounded-lg border border-line px-3 py-2 text-left text-sm hover:bg-hover disabled:opacity-50 disabled:hover:bg-transparent"
               >
                 {suggestion}
               </button>
@@ -79,8 +81,8 @@ export const AssistantChat = memo(function AssistantChat() {
               className={cn(
                 'break-words text-sm',
                 msg.role === 'user'
-                  ? 'max-w-[90%] whitespace-pre-wrap rounded-2xl bg-neutral-100 px-3 py-2 text-neutral-900 dark:bg-neutral-800 dark:text-neutral-100'
-                  : 'w-full [&_a]:text-accent-600 [&_a]:underline dark:[&_a]:text-accent-400 [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:mb-2 [&_ul]:list-disc [&_ul]:pl-5'
+                  ? 'max-w-[90%] whitespace-pre-wrap rounded-2xl bg-chip px-3 py-2 text-ink'
+                  : 'w-full [&_a]:text-accent-600 [&_a]:underline [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:mb-2 [&_ul]:list-disc [&_ul]:pl-5'
               )}
             >
               {msg.role === 'user' ? (
@@ -92,18 +94,18 @@ export const AssistantChat = memo(function AssistantChat() {
           </div>
         ))}
 
-        {isWorking && <p className="text-xs text-neutral-600 dark:text-neutral-400">Thinking...</p>}
+        {isWorking && <p className="text-xs text-ink-muted">Thinking...</p>}
         {error && !aiGate.disabled && <ChatError error={error} />}
         <div ref={endRef} />
       </div>
 
       <div className="p-3">
         {aiGate.title && (
-          <p role="status" className="mb-2 text-xs text-neutral-600 dark:text-neutral-400">
+          <Notice variant="info" className="mb-2 rounded-lg px-3 py-1 text-xs">
             {aiGate.title}
-          </p>
+          </Notice>
         )}
-        <div className="flex items-end gap-1 rounded-2xl border border-neutral-300 bg-surface py-1 pl-3 pr-1 dark:border-neutral-700">
+        <div className="flex items-end gap-1 rounded-2xl border border-outline bg-surface py-1 pl-3 pr-1">
           <Textarea
             value={input}
             onChange={(e) => setInput(e.target.value)}
@@ -116,23 +118,16 @@ export const AssistantChat = memo(function AssistantChat() {
             className="min-h-0 resize-none border-0 bg-transparent px-0 pointer-coarse:text-base"
           />
           {isBusy ? (
-            <Button size="icon" variant="ghost" onClick={stop} aria-label="Stop" title="Stop">
-              <Square />
-            </Button>
+            <IconButton icon={Square} label="Stop" onClick={stop} />
           ) : (
-            <Button size="icon" variant="ghost" onClick={() => send(input)} disabled={!input.trim() || aiGate.disabled} aria-label="Send" title={aiGate.title ?? 'Send'}>
-              <Send />
-            </Button>
+            <IconButton icon={Send} label="Send" title={aiGate.title} onClick={() => send(input)} disabled={!input.trim() || aiGate.disabled} />
           )}
         </div>
         {messages.length > 0 && (
-          <button
-            onClick={() => setMessages([])}
-            className="mt-2 flex items-center gap-1 text-xs text-neutral-600 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-neutral-200"
-          >
-            <Trash2 aria-hidden className="h-3 w-3" />
+          <Button variant="link" size="inline" onClick={() => setMessages([])} className="mt-2 gap-1 text-xs text-ink-muted no-underline [&_svg]:size-3">
+            <Trash2 aria-hidden />
             Clear chat
-          </button>
+          </Button>
         )}
       </div>
     </div>

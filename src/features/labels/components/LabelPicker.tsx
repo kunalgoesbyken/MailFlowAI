@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react';
 import { Minus, Plus, Tag } from 'lucide-react';
 import { toast } from 'sonner';
 import type { Email } from '@/types/email';
+import { toastError } from '@/lib/error-message';
 import { plural } from '@/lib/plural';
-import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -15,6 +15,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { IconButton } from '@/components/ui/icon-button';
 import { toggleLabel } from '@/features/bulk/ops';
 import { useProviderCapabilities } from '@/features/mail/useProviderCapabilities';
 import { addLabel, createLabel } from '../actions';
@@ -45,7 +46,7 @@ export function LabelPicker({ emails, disabled }: LabelPickerProps) {
   const report = (done: Promise<void>, success: string): void => {
     done
       .then(() => toast.success(success))
-      .catch((error: unknown) => toast.error(error instanceof Error ? error.message : 'Could not change labels'));
+      .catch((error: unknown) => toastError(error, 'Could not change labels'));
   };
 
   const toggle = (label: MailLabel): void => {
@@ -76,15 +77,13 @@ export function LabelPicker({ emails, disabled }: LabelPickerProps) {
     <>
       <DropdownMenu open={open} onOpenChange={setOpen}>
         <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="icon" title="Labels" aria-label="Labels" disabled={disabled || emails.length === 0}>
-            <Tag />
-          </Button>
+          <IconButton icon={Tag} label="Labels" disabled={disabled || emails.length === 0} />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="max-h-80 w-56 overflow-y-auto">
           <DropdownMenuLabel>{multiLabel ? 'Labels' : 'Move to folder'}</DropdownMenuLabel>
-          {status === 'loading' && labels.length === 0 && <p className="px-2 py-1.5 text-sm text-neutral-500">Loading labels...</p>}
-          {status === 'error' && <p className="px-2 py-1.5 text-sm text-error-ink">Could not load labels</p>}
-          {status === 'ready' && editable.length === 0 && <p className="px-2 py-1.5 text-sm text-neutral-500">No labels yet</p>}
+          {status === 'loading' && labels.length === 0 && <p className="px-2 py-1.5 text-sm text-ink-muted">Loading labels...</p>}
+          {status === 'error' && <p className="px-2 py-1.5 text-sm text-error">Could not load labels</p>}
+          {status === 'ready' && editable.length === 0 && <p className="px-2 py-1.5 text-sm text-ink-muted">No labels yet</p>}
           {multiLabel ? (
             editable.map((label) => {
               const count = emails.filter((email) => email.labels.includes(label.id)).length;
@@ -96,7 +95,7 @@ export function LabelPicker({ emails, disabled }: LabelPickerProps) {
                   onSelect={(event) => event.preventDefault()}
                   onCheckedChange={() => toggle(label)}
                 >
-                  {partial && <Minus aria-hidden className="absolute left-2 h-3.5 w-3.5" />}
+                  {partial && <Minus aria-hidden className="absolute left-2 size-3.5" />}
                   <span className="truncate">{label.name}</span>
                   {partial && <span className="sr-only"> (on some selected messages)</span>}
                 </DropdownMenuCheckboxItem>
@@ -113,7 +112,7 @@ export function LabelPicker({ emails, disabled }: LabelPickerProps) {
           )}
           <DropdownMenuSeparator />
           <DropdownMenuItem onSelect={() => setCreating(true)}>
-            <Plus className="h-4 w-4" />
+            <Plus className="size-4" />
             New label
           </DropdownMenuItem>
         </DropdownMenuContent>

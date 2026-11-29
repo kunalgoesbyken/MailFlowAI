@@ -1,12 +1,12 @@
-import { useState, type FormEvent } from 'react';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Button } from '@/components/ui/button';
+import { useState, type ReactNode } from 'react';
+import { messageOf } from '@/lib/error-message';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Input } from '@/components/ui/input';
 
 type LabelNameDialogProps = {
   open: boolean;
   title: string;
-  description: string;
+  description: ReactNode;
   initialName?: string;
   submitLabel: string;
   onSubmit: (name: string) => Promise<void>;
@@ -17,55 +17,31 @@ const MAX_NAME_CHARS = 225;
 
 function LabelNameForm({ title, description, initialName = '', submitLabel, onSubmit, onClose }: Omit<LabelNameDialogProps, 'open'>) {
   const [name, setName] = useState(initialName);
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-
-  const submit = async (event: FormEvent): Promise<void> => {
-    event.preventDefault();
-    setBusy(true);
-    setError(null);
-    try {
-      await onSubmit(name);
-      onClose();
-    } catch (failure) {
-      setError(failure instanceof Error ? failure.message : 'That did not work');
-    } finally {
-      setBusy(false);
-    }
-  };
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-3">
-      <DialogHeader>
-        <DialogTitle>{title}</DialogTitle>
-        <DialogDescription>{description}</DialogDescription>
-      </DialogHeader>
+    <ConfirmDialog
+      open
+      onOpenChange={(open) => !open && onClose()}
+      title={title}
+      description={description}
+      confirmLabel={submitLabel}
+      busyLabel="Saving..."
+      confirmDisabled={!name.trim()}
+      onConfirm={() => onSubmit(name)}
+      describeError={(error) => messageOf(error, 'That did not work')}
+    >
       <Input
         autoFocus
         value={name}
         maxLength={MAX_NAME_CHARS}
         onChange={(event) => setName(event.target.value)}
         aria-label="Label name"
-        aria-invalid={error ? true : undefined}
         placeholder="Label name, use / to nest"
       />
-      {error && <p role="alert" className="text-sm text-error-ink">{error}</p>}
-      <DialogFooter>
-        <Button type="button" variant="ghost" onClick={onClose}>
-          Cancel
-        </Button>
-        <Button type="submit" disabled={busy || !name.trim()}>
-          {busy ? 'Saving...' : submitLabel}
-        </Button>
-      </DialogFooter>
-    </form>
+    </ConfirmDialog>
   );
 }
 
-export function LabelNameDialog({ open, onClose, ...props }: LabelNameDialogProps) {
-  return (
-    <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
-      <DialogContent>{open && <LabelNameForm {...props} onClose={onClose} />}</DialogContent>
-    </Dialog>
-  );
+export function LabelNameDialog({ open, ...props }: LabelNameDialogProps) {
+  return open ? <LabelNameForm {...props} /> : null;
 }

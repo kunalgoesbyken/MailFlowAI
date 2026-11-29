@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { X } from 'lucide-react';
 import type { Email } from '@/types/email';
-import { Button } from '@/components/ui/button';
+import { IconButton } from '@/components/ui/icon-button';
 import { LabelPicker } from '@/features/labels/components/LabelPicker';
 import { BULK_ACTIONS, runBulkAction, type BulkAction } from '../actions';
 import { useMultiSelect } from '../multi-select';
@@ -21,22 +21,10 @@ export function BulkActions({ selected }: { selected: Email[] }) {
   return (
     <div className="flex min-w-0 items-center overflow-x-auto">
       {BULK_ACTIONS.map((action) => (
-        <Button
-          key={action.label}
-          variant="ghost"
-          size="icon"
-          title={action.label}
-          aria-label={action.label}
-          disabled={busy}
-          onClick={() => void run(action)}
-        >
-          <action.icon />
-        </Button>
+        <IconButton key={action.label} icon={action.icon} label={action.label} disabled={busy} onClick={() => void run(action)} />
       ))}
       <LabelPicker emails={selected} disabled={busy} />
-      <Button variant="ghost" size="icon" title="Clear selection" aria-label="Clear selection" onClick={clear}>
-        <X />
-      </Button>
+      <IconButton icon={X} label="Clear selection" onClick={clear} />
     </div>
   );
 }

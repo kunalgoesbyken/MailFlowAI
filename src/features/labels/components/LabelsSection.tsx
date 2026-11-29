@@ -3,12 +3,14 @@ import { Eye, EyeOff, MoreHorizontal, Plus, Tag } from 'lucide-react';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 import { useAppStore } from '@/store';
+import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { IconButton } from '@/components/ui/icon-button';
 import { registerCommands } from '@/features/flow/commands';
 import { getSelectedEmail } from '@/features/flow/selection';
 import { filterByLabel } from '@/features/search/run';
@@ -18,9 +20,6 @@ import { applyLabelCommands, goToLabelCommands } from '../commands';
 import { isEditableLabel, useLabelsStore, type MailLabel } from '../store';
 import { DeleteLabelDialog } from './DeleteLabelDialog';
 import { LabelNameDialog } from './LabelNameDialog';
-
-const ICON_BUTTON =
-  'flex size-6 items-center justify-center rounded-full text-neutral-600 hover:bg-neutral-200/70 pointer-coarse:size-11 dark:text-neutral-400 dark:hover:bg-neutral-800';
 
 type NameDialog = { mode: 'create' } | { mode: 'rename'; label: MailLabel };
 
@@ -93,39 +92,28 @@ export function LabelsSection() {
   return (
     <section aria-label="Labels" className="mt-3 flex min-h-0 flex-1 flex-col">
       <div className="flex items-center gap-1 px-3 pb-1">
-        <h2 className="flex-1 text-sm font-medium text-neutral-700 dark:text-neutral-300">Labels</h2>
-        <button
-          type="button"
-          onClick={() => setShowInternal(!showInternal)}
+        <h2 className="flex-1 text-sm font-medium text-ink">Labels</h2>
+        <IconButton
+          size="sm"
+          icon={showInternal ? EyeOff : Eye}
+          label={showInternal ? 'Hide system and MailFlow labels' : 'Show system and MailFlow labels'}
           aria-pressed={showInternal}
-          title={showInternal ? 'Hide system and MailFlow labels' : 'Show system and MailFlow labels'}
-          aria-label={showInternal ? 'Hide system and MailFlow labels' : 'Show system and MailFlow labels'}
-          className={ICON_BUTTON}
-        >
-          {showInternal ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
-        </button>
-        <button
-          type="button"
-          onClick={() => setNameDialog({ mode: 'create' })}
-          title="New label"
-          aria-label="New label"
-          className={ICON_BUTTON}
-        >
-          <Plus className="size-4" />
-        </button>
+          onClick={() => setShowInternal(!showInternal)}
+        />
+        <IconButton size="sm" icon={Plus} label="New label" onClick={() => setNameDialog({ mode: 'create' })} />
       </div>
 
       <ul className="min-h-0 flex-1 overflow-y-auto">
-        {status === 'loading' && labels.length === 0 && <li className="px-6 py-1 text-xs text-neutral-600 dark:text-neutral-400">Loading labels...</li>}
+        {status === 'loading' && labels.length === 0 && <li className="px-6 py-1 text-xs text-ink-muted">Loading labels...</li>}
         {status === 'error' && (
-          <li className="px-6 py-1 text-xs text-error-ink">
+          <li className="px-6 py-1 text-xs text-error">
             Could not load labels.{' '}
-            <button type="button" className="underline" onClick={() => void load()}>
+            <Button variant="link" size="inline" onClick={() => void load()}>
               Retry
-            </button>
+            </Button>
           </li>
         )}
-        {status === 'ready' && visible.length === 0 && <li className="px-6 py-1 text-xs text-neutral-600 dark:text-neutral-400">No labels yet</li>}
+        {status === 'ready' && visible.length === 0 && <li className="px-6 py-1 text-xs text-ink-muted">No labels yet</li>}
         {visible.map((label) => (
           <li key={label.id} className="group flex items-center">
             <button
@@ -136,8 +124,8 @@ export function LabelsSection() {
               className={cn(
                 'flex min-h-8 min-w-0 flex-1 items-center gap-4 rounded-e-full ps-6 pe-3 text-sm',
                 currentLabelId === label.id
-                  ? 'bg-[var(--nav-active,var(--color-accent-100))] font-semibold dark:bg-[var(--nav-active,var(--color-accent-700))]'
-                  : 'text-neutral-700 hover:bg-neutral-100 dark:text-neutral-300 dark:hover:bg-neutral-900'
+                  ? 'bg-selected font-semibold'
+                  : 'text-ink hover:bg-hover'
               )}
             >
               <Tag className="size-4 shrink-0" />
@@ -146,17 +134,16 @@ export function LabelsSection() {
             {isEditableLabel(label) && (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <button
-                    type="button"
-                    aria-label={`More actions for ${label.name}`}
-                    className={cn(ICON_BUTTON, 'opacity-0 focus:opacity-100 group-hover:opacity-100 data-[state=open]:opacity-100')}
-                  >
-                    <MoreHorizontal className="size-4" />
-                  </button>
+                  <IconButton
+                    size="sm"
+                    icon={MoreHorizontal}
+                    label={`More actions for ${label.name}`}
+                    className="opacity-0 focus:opacity-100 group-hover:opacity-100 data-[state=open]:opacity-100"
+                  />
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
                   <DropdownMenuItem onSelect={() => setNameDialog({ mode: 'rename', label })}>Rename</DropdownMenuItem>
-                  <DropdownMenuItem onSelect={() => setDeleting(label)} className="text-error-ink">
+                  <DropdownMenuItem onSelect={() => setDeleting(label)} className="text-error">
                     Delete
                   </DropdownMenuItem>
                 </DropdownMenuContent>

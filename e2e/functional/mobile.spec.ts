@@ -10,7 +10,7 @@ import {
   sidebar,
   test,
 } from '../fixtures';
-import { hasSidebar, menuButton, openNavDrawer, RAIL_WIDTH_PX } from '../layout/helpers';
+import { hasSidebar, menuButton, openNavDrawer, paletteDialog, RAIL_WIDTH_PX } from '../layout/helpers';
 
 test.skip(({ isMobile }) => !isMobile, 'touch and small-screen behaviour only');
 
@@ -52,6 +52,21 @@ test.describe('mobile layout', () => {
     await page.keyboard.press('Escape');
     await expect(sidebar(page)).toBeHidden();
     await expect(menuButton(page)).toBeFocused();
+  });
+
+  test('the view strip reaches every view and the command palette without opening the drawer', async ({ demoPage: page }) => {
+    test.skip(hasSidebar(page), 'phone layout only');
+    const views = page.getByRole('navigation', { name: 'Views' });
+    for (const [name, region] of [['Insights', 'Insights'], ['Snoozed', 'Snoozed'], ['Waiting on reply', 'Waiting on reply']] as const) {
+      await views.getByRole('button', { name }).click();
+      await expect(views.getByRole('button', { name })).toHaveAttribute('aria-current', 'page');
+      await expect(page.getByRole('region', { name: region })).toBeVisible();
+    }
+    await views.getByRole('button', { name: 'Automations' }).click();
+    await expect(views.getByRole('button', { name: 'Automations' })).toHaveAttribute('aria-current', 'page');
+    await views.getByRole('button', { name: 'Commands' }).click();
+    await expect(paletteDialog(page)).toBeVisible();
+    await expect(sidebar(page)).toBeHidden();
   });
 
   test('on a tablet the sidebar is a 72px rail that the menu button expands over the page', async ({ demoPage: page }) => {

@@ -1,4 +1,5 @@
 import { BarChart3, Clock, Eraser, Hourglass, Inbox, Send, Workflow, type LucideIcon } from 'lucide-react';
+import { formatCount } from '@/lib/format';
 import { VIEWS, type ViewType } from '@/types/email';
 
 export type NavView = {
@@ -26,4 +27,4 @@ export const navView = (id: ViewType): NavView => NAV_VIEWS.find((view) => view.
 
 const BADGE_CAP = 99;
 
-export const formatBadge = (count: number): string => (count > BADGE_CAP ? `${BADGE_CAP}+` : count.toLocaleString());
+export const formatBadge = (count: number): string => (count > BADGE_CAP ? `${BADGE_CAP}+` : formatCount(count));

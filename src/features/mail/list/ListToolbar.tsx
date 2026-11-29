@@ -2,8 +2,9 @@ import { useMemo } from 'react';
 import { MoreVertical, RefreshCw } from 'lucide-react';
 import type { Email, Folder } from '@/types/email';
 import { cn } from '@/lib/utils';
+import { formatCount } from '@/lib/format';
 import { plural } from '@/lib/plural';
-import { Button } from '@/components/ui/button';
+import { IconButton } from '@/components/ui/icon-button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { MARK_READ, runBulkAction } from '@/features/bulk/actions';
 import { BulkActions } from '@/features/bulk/components/BulkActions';
@@ -17,11 +18,9 @@ type ListToolbarProps = {
   hasMore: boolean;
 };
 
-const numbers = new Intl.NumberFormat();
-
 const rangeLabel = (count: number, hasMore: boolean): string => {
   if (count === 0) return '';
-  const range = `${numbers.format(1)}–${numbers.format(count)}`;
+  const range = `${formatCount(1)}–${formatCount(count)}`;
   return hasMore ? `${range} of many` : range;
 };
 
@@ -31,9 +30,7 @@ function MoreActions({ emails }: { emails: Email[] }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon" title="More actions" aria-label="More actions">
-          <MoreVertical />
-        </Button>
+        <IconButton icon={MoreVertical} label="More actions" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start">
         <DropdownMenuItem disabled={unread.length === 0} onSelect={() => void runBulkAction(MARK_READ, unread)}>
@@ -54,7 +51,7 @@ export function ListToolbar({ emails, folder, hasMore }: ListToolbarProps) {
     <div
       role="toolbar"
       aria-label={hasSelection ? 'Selected messages' : 'Message list actions'}
-      className="flex h-12 shrink-0 items-center gap-1 border-b border-neutral-200 px-2 md:px-4 dark:border-neutral-800"
+      className="flex h-12 shrink-0 items-center gap-1 border-b border-line px-2 md:px-4"
     >
       <SelectAllMenu emails={emails} selectedCount={selected.length} />
       {hasSelection ? (
@@ -66,13 +63,17 @@ export function ListToolbar({ emails, folder, hasMore }: ListToolbarProps) {
         </>
       ) : (
         <>
-          <Button variant="ghost" size="icon" aria-label="Refresh" disabled={!folder || isSyncing} onClick={() => void refresh()}>
-            <RefreshCw className={cn(isSyncing && 'animate-spin')} />
-          </Button>
+          <IconButton
+            icon={RefreshCw}
+            label="Refresh"
+            disabled={!folder || isSyncing}
+            onClick={() => void refresh()}
+            className={cn(isSyncing && '[&_svg]:animate-spin')}
+          />
           <MoreActions emails={emails} />
         </>
       )}
-      <span className="ml-auto shrink-0 pl-2 text-xs tabular-nums text-neutral-600 max-md:hidden dark:text-neutral-400">
+      <span className="ml-auto shrink-0 pl-2 text-xs tabular-nums text-ink-muted max-md:hidden">
         {rangeLabel(emails.length, hasMore)}
       </span>
     </div>

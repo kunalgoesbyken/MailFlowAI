@@ -1,10 +1,10 @@
 import { ChevronDown } from 'lucide-react';
 import type { Email } from '@/types/email';
-import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { IconButton } from '@/components/ui/icon-button';
 import { useMultiSelect } from '../multi-select';
 import { SELECTION_RULES, type SelectionRule } from '../selection-rules';
-import { SelectBox } from './SelectBox';
 
 type SelectAllMenuProps = {
   emails: Email[];
@@ -34,7 +34,7 @@ export function SelectAllMenu({ emails, selectedCount }: SelectAllMenuProps) {
 
   return (
     <div className="flex shrink-0 items-center">
-      <SelectBox
+      <Checkbox
         checked={allSelected}
         indeterminate={selectedCount > 0 && !allSelected}
         disabled={emails.length === 0}
@@ -43,9 +43,7 @@ export function SelectAllMenu({ emails, selectedCount }: SelectAllMenuProps) {
       />
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="icon" aria-label="Selection options" className="w-6 max-sm:hidden">
-            <ChevronDown />
-          </Button>
+          <IconButton icon={ChevronDown} label="Selection options" className="w-6 max-sm:hidden" />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start">
           {SELECTION_RULES.map((rule) => (

@@ -1,7 +1,7 @@
 import type { EmailAttachment } from '@/types/email';
 import { fetchAttachmentBytes } from '@/features/attachments/fetch';
 import { PREVIEWABLE_IMAGE_TYPES } from '@/features/attachments/limits';
-import { bytesToBase64 } from '@/services/gmail/base64';
+import { bytesToBase64 } from '@/lib/base64';
 import type { InlineImages } from './sanitize';
 
 const MAX_INLINE_IMAGE_BYTES = 5_000_000;

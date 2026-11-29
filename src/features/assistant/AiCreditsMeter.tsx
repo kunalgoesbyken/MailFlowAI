@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { formatCount } from '@/lib/format';
 import { plural } from '@/lib/plural';
 import { refreshAiCredits } from '@/lib/ai-client';
 import { useAiCredits } from '@/lib/ai-credits-store';
@@ -14,10 +15,10 @@ export const AiCreditsMeter = () => {
   if (remaining === null) return null;
 
   return (
-    <p className="text-xs text-neutral-500">
+    <p className="text-xs text-ink-muted">
       {limit === null
         ? `${plural(remaining, 'AI credit')} left today`
-        : `${remaining.toLocaleString()} of ${limit.toLocaleString()} AI credits left today`}
+        : `${formatCount(remaining)} of ${formatCount(limit)} AI credits left today`}
     </p>
   );
 };

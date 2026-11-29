@@ -1,8 +1,6 @@
 import { bytesToBase64 } from '@/lib/base64';
 import { PRINTABLE_ASCII_MIN, cleanFilename, sanitizeMimeType } from '@/lib/file-safety';
 
-export { DEFAULT_MIME_TYPE, cleanFilename } from '@/lib/file-safety';
-
 export type MimeAttachment = {
   filename: string;
   mimeType: string;
