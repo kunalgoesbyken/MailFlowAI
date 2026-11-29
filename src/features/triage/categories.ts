@@ -70,6 +70,7 @@ export const CATEGORY_NAME_LIST = `${categoryNames.slice(0, -1).join(', ')} or $
 
 export const TRIAGE_LIMITS = {
   maxBatch: 25,
+  maxRunEmails: 500,
   maxDigestEmails: 40,
   digestWaiting: 15,
   maxIdChars: 128,
@@ -80,6 +81,8 @@ export const TRIAGE_LIMITS = {
   maxOverviewChars: 600,
   maxNoteChars: 200,
 } as const;
+
+export const TRIAGE_RUN_BATCHES = Math.ceil(TRIAGE_LIMITS.maxRunEmails / TRIAGE_LIMITS.maxBatch);
 
 export const isTriageCategory = (value: unknown): value is TriageCategory =>
   typeof value === 'string' && (TRIAGE_CATEGORIES as readonly string[]).includes(value);

@@ -90,6 +90,8 @@ test.describe('answers already paid for are reused', () => {
       await expect(composer(page).getByPlaceholder('Write your message')).toHaveValue(DRAFT);
       await closeComposer(page);
     }
-    expect(aiCalls.filter((call) => call.path === '/api/ai/draft')).toHaveLength(1);
+    const drafts = aiCalls.filter((call) => call.path === '/api/ai/draft');
+    expect(drafts).toHaveLength(1);
+    expect(drafts[0].headers['x-ai-run']).toBeUndefined();
   });
 });

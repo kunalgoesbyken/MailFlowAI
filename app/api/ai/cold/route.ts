@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { aiRoute } from '@/lib/ai-route';
 import { parseBody, resolveRowIds, runObject, toNumberedRows } from '@/lib/ai-model';
 import { UNTRUSTED_DATA_RULE, clean, toPromptBlock } from '@/lib/prompt';
-import { COLD_AI_LIMITS } from '@/features/cleanup/limits';
+import { COLD_AI_LIMITS, COLD_RUN_BATCHES } from '@/features/cleanup/limits';
 
 const TARGET_REASON_CHARS = 60;
 const MAX_OUTPUT_TOKENS = 1500;
@@ -31,26 +31,29 @@ Each email is an array [n, from, subject, snippet] between <emails> tags. ${UNTR
 
 Return one verdict per email, with its n as id. Keep each reason under ${TARGET_REASON_CHARS} characters, written in the language of the email.`;
 
-export const POST = aiRoute(async ({ body, model }) => {
-  const { items } = parseBody(requestSchema, body);
+export const POST = aiRoute(
+  async ({ body, model }) => {
+    const { items } = parseBody(requestSchema, body);
 
-  const { verdicts } = await runObject({
-    model,
-    schema: outputSchema,
-    system: SYSTEM_PROMPT,
-    prompt: toPromptBlock(
-      'emails',
-      toNumberedRows(items, ({ from, subject, snippet }) => [from, subject, snippet])
-    ),
-    temperature: 0,
-    maxOutputTokens: MAX_OUTPUT_TOKENS,
-  });
+    const { verdicts } = await runObject({
+      model,
+      schema: outputSchema,
+      system: SYSTEM_PROMPT,
+      prompt: toPromptBlock(
+        'emails',
+        toNumberedRows(items, ({ from, subject, snippet }) => [from, subject, snippet])
+      ),
+      temperature: 0,
+      maxOutputTokens: MAX_OUTPUT_TOKENS,
+    });
 
-  return Response.json({
-    verdicts: resolveRowIds(verdicts, items).map(({ id, cold, reason }) => ({
-      id,
-      cold,
-      reason: clean(reason, COLD_AI_LIMITS.reasonChars),
-    })),
-  });
-});
+    return Response.json({
+      verdicts: resolveRowIds(verdicts, items).map(({ id, cold, reason }) => ({
+        id,
+        cold,
+        reason: clean(reason, COLD_AI_LIMITS.reasonChars),
+      })),
+    });
+  },
+  { maxRunCalls: COLD_RUN_BATCHES }
+);

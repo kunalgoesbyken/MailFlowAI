@@ -7,8 +7,7 @@ import { DAY_MS, MINUTE_MS } from '@/lib/time';
 const DEFAULT_DAILY_CREDITS = 5;
 const MAX_DAILY_CREDITS = 10_000;
 const MAX_CREDIT_KEYS = 10_000;
-const RUN_MAX_CALLS = 40;
-const RUN_TTL_MS = 15 * MINUTE_MS;
+const RUN_TTL_MS = 10 * MINUTE_MS;
 
 const dailyCreditsSchema = z.preprocess(
   (value) => (value === '' ? undefined : value),
@@ -17,15 +16,20 @@ const dailyCreditsSchema = z.preprocess(
 
 export type CreditStatus = { limit: number; remaining: number; resetAt: Date };
 
-export type CreditReservation = { status: () => CreditStatus; refund: () => void; confirm: () => void };
+export type CreditReservation = {
+  status: () => CreditStatus;
+  refund: () => void;
+  confirm: () => void;
+  runId: () => string | null;
+};
 
 type CreditEntry = { day: number; used: number };
 
-type RunEntry = { entry: CreditEntry; calls: number; delivered: boolean; refunded: boolean; expiresAt: number };
+type RunEntry = { id: string; entry: CreditEntry; calls: number; expiresAt: number };
 
-type CreditLedgerOptions = { maxKeys?: number; runMaxCalls?: number; runTtlMs?: number };
+type CreditLedgerOptions = { maxKeys?: number; runTtlMs?: number; newRunId?: () => string };
 
-type ReserveOptions = { runId?: string | null; now?: number };
+type ReserveOptions = { runId?: string | null; maxRunCalls?: number; now?: number };
 
 export const readDailyCredits = (value: string | undefined = process.env.AI_DAILY_CREDITS): number => {
   const parsed = dailyCreditsSchema.safeParse(value);
@@ -51,8 +55,8 @@ const statusOf = (entry: CreditEntry, limit: number): CreditStatus => ({
 
 export const createCreditLedger = ({
   maxKeys = MAX_CREDIT_KEYS,
-  runMaxCalls = RUN_MAX_CALLS,
   runTtlMs = RUN_TTL_MS,
+  newRunId = () => crypto.randomUUID(),
 }: CreditLedgerOptions = {}) => {
   const entries = new Map<string, CreditEntry>();
   const runs = new Map<string, RunEntry>();
@@ -84,41 +88,57 @@ export const createCreditLedger = ({
   const peek = (key: string, limit: number, now: number = Date.now()): CreditStatus =>
     statusOf(entryFor(key, now), limit);
 
-  const openRun = (runKey: string, now: number): RunEntry | null => {
+  const runKeyOf = (key: string, runId: string): string => `${key}|${runId}`;
+
+  const joinRun = (key: string, runId: string, maxRunCalls: number, now: number): RunEntry | null => {
+    const runKey = runKeyOf(key, runId);
     const run = runs.get(runKey);
     if (!run) return null;
-    if (run.expiresAt > now && run.calls < runMaxCalls && run.entry.day === dayOf(now)) return run;
+    if (run.expiresAt > now && run.calls < maxRunCalls && run.entry.day === dayOf(now)) return run;
     runs.delete(runKey);
     return null;
   };
 
-  const reservationFor = (entry: CreditEntry, limit: number, runKey: string | null, run: RunEntry | null): CreditReservation => {
+  const joinedReservation = (run: RunEntry, limit: number): CreditReservation => {
+    run.calls += 1;
+    return { status: () => statusOf(run.entry, limit), confirm: () => undefined, refund: () => undefined, runId: () => run.id };
+  };
+
+  const openingReservation = (
+    key: string,
+    entry: CreditEntry,
+    limit: number,
+    opensRun: boolean,
+    now: number
+  ): CreditReservation => {
     let refunded = false;
+    let confirmed = false;
+    let run: RunEntry | null = null;
+
     return {
       status: () => statusOf(entry, limit),
       confirm: () => {
-        if (run) run.delivered = true;
+        confirmed = true;
+        if (!opensRun || refunded) return;
+        run = { id: newRunId(), entry, calls: 1, expiresAt: now + runTtlMs };
+        remember(runs, runKeyOf(key, run.id), run);
       },
       refund: () => {
-        if (refunded) return;
+        if (refunded || confirmed) return;
         refunded = true;
-        if (run) {
-          if (run.delivered || run.refunded) return;
-          run.refunded = true;
-          if (runKey) runs.delete(runKey);
-        }
         entry.used -= 1;
       },
+      runId: () => run?.id ?? null,
     };
   };
 
-  const reserve = (key: string, limit: number, { runId = null, now = Date.now() }: ReserveOptions = {}): CreditReservation => {
-    const runKey = runId ? `${key}|${runId}` : null;
-    const joined = runKey ? openRun(runKey, now) : null;
-    if (joined) {
-      joined.calls += 1;
-      return reservationFor(joined.entry, limit, runKey, joined);
-    }
+  const reserve = (
+    key: string,
+    limit: number,
+    { runId = null, maxRunCalls, now = Date.now() }: ReserveOptions = {}
+  ): CreditReservation => {
+    const joined = runId && maxRunCalls !== undefined ? joinRun(key, runId, maxRunCalls, now) : null;
+    if (joined) return joinedReservation(joined, limit);
 
     const entry = entryFor(key, now);
     if (entry.used >= limit) {
@@ -127,11 +147,7 @@ export const createCreditLedger = ({
     }
     entry.used += 1;
     remember(entries, key, entry);
-
-    if (!runKey) return reservationFor(entry, limit, null, null);
-    const run: RunEntry = { entry, calls: 1, delivered: false, refunded: false, expiresAt: now + runTtlMs };
-    remember(runs, runKey, run);
-    return reservationFor(entry, limit, runKey, run);
+    return openingReservation(key, entry, limit, maxRunCalls !== undefined, now);
   };
 
   return { peek, reserve };

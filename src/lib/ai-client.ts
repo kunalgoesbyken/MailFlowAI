@@ -44,21 +44,24 @@ export const isAiBusy = (error: unknown): boolean => error instanceof AiError &&
 
 const errorBodySchema = z.object({ error: z.string() });
 
-export const newAiRunId = (): string => crypto.randomUUID();
+export type AiRun = { id: string | null };
+
+export const createAiRun = (): AiRun => ({ id: null });
 
 export const aiPost = async <T>(
   path: string,
   body: unknown,
   signal?: AbortSignal,
   schema?: z.ZodType<T, z.ZodTypeDef, unknown>,
-  runId?: string
+  run?: AiRun
 ): Promise<T> => {
   const res = await aiFetch(path, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...(runId ? { [AI_RUN_HEADER]: runId } : {}) },
+    headers: { 'Content-Type': 'application/json', ...(run?.id ? { [AI_RUN_HEADER]: run.id } : {}) },
     body: JSON.stringify(body),
     signal,
   });
+  if (run) run.id = res.headers.get(AI_RUN_HEADER) ?? run.id;
   const data: unknown = await res.json().catch(() => null);
   if (!res.ok) throw new AiError(errorBodySchema.safeParse(data).data?.error ?? AI_REQUEST_FAILED, res.status);
   if (!schema) return data as T;

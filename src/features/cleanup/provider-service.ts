@@ -1,4 +1,4 @@
-import { aiPost, newAiRunId } from '@/lib/ai-client';
+import { aiPost, createAiRun } from '@/lib/ai-client';
 import { chunk } from '@/lib/chunk';
 import { runPool } from '@/lib/pool';
 import { getValidAccessToken } from '@/services/auth';
@@ -112,9 +112,9 @@ export const createProviderCleanupService = (): CleanupService => ({
 
   async classifyCold(items) {
     const verdicts: ColdVerdict[] = [];
-    const runId = newAiRunId();
+    const run = createAiRun();
     for (const batch of chunk(items, COLD_AI_LIMITS.batchSize)) {
-      const response = await aiPost('/api/ai/cold', { items: batch }, undefined, coldResponseSchema, runId);
+      const response = await aiPost('/api/ai/cold', { items: batch }, undefined, coldResponseSchema, run);
       verdicts.push(...response.verdicts);
     }
     return verdicts;

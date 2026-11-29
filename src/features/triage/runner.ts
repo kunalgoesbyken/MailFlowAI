@@ -1,5 +1,5 @@
 import { describeAiError } from '@/lib/ai-error-message';
-import { isAiAtCapacity, isAiBusy, isCreditsExhausted, newAiRunId } from '@/lib/ai-client';
+import { createAiRun, isAiAtCapacity, isAiBusy, isCreditsExhausted, type AiRun } from '@/lib/ai-client';
 import { messageOf } from '@/lib/error-message';
 import { TRIAGE_LIMITS, type TriageCategory, type TriageEmailInput } from './categories';
 import type { TriageResult } from './schemas';
@@ -17,7 +17,7 @@ const RUN_PACE = {
 export type RunnerDeps = {
   loadLabels: () => Promise<void>;
   nextBatch: (size: number) => { ruled: TriageResult[]; batch: TriageEmailInput[]; remaining: number };
-  classify: (batch: TriageEmailInput[], runId: string) => Promise<TriageResult[]>;
+  classify: (batch: TriageEmailInput[], run: AiRun) => Promise<TriageResult[]>;
   assign: (ids: string[], category: TriageCategory) => Promise<void>;
   markAttempted: (ids: string[]) => void;
   report: (progress: Partial<TriageProgress>) => void;
@@ -56,7 +56,7 @@ const backoffDelay = (failures: number): number =>
   Math.min(RUN_PACE.maxBackoffMs, RUN_PACE.baseBackoffMs * 2 ** (failures - 1));
 
 export const runTriage = async (deps: RunnerDeps, signal: AbortSignal): Promise<void> => {
-  const runId = newAiRunId();
+  const run = createAiRun();
   let done = 0;
   let failures = 0;
   deps.report({ status: 'running', done, total: 0, message: null });
@@ -77,7 +77,7 @@ export const runTriage = async (deps: RunnerDeps, signal: AbortSignal): Promise<
       }
       if (batch.length === 0) continue;
 
-      const results = await deps.classify(batch, runId);
+      const results = await deps.classify(batch, run);
       if (signal.aborted) return;
 
       await assignAll(deps, results);

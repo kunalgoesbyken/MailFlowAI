@@ -105,6 +105,8 @@ const toHttpError = (error: unknown): HttpError => {
 const withCredits = (response: Response, reservation: CreditReservation | null): Response => {
   if (!reservation) return response;
   for (const [name, value] of Object.entries(creditHeaders(reservation.status()))) response.headers.set(name, value);
+  const runId = reservation.runId();
+  if (runId) response.headers.set(AI_RUN_HEADER, runId);
   return response;
 };
 
@@ -124,8 +126,10 @@ const runWithCredits = async (reservation: CreditReservation, run: () => Promise
   }
 };
 
+type AiRouteOptions = { maxRunCalls?: number };
+
 export const aiRoute =
-  (handler: (request: AiRequest) => Promise<Response>) =>
+  (handler: (request: AiRequest) => Promise<Response>, { maxRunCalls }: AiRouteOptions = {}) =>
   async (req: Request): Promise<Response> => {
     try {
       checkIpLimit(req);
@@ -133,7 +137,7 @@ export const aiRoute =
       const caller = await identifyCaller(req);
       authorizeCaller(caller);
       const body = await readBody(req, caller);
-      const reservation = creditLedger.reserve(creditKey(caller), readDailyCredits(), { runId: readRunId(req) });
+      const reservation = creditLedger.reserve(creditKey(caller), readDailyCredits(), { runId: readRunId(req), maxRunCalls });
       return await runWithCredits(reservation, () =>
         handler({ caller, body, model: createModel(caller, apiKey), refundCredit: reservation.refund })
       );

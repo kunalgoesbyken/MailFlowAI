@@ -3,6 +3,7 @@ import { creditsExhaustedResponse, emailRows, expect, isDesktop, loadAllPages, m
 
 const TRIAGE_PATH = '/api/ai/triage';
 const RUN_HEADER = 'x-ai-run';
+const SERVER_RUN_ID = '7c0f4a1e-2b3d-4e5f-8a9b-0c1d2e3f4a5b';
 const SERVER_BATCH_LIMIT = 25;
 const GMAIL_SORTED_ID = /^demo-(oakline|margins|mosaic|linkhub|forum)/;
 const PROMOTIONS_IN_DEMO = 7;
@@ -19,6 +20,12 @@ const sentIds = (calls: AiCall[]): string[] => triageCalls(calls).flatMap((call)
 
 const classifyAsFyi = (route: Route, call: AiCall): Promise<void> =>
   route.fulfill({ json: { results: (call.body as TriageBody).emails.map(({ id }) => ({ id, category: 'fyi' })) } });
+
+const classifyInServerRun = (route: Route, call: AiCall): Promise<void> =>
+  route.fulfill({
+    headers: { [RUN_HEADER]: SERVER_RUN_ID },
+    json: { results: (call.body as TriageBody).emails.map(({ id }) => ({ id, category: 'fyi' })) },
+  });
 
 const notice = (page: Page) => page.locator('#main-content').getByText('Sort your inbox with AI?');
 const sortButton = (page: Page) => page.getByRole('button', { name: /^Sort inbox/ });
@@ -69,8 +76,8 @@ test.describe('triage consent', () => {
 });
 
 test.describe('sorting the inbox', () => {
-  test('one run costs one credit however many requests it takes, and each request holds at most the server limit', async ({ demoPage: page, aiCalls }) => {
-    await mockAi(page, aiCalls, TRIAGE_PATH, classifyAsFyi);
+  test('one run costs one credit: later requests carry the run id the server issued, and each holds at most the server limit', async ({ demoPage: page, aiCalls }) => {
+    await mockAi(page, aiCalls, TRIAGE_PATH, classifyInServerRun);
     await turnOn(page);
     await loadAllPages(page);
     const sort = sortButton(page);
@@ -87,8 +94,8 @@ test.describe('sorting the inbox', () => {
     expect(sizes).toHaveLength(Math.ceil(sent / SERVER_BATCH_LIMIT));
     const runs = triageCalls(aiCalls).map((call) => call.headers[RUN_HEADER]);
     expect(runs.length).toBeGreaterThan(1);
-    expect(new Set(runs).size).toBe(1);
-    expect(runs[0]).toMatch(/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/);
+    expect(runs[0]).toBeUndefined();
+    expect(runs.slice(1)).toEqual(runs.slice(1).map(() => SERVER_RUN_ID));
   });
 
   test('mail Gmail already filed as Promotions, Social or Forums is labeled without the AI', async ({ demoPage: page, aiCalls }) => {
