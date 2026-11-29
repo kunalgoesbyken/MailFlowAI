@@ -11,7 +11,7 @@ import { computeInsights, type Insights, type SenderRow } from '../compute';
 import { formatDuration, formatHourRange, formatWeekday } from '../format';
 import { buildHealthChecks } from '../health';
 import { VOLUME_DAYS } from '../limits';
-import { loadInsights, startScan, useInsightsStore } from '../store';
+import { loadInsights, useInsightsStore } from '../store';
 import { ChartFigure, DataTable } from './ChartFigure';
 import { DigestCard } from './DigestCard';
 import { HealthSummary, StatTile } from './HealthSummary';
@@ -33,7 +33,7 @@ const senderRows = (senders: SenderRow[]): RankedRow[] =>
       value: sender.count,
       extra: `${sender.readPercent}%`,
       action: sender.newsletter ? (
-        <Button size="sm" variant="ghost" className="h-7 px-2 text-xs" onClick={() => openSenderInCleanup(sender.email)}>
+        <Button size="sm" variant="ghost" className="h-7 px-1 text-xs" onClick={() => openSenderInCleanup(sender.email)}>
           Unsubscribe
           <span className="sr-only"> from {label} in Cleanup</span>
         </Button>
@@ -73,7 +73,7 @@ function InsightsBody({ insights }: { insights: Insights }) {
       <dl className="m-0 grid grid-cols-2 gap-3 @2xl:grid-cols-3 @4xl:grid-cols-5">
         <StatTile label="Received" value={formatCount(insights.received)} note="in the scan" />
         <StatTile label="Sent" value={formatCount(insights.sent)} note="in the scan" />
-        <StatTile label="Unread in inbox" value={formatCount(insights.inboxUnread)} note="Mailbox count" />
+        <StatTile label="Unread in whole inbox" value={formatCount(insights.inboxUnread)} note="Gmail's count. The sidebar counts loaded mail." />
         <StatTile
           label="Median reply time"
           value={insights.medianReplyMs === null ? 'None yet' : formatDuration(insights.medianReplyMs)}
@@ -175,9 +175,9 @@ export function InsightsView() {
   }, [account]);
 
   return (
-    <section aria-label="Insights" className="flex h-full flex-col">
+    <section aria-label="Insights" className="flex min-h-full flex-col">
       <ScanBar oldestMs={insights?.oldestMs ?? null} />
-      <div className="min-h-0 flex-1 overflow-y-auto">
+      <div className="flex-1">
         <div
           className={cn(
             '@container mx-auto flex max-w-6xl flex-col gap-4 p-4',
@@ -201,11 +201,7 @@ export function InsightsView() {
             </EmptyState>
           ) : !insights ? (
             status === 'idle' && (
-              <EmptyState
-                title="See how your inbox is doing"
-                className="py-16"
-                action={<Button onClick={() => void startScan()}>Scan mailbox</Button>}
-              >
+              <EmptyState title="See how your inbox is doing" className="py-16">
                 Scan your latest messages to chart your mail volume, top senders and newsletters, unread backlog, reply speed and busiest
                 hours. Only labels and a few headers are read.
               </EmptyState>
@@ -219,7 +215,7 @@ export function InsightsView() {
           )}
         </div>
       </div>
-      <p className="shrink-0 border-t border-line px-4 py-2 text-xs text-ink-muted">{PRIVACY_NOTE}</p>
+      <p className="border-t border-line px-4 py-2 text-xs text-ink-muted">{PRIVACY_NOTE}</p>
     </section>
   );
 }

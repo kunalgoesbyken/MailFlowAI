@@ -5,6 +5,7 @@ import { IconButton } from '@/components/ui/icon-button';
 import { Spinner } from '@/components/ui/spinner';
 import { Input } from '@/components/ui/input';
 import { useAiGate } from '@/lib/ai-credits-store';
+import { AiCost } from '@/features/assistant/AiCost';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { VOICE_LIMITS } from '../limits';
 import type { ImproveAction } from '../tones';
@@ -46,7 +47,9 @@ export function ImproveMenu({ bodyRef, body, setBody }: ImproveMenuProps) {
             <IconButton type="button" icon={PenLine} label="Improve with AI" disabled={aiGate.disabled} title={aiGate.title} />
           </PopoverTrigger>
           <PopoverContent align="start" side="top" className="flex w-64 flex-col gap-2 p-3" onKeyDown={(e) => e.stopPropagation()}>
-            <p className="text-xs text-ink-muted">Applies to the selected text, or to your whole message.</p>
+            <p className="text-xs text-ink-muted">
+              Applies to the selected text, or to your whole message. Each change uses <AiCost />.
+            </p>
             <div className="flex flex-wrap gap-1.5">
               {QUICK_ACTIONS.map(({ action, label }) => (
                 <Button key={action} type="button" variant="outline" size="sm" onClick={() => apply(action)}>

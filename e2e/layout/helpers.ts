@@ -823,9 +823,16 @@ export async function openLiveMailbox(page: Page, mailbox: MockMailbox, options:
   else await expect(mainRegion(page)).toBeVisible();
 }
 
+export async function clickThemeToggle(page: Page): Promise<void> {
+  const drawerNeeded = !hasSidebar(page);
+  if (drawerNeeded) await openNavDrawer(page);
+  await themeToggle(page).click();
+  if (drawerNeeded) await page.keyboard.press('Escape');
+}
+
 export async function setAppTheme(page: Page, theme: Theme): Promise<void> {
   const isDark = () => page.evaluate(() => document.documentElement.classList.contains('dark'));
-  if ((await isDark()) !== (theme === 'dark')) await themeToggle(page).click();
+  if ((await isDark()) !== (theme === 'dark')) await clickThemeToggle(page);
   await expect.poll(isDark).toBe(theme === 'dark');
   await settle(page);
 }

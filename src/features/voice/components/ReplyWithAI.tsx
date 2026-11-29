@@ -8,6 +8,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Textarea } from '@/components/ui/textarea';
 import type { Email } from '@/types/email';
 import { useAiGate } from '@/lib/ai-credits-store';
+import { AiCost } from '@/features/assistant/AiCost';
 import { VOICE_LIMITS } from '../limits';
 import { DEFAULT_TONE, TONES, TONE_IDS, type ToneId } from '../tones';
 import { useDraftReply } from '../useDraftReply';
@@ -34,6 +35,7 @@ export function ReplyWithAI({ thread }: ReplyWithAIProps) {
         <Button variant="outline" disabled={!thread?.length || aiGate.disabled} title={aiGate.title}>
           <Sparkles />
           Reply with AI
+          <AiCost />
         </Button>
       </PopoverTrigger>
 

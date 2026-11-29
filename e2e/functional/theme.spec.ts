@@ -1,8 +1,7 @@
 import type { Page } from '@playwright/test';
-import { emailRows, expect, loadAllPages, openEmail, runCommand, test, themeToggle } from '../fixtures';
+import { clickThemeToggle, emailRows, expect, loadAllPages, openEmail, runCommand, test } from '../fixtures';
 
 const html = (page: Page) => page.locator('html');
-const toggle = themeToggle;
 
 test.describe('dark mode', () => {
   test.use({ colorScheme: 'light' });
@@ -12,14 +11,14 @@ test.describe('dark mode', () => {
   });
 
   test('the toggle switches to dark and back', async ({ demoPage: page }) => {
-    await toggle(page).click();
+    await clickThemeToggle(page);
     await expect(html(page)).toHaveClass(/\bdark\b/);
-    await toggle(page).click();
+    await clickThemeToggle(page);
     await expect(html(page)).not.toHaveClass(/\bdark\b/);
   });
 
   test('the choice survives a reload without flashing the other theme', async ({ demoPage: page }) => {
-    await toggle(page).click();
+    await clickThemeToggle(page);
     await expect(html(page)).toHaveClass(/\bdark\b/);
     await page.reload({ waitUntil: 'commit' });
     await expect(html(page)).toHaveClass(/\bdark\b/);
@@ -33,13 +32,13 @@ test.describe('dark mode', () => {
   });
 
   test('rapid toggling ends in the state matching an odd or even number of clicks', async ({ demoPage: page }) => {
-    for (let click = 0; click < 5; click += 1) await toggle(page).click();
+    for (let click = 0; click < 5; click += 1) await clickThemeToggle(page);
     await expect(html(page)).toHaveClass(/\bdark\b/);
   });
 
   test('a plain HTML message follows the dark palette inside its frame', async ({ demoPage: page }) => {
     await loadAllPages(page);
-    await toggle(page).click();
+    await clickThemeToggle(page);
     await openEmail(page, 'Phishing sample');
     await expect(page.locator('#main-content iframe[title^="Message from"]')).toHaveAttribute('srcdoc', /color-scheme: dark/);
   });

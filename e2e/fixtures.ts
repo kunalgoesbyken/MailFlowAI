@@ -1,7 +1,7 @@
 import { test as base, expect, type Locator, type Page, type Request, type Route } from '@playwright/test';
-import { assistantPanel, composeDialog, hasSidebar, openNavDrawer, paletteDialog, sidebar, themeToggle } from './layout/helpers';
+import { assistantPanel, clickThemeToggle, composeDialog, hasSidebar, openNavDrawer, paletteDialog, sidebar, themeToggle } from './layout/helpers';
 
-export { expect, assistantPanel, sidebar, themeToggle };
+export { expect, assistantPanel, clickThemeToggle, hasSidebar, openNavDrawer, sidebar, themeToggle };
 
 export const DEMO_URL = '/app?demo=1';
 export const demoProfileUrl = (provider: string): string => `${DEMO_URL}&provider=${provider}`;
@@ -143,6 +143,13 @@ export const test = base.extend<Fixtures>({
 });
 
 export const isDesktop = (page: Page): boolean => (page.viewportSize()?.width ?? 0) >= DESKTOP_MIN_WIDTH;
+
+export const isTopmost = (locator: Locator): Promise<boolean> =>
+  locator.evaluate((element) => {
+    const box = element.getBoundingClientRect();
+    const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+    return hit !== null && element.contains(hit);
+  });
 
 export const emailRows = (page: Page): Locator => page.locator('#main-content').getByTestId('email-row');
 

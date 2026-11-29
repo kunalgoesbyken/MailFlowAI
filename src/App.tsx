@@ -1,6 +1,7 @@
 import { useAppStore } from '@/store';
 import { LoadingScreen } from '@/components/LoadingScreen';
 import { ErrorScreen } from '@/components/ErrorScreen';
+import { SignInScreen } from '@/features/auth/SignInScreen';
 import { useBootstrapAuth } from '@/features/auth/useBootstrapAuth';
 import { useInsightsCommands } from '@/features/insights/useInsightsCommands';
 import { useInboxCache } from '@/features/offline/useInboxCache';
@@ -14,5 +15,6 @@ export default function App() {
 
   if (!isAuthenticated && bootstrap.status === 'initializing') return <LoadingScreen />;
   if (!isAuthenticated && bootstrap.status === 'failed') return <ErrorScreen error={bootstrap.error.message} onRetry={bootstrap.retry} />;
+  if (!isAuthenticated) return <SignInScreen />;
   return <AppShell />;
 }

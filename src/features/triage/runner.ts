@@ -1,12 +1,11 @@
 import { describeAiError } from '@/lib/ai-error-message';
 import { isCreditsExhausted } from '@/lib/ai-client';
 import { messageOf } from '@/lib/error-message';
-import type { TriageCategory, TriageEmailInput } from './categories';
+import { TRIAGE_LIMITS, type TriageCategory, type TriageEmailInput } from './categories';
 import type { TriageResult } from './schemas';
 import type { TriageProgress } from './store';
 
 const RUN_PACE = {
-  batchSize: 15,
   intervalMs: 4000,
   baseBackoffMs: 5000,
   maxBackoffMs: 60_000,
@@ -57,7 +56,7 @@ export const runTriage = async (deps: RunnerDeps, signal: AbortSignal): Promise<
     try {
       await deps.loadLabels();
       if (signal.aborted) return;
-      const { batch, remaining } = deps.nextBatch(RUN_PACE.batchSize);
+      const { batch, remaining } = deps.nextBatch(TRIAGE_LIMITS.maxBatch);
       if (batch.length === 0) break;
       deps.report({ status: 'running', total: done + remaining, message: null });
 

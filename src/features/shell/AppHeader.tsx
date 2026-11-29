@@ -1,14 +1,15 @@
 import type { ReactNode, RefObject } from 'react';
-import { CircleHelp, MessageSquareText, Moon, Sun } from 'lucide-react';
-import { useTheme } from 'next-themes';
+import { CircleHelp, MessageSquareText } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useFlowStore } from '@/features/flow/flow-store';
+import { AiCreditsIndicator } from '@/features/assistant/AiCreditsIndicator';
 import { DemoBanner } from '@/features/demo/components/DemoBanner';
 import { FilterBar } from '@/features/mail/filter/FilterBar';
 import { OfflineNotice } from '@/features/offline/OfflineNotice';
 import { IconButton } from '@/components/ui/icon-button';
 import { MenuButton } from './MenuButton';
 import type { NavView } from './nav';
+import { useThemeToggle } from './useThemeToggle';
 
 type AppHeaderProps = {
   headerRef: RefObject<HTMLElement | null>;
@@ -20,10 +21,27 @@ type AppHeaderProps = {
   onToggleMenu: () => void;
 };
 
-export function AppHeader({ headerRef, view, isMobile, isCopilotOpen, account, onToggleCopilot, onToggleMenu }: AppHeaderProps) {
-  const { resolvedTheme, setTheme } = useTheme();
+function ToolActions({ isCopilotOpen, onToggleCopilot }: Pick<AppHeaderProps, 'isCopilotOpen' | 'onToggleCopilot'>) {
+  const theme = useThemeToggle();
   const openOverlay = useFlowStore((state) => state.openOverlay);
-  const isDark = resolvedTheme === 'dark';
+
+  return (
+    <>
+      <IconButton
+        label="Toggle assistant"
+        icon={MessageSquareText}
+        aria-pressed={isCopilotOpen}
+        onClick={onToggleCopilot}
+        className={cn(isCopilotOpen && 'bg-selected')}
+      />
+      <AiCreditsIndicator className="mr-1" />
+      <IconButton label={theme.label} icon={theme.icon} onClick={theme.toggle} />
+      <IconButton label="Keyboard shortcuts" icon={CircleHelp} onClick={() => openOverlay('help')} />
+    </>
+  );
+}
+
+export function AppHeader({ headerRef, view, isMobile, isCopilotOpen, account, onToggleCopilot, onToggleMenu }: AppHeaderProps) {
   const leading = isMobile && <MenuButton onClick={onToggleMenu} />;
 
   return (
@@ -40,22 +58,12 @@ export function AppHeader({ headerRef, view, isMobile, isCopilotOpen, account, o
           </div>
         )}
 
-        <nav aria-label="App actions" className="flex shrink-0 items-center md:ml-auto">
-          <IconButton
-            label="Toggle assistant"
-            icon={MessageSquareText}
-            aria-pressed={isCopilotOpen}
-            onClick={onToggleCopilot}
-            className={cn(isCopilotOpen && 'bg-selected')}
-          />
-          <IconButton
-            label={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
-            icon={isDark ? Sun : Moon}
-            onClick={() => setTheme(isDark ? 'light' : 'dark')}
-          />
-          {!isMobile && <IconButton label="Keyboard shortcuts" icon={CircleHelp} onClick={() => openOverlay('help')} />}
-          {!isMobile && account}
-        </nav>
+        {(!isMobile || account) && (
+          <nav aria-label="App actions" className="flex shrink-0 items-center md:ml-auto">
+            {!isMobile && <ToolActions isCopilotOpen={isCopilotOpen} onToggleCopilot={onToggleCopilot} />}
+            {account}
+          </nav>
+        )}
       </div>
     </header>
   );

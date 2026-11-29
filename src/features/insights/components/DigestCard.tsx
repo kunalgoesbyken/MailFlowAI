@@ -2,6 +2,7 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Notice } from '@/components/ui/notice';
 import { useAiGate } from '@/lib/ai-credits-store';
+import { AiCost } from '@/features/assistant/AiCost';
 import { formatDateTime } from '@/lib/format';
 import { DAY_MS } from '@/lib/time';
 import { ACTION_LABELS, runSuggestion } from '../actions';
@@ -33,6 +34,7 @@ export function DigestCard({ snapshot, disabled }: { snapshot: InsightsSnapshot;
           onClick={() => void generateDigest()}
         >
           {digest ? 'Write again' : 'Write weekly digest'}
+          <AiCost />
         </Button>
       </div>
 

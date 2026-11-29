@@ -1,7 +1,10 @@
+import type { ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { useAiGate } from '@/lib/ai-credits-store';
 import { plural } from '@/lib/plural';
+import { AiCost } from '@/features/assistant/AiCost';
+import { TRIAGE_LIMITS } from '../categories';
 import { useTriageStore } from '../store';
 
 type TriageProgressProps = {
@@ -9,6 +12,14 @@ type TriageProgressProps = {
   onStop: () => void;
   onRun: () => void;
 };
+
+function ProgressRow({ children }: { children: ReactNode }) {
+  return (
+    <div role="status" aria-live="polite" className="flex min-h-9 items-center gap-2 border-t border-line-subtle px-4 text-xs text-ink-muted">
+      {children}
+    </div>
+  );
+}
 
 export function TriageProgress({ pending, onStop, onRun }: TriageProgressProps) {
   const mode = useTriageStore((state) => state.mode);
@@ -18,27 +29,27 @@ export function TriageProgress({ pending, onStop, onRun }: TriageProgressProps) 
   const message = useTriageStore((state) => state.message);
 
   const aiGate = useAiGate();
+  const batchSize = `${TRIAGE_LIMITS.maxBatch} emails`;
 
   if (status === 'idle') {
     if (mode !== 'on' || pending === 0) return null;
     return (
-      <div className="flex shrink-0 items-center gap-2 text-xs text-ink-muted">
+      <ProgressRow>
         <span className="tabular-nums">{plural(pending, 'email')} unsorted</span>
         <Button variant="outline" size="sm" disabled={aiGate.disabled} title={aiGate.title} onClick={onRun}>
           Sort inbox
+          <AiCost per={batchSize} />
         </Button>
-      </div>
+      </ProgressRow>
     );
   }
 
   return (
-    <div role="status" aria-live="polite" className="flex shrink-0 items-center gap-2 text-xs text-ink-muted">
+    <ProgressRow>
       {(status === 'running' || status === 'backoff') && (
         <>
           <Spinner size="xs" />
-          <span className="tabular-nums">
-            {status === 'backoff' ? message : `Sorting ${Math.min(done, total)}/${total}`}
-          </span>
+          <span className="tabular-nums">{status === 'backoff' ? message : `Sorting ${Math.min(done, total)}/${total}`}</span>
           <Button variant="ghost" size="sm" onClick={onStop}>
             Stop
           </Button>
@@ -49,6 +60,7 @@ export function TriageProgress({ pending, onStop, onRun }: TriageProgressProps) 
           <span>{message ?? 'Sorting paused'}</span>
           <Button variant="ghost" size="sm" disabled={aiGate.disabled} title={aiGate.title} onClick={onRun}>
             Resume
+            <AiCost per={batchSize} />
           </Button>
         </>
       )}
@@ -59,9 +71,10 @@ export function TriageProgress({ pending, onStop, onRun }: TriageProgressProps) 
           </span>
           <Button variant="ghost" size="sm" disabled={aiGate.disabled} title={aiGate.title} onClick={onRun}>
             Retry
+            <AiCost per={batchSize} />
           </Button>
         </>
       )}
-    </div>
+    </ProgressRow>
   );
 }

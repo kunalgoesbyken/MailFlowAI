@@ -5,6 +5,7 @@ import {
   emailRows,
   expect,
   goTo,
+  isTopmost,
   loadAllPages,
   mockAi,
   neverRespond,
@@ -129,6 +130,41 @@ test.describe('creating rules', () => {
     await saveRule(page, aiCalls, { ...STAR_HIKES, name: hostile });
     await expect(ruleCard(page, hostile)).toContainText(hostile);
     expect(await xssMarker(page)).toBeNull();
+  });
+});
+
+test.describe('page layout and copy', () => {
+  const NOTE = 'Rules run only while MailFlow is open in this browser';
+
+  test('the footer note follows the content in the page and never covers the rule buttons', async ({ demoPage: page, aiCalls }) => {
+    await describeRule(page, aiCalls, 'star hikes', respondWith(STAR_HIKES));
+    const save = composerBox(page).getByRole('button', { name: 'Save and turn on' });
+    await save.scrollIntoViewIfNeeded();
+    expect(await isTopmost(save)).toBe(true);
+    const note = page.locator('#main-content').getByText(NOTE);
+    expect(await note.evaluate((element) => getComputedStyle(element).position)).toBe('static');
+    const gap = await note.evaluate((element) => element.getBoundingClientRect().top - (element.previousElementSibling?.getBoundingClientRect().bottom ?? 0));
+    expect(gap).toBeGreaterThanOrEqual(-1);
+  });
+
+  test('the page keeps its explanations short and says what runs only on demand', async ({ demoPage: page }) => {
+    await goTo(page, 'automations');
+    const text = (await page.locator('#main-content').getByRole('region', { name: 'Auto-draft replies' }).textContent()) ?? '';
+    expect(text.length).toBeLessThan(420);
+    await expect(page.locator('#main-content').getByText(NOTE)).toContainText('at most 40 changes');
+    await expect(page.locator('#main-content').getByRole('region', { name: 'Auto-draft replies' })).toContainText('only when you press Run now');
+  });
+
+  test('before anything has run the page does not claim a last run', async ({ demoPage: page }) => {
+    await goTo(page, 'automations');
+    await expect(history(page)).toContainText('Nothing has run yet.');
+    await expect(history(page)).not.toContainText('Last run');
+    await expect(history(page)).not.toContainText('0 emails handled');
+  });
+
+  test('Create rule shows what it costs', async ({ demoPage: page }) => {
+    await goTo(page, 'automations');
+    await expect(composerBox(page).getByRole('button', { name: 'Create rule' })).toContainText('1 credit');
   });
 });
 

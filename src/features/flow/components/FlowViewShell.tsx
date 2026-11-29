@@ -15,9 +15,9 @@ type FlowRowProps = {
 
 export function FlowViewShell({ title, note, children }: FlowViewShellProps) {
   return (
-    <section aria-label={title} className="flex h-full flex-col">
-      <div className="min-h-0 flex-1 overflow-y-auto">{children}</div>
-      <p className="shrink-0 border-t border-line px-4 py-2 text-xs text-ink-muted">{note}</p>
+    <section aria-label={title} className="flex min-h-full flex-col">
+      <div className="flex-1">{children}</div>
+      <p className="border-t border-line px-4 py-2 text-xs text-ink-muted">{note}</p>
     </section>
   );
 }

@@ -4,20 +4,20 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Switch } from '@/components/ui/switch';
+import { AiCost } from '@/features/assistant/AiCost';
 import { FlowViewShell } from '@/features/flow/components/FlowViewShell';
 import { formatWhen } from '@/lib/format';
 import { plural } from '@/lib/plural';
-import { MINUTE_MS } from '@/lib/time';
 import { useTriageStore } from '@/features/triage/store';
 import { useVoiceProfile } from '@/features/voice/store';
 import type { HistoryEntry } from '../db';
 import { errorMessage } from '../errors';
 import { canUndo, describeEntry } from '../history';
 import { AI_DRAFT_LABEL } from '../labels';
-import { RUN_INTERVAL_MS, RUN_LIMITS } from '../runner';
+import { RUN_LIMITS } from '../runner';
 import { runAutomationsNow } from '../schedule';
 import { undoHistoryEntry } from '../undo';
-import { useRulesStore } from '../store';
+import { useRulesStore, type RunSummary } from '../store';
 import { useDraftVoice } from '../useDraftVoice';
 import { RuleCard } from './RuleCard';
 import { RuleComposer } from './RuleComposer';
@@ -25,11 +25,7 @@ import { RuleComposer } from './RuleComposer';
 const HISTORY_ROWS = 50;
 const AUTO_DRAFT_ID = 'auto-draft-replies';
 
-const NOTE = `There is no server. Automations run only while MailFlow is open in this browser: when it loads, after each inbox sync and every ${
-  RUN_INTERVAL_MS / MINUTE_MS
-} minutes. They only see the inbox emails MailFlow has loaded in this tab, not older pages or other folders, only act on mail dated after a rule was turned on, and handle each email once per rule. Each run makes at most ${
-  RUN_LIMITS.maxActions
-} changes. Reply drafts use AI, so they are written only when you press Run now or Apply on a rule, up to ${RUN_LIMITS.maxDrafts} drafts and one AI credit each. Rules and history are saved in this browser only.`;
+const NOTE = `Rules run only while MailFlow is open in this browser, on loaded inbox mail dated after you turn a rule on, and handle each email once. A run makes at most ${RUN_LIMITS.maxActions} changes.`;
 
 function AutoDraftCard() {
   const settings = useRulesStore((state) => state.settings);
@@ -49,10 +45,8 @@ function AutoDraftCard() {
         <Switch id={AUTO_DRAFT_ID} checked={enabled} onCheckedChange={toggle} />
       </label>
       <p className="text-xs text-ink-muted">
-        For new emails that AI sorting marks as Needs reply, MailFlow writes a reply in your voice, saves it to Gmail Drafts and adds
-        the label <code>{AI_DRAFT_LABEL}</code> to the email. Drafts are never sent: you review and send them yourself. The thread
-        text is sent to the AI model. Drafts are written only when you press Run now, at most {RUN_LIMITS.maxDrafts} per run, and each one uses an
-        AI credit.
+        New emails sorted as Needs reply get a draft in your voice in Gmail Drafts, labelled <code>{AI_DRAFT_LABEL}</code>. Drafts are
+        never sent. They are written only when you press Run now: up to {RUN_LIMITS.maxDrafts} per run, <AiCost /> each.
       </p>
       {enabled && triageMode !== 'on' && (
         <p className="text-xs text-warning">
@@ -113,9 +107,15 @@ function HistoryList() {
   );
 }
 
+const lastRunText = (lastRun: RunSummary): string =>
+  `Last run ${formatWhen(lastRun.at)}: ${plural(lastRun.emails, 'email')} handled${
+    lastRun.failed > 0 ? `, ${lastRun.failed} with problems` : ''
+  }${lastRun.capped ? ', stopped at the per-run limit' : ''}.`;
+
 function RunStatus() {
   const running = useRulesStore((state) => state.running);
   const lastRun = useRulesStore((state) => state.lastRun);
+  const hasHistory = useRulesStore((state) => state.history.length > 0);
   const voice = useDraftVoice();
 
   const runNow = (): void => {
@@ -124,15 +124,7 @@ function RunStatus() {
 
   return (
     <div className="flex items-center gap-3 text-xs text-ink-muted">
-      <span className="flex-1">
-        {running
-          ? 'Running...'
-          : lastRun
-            ? `Last run ${formatWhen(lastRun.at)}: ${plural(lastRun.emails, 'email')} handled${
-                lastRun.failed > 0 ? `, ${lastRun.failed} with problems` : ''
-              }${lastRun.capped ? ', stopped at the per-run limit' : ''}.`
-            : 'Not run yet in this session.'}
-      </span>
+      <span className="flex-1">{running ? 'Running...' : hasHistory && lastRun ? lastRunText(lastRun) : null}</span>
       <Button variant="outline" size="sm" disabled={running} onClick={runNow}>
         Run now
       </Button>
