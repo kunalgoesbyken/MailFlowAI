@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { hasRemoteCssUrl } from './sanitize';
+import { contentIdFromSrc, hasRemoteCssUrl } from './sanitize';
 import { buildSrcdoc } from './srcdoc';
 import { isTrackerUrl } from './trackers';
 
@@ -51,5 +51,16 @@ describe('isTrackerUrl', () => {
   it('matches open tracking paths on any host', () => {
     expect(isTrackerUrl(new URL('https://news.example.com/wf/open?id=1'))).toBe(true);
     expect(isTrackerUrl(new URL('https://cdn.example.com/logo.png'))).toBe(false);
+  });
+});
+
+describe('contentIdFromSrc', () => {
+  it('reads cid urls in any case and decodes them', () => {
+    expect(contentIdFromSrc(' CID:logo%40example.com ')).toBe('logo@example.com');
+    expect(contentIdFromSrc('cid:%E0%A4')).toBe('%E0%A4');
+  });
+
+  it('ignores other urls', () => {
+    expect(contentIdFromSrc('https://example.com/a.png')).toBeNull();
   });
 });

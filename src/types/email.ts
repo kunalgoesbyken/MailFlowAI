@@ -32,7 +32,7 @@ export type EmailAttachment = {
   filename: string;
   mimeType: string;
   size: number;
-  isInline: boolean;
+  contentId?: string;
 };
 
 export type FilterState = {

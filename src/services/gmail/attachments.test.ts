@@ -24,6 +24,13 @@ describe('collectAttachments', () => {
     expect(attachment.mimeType).toBe('application/octet-stream');
   });
 
+  it('reads the content id without its angle brackets and keeps its case', () => {
+    const inline = { ...part('logo.png', 'image/png'), headers: [{ name: 'Content-ID', value: ' <Logo.1@Example.com> ' }] };
+    const [withId, withoutId] = collectAttachments('m', { parts: [inline, part('a.pdf')] });
+    expect(withId.contentId).toBe('Logo.1@Example.com');
+    expect(withoutId.contentId).toBeUndefined();
+  });
+
   it('skips parts without a filename', () => {
     expect(collectAttachments('m', { parts: [part('  ')] })).toEqual([]);
   });

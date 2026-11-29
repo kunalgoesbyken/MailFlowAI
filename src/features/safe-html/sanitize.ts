@@ -9,12 +9,16 @@ export type SanitizedHtml = {
   hasCustomColors: boolean;
 };
 
+export type InlineImages = ReadonlyMap<string, string>;
+
+export const NO_INLINE_IMAGES: InlineImages = new Map();
 export const MAX_HTML_CHARS = 1_500_000;
 export const QUOTE_ATTR = 'data-mf-quote';
 
 const REMOTE_PREFIXES = ['http://', 'https://', '//'];
 const PROTOCOL_RELATIVE = '//';
 const DATA_PREFIX = 'data:';
+const CID_SCHEME = 'cid:';
 const LINK_REL = 'noopener noreferrer nofollow';
 const QUOTE_SELECTORS = ['.gmail_quote', 'blockquote[type="cite"]', '.yahoo_quoted', '.moz-cite-prefix', '#divRplyFwdMsg', '#appendonsend'];
 const TRAILING_QUOTE_SELECTORS = ['#divRplyFwdMsg', '#appendonsend'];
@@ -80,19 +84,42 @@ const hardenLinks = (root: Element): void => {
   }
 };
 
-const filterImages = (root: Element, allowRemoteImages: boolean): { blockedImages: number; trackers: number } => {
+export const contentIdFromSrc = (src: string): string | null => {
+  const trimmed = src.trim();
+  if (!trimmed.toLowerCase().startsWith(CID_SCHEME)) return null;
+  const id = trimmed.slice(CID_SCHEME.length);
+  try {
+    return decodeURIComponent(id);
+  } catch {
+    return id;
+  }
+};
+
+const inlineSource = (src: string | null, inlineImages: InlineImages): string | undefined => {
+  const contentId = src === null ? null : contentIdFromSrc(src);
+  return contentId === null ? undefined : inlineImages.get(contentId);
+};
+
+const filterImages = (
+  root: Element,
+  allowRemoteImages: boolean,
+  inlineImages: InlineImages
+): { blockedImages: number; trackers: number } => {
   let blockedImages = 0;
   let trackers = 0;
 
   for (const img of Array.from(root.querySelectorAll('img'))) {
     const src = img.getAttribute('src');
     const remote = toRemoteUrl(src);
+    const inline = inlineSource(src, inlineImages);
     if (remote && (isTrackerUrl(remote) || isTinyOrHidden(img))) {
       img.remove();
       trackers++;
     } else if (remote && !allowRemoteImages) {
       img.removeAttribute('src');
       blockedImages++;
+    } else if (inline) {
+      img.setAttribute('src', inline);
     } else if (!remote && !src?.trim().toLowerCase().startsWith(DATA_PREFIX)) {
       img.removeAttribute('src');
     }
@@ -150,10 +177,14 @@ const markQuotes = (root: Element): boolean => {
   return false;
 };
 
-export const sanitizeEmailHtml = (html: string, allowRemoteImages: boolean): SanitizedHtml => {
+export const sanitizeEmailHtml = (
+  html: string,
+  allowRemoteImages: boolean,
+  inlineImages: InlineImages = NO_INLINE_IMAGES
+): SanitizedHtml => {
   const root = getPurifier().sanitize(html, PURIFY_CONFIG);
   hardenLinks(root);
-  const { blockedImages, trackers } = filterImages(root, allowRemoteImages);
+  const { blockedImages, trackers } = filterImages(root, allowRemoteImages, inlineImages);
   const hasQuote = markQuotes(root);
   const hasCustomColors = root.querySelector(CUSTOM_COLOR_SELECTOR) !== null;
   return { body: root.innerHTML, blockedImages, trackers, hasQuote, hasCustomColors };
