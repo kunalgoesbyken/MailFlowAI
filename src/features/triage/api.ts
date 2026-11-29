@@ -1,17 +1,18 @@
+import type { z } from 'zod';
 import { aiPost } from '@/lib/ai-client';
-import {
-  isTriageCategory,
-  type DigestEmailInput,
-  type DigestResponse,
-  type TriageEmailInput,
-  type TriageResponse,
-  type TriageResult,
-} from './categories';
+import type { DigestEmailInput, TriageEmailInput } from './categories';
+import { digestResponseSchema, triageResponseSchema, type DigestResponse, type TriageResult } from './schemas';
 
-export const classifyEmails = async (emails: TriageEmailInput[]): Promise<TriageResult[]> => {
-  const { results } = await aiPost<TriageResponse>('/api/ai/triage', { emails });
-  return results.filter(({ category }) => isTriageCategory(category));
+const UNEXPECTED_REPLY = 'The AI sent back a reply MailFlow cannot read. Try again.';
+
+const parseReply = <T>(schema: z.ZodType<T>, reply: unknown): T => {
+  const parsed = schema.safeParse(reply);
+  if (!parsed.success) throw new Error(UNEXPECTED_REPLY);
+  return parsed.data;
 };
 
-export const fetchDigest = (emails: DigestEmailInput[]): Promise<DigestResponse> =>
-  aiPost<DigestResponse>('/api/ai/digest', { emails });
+export const classifyEmails = async (emails: TriageEmailInput[]): Promise<TriageResult[]> =>
+  parseReply(triageResponseSchema, await aiPost<unknown>('/api/ai/triage', { emails })).results;
+
+export const fetchDigest = async (emails: DigestEmailInput[]): Promise<DigestResponse> =>
+  parseReply(digestResponseSchema, await aiPost<unknown>('/api/ai/digest', { emails }));

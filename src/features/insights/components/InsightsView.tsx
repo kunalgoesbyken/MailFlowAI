@@ -3,6 +3,7 @@ import { BarChart3 } from 'lucide-react';
 import { useAppStore } from '@/store';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
+import { senderLabel } from '@/features/safe-html/sender-label';
 import { openSenderInCleanup } from '../actions';
 import { computeInsights, type Insights, type SenderRow } from '../compute';
 import { formatCount, formatDay, formatDuration, formatHourRange, formatWeekday } from '../format';
@@ -31,19 +32,22 @@ function Message({ title, children }: { title: string; children: ReactNode }) {
 }
 
 const senderRows = (senders: SenderRow[]): RankedRow[] =>
-  senders.map((sender) => ({
-    key: sender.email,
-    label: sender.name,
-    title: sender.email,
-    value: sender.count,
-    extra: `${sender.readPercent}%`,
-    action: sender.newsletter ? (
-      <Button size="sm" variant="ghost" className="h-7 px-2 text-xs" onClick={() => openSenderInCleanup(sender.email)}>
-        Unsubscribe
-        <span className="sr-only"> from {sender.name} in Cleanup</span>
-      </Button>
-    ) : undefined,
-  }));
+  senders.map((sender) => {
+    const label = senderLabel(sender);
+    return {
+      key: sender.email,
+      label,
+      title: sender.email,
+      value: sender.count,
+      extra: `${sender.readPercent}%`,
+      action: sender.newsletter ? (
+        <Button size="sm" variant="ghost" className="h-7 px-2 text-xs" onClick={() => openSenderInCleanup(sender.email)}>
+          Unsubscribe
+          <span className="sr-only"> from {label} in Cleanup</span>
+        </Button>
+      ) : undefined,
+    };
+  });
 
 function SenderFigure({ title, subtitle, senders, empty }: { title: string; subtitle: string; senders: SenderRow[]; empty: string }) {
   return (

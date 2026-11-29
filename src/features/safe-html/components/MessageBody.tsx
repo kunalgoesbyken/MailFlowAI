@@ -9,6 +9,7 @@ import { buildSrcdoc } from '../srcdoc';
 import { useImagePrefs, useSenderImagesAllowed } from '../image-prefs';
 import { inlineImageParts, loadInlineImages } from '../inline-images';
 import { splitTextQuote } from '../text-quote';
+import { senderLabel } from '../sender-label';
 import { SafeHtmlFrame } from './SafeHtmlFrame';
 
 const plural = (count: number, one: string, many: string): string => `${count} ${count === 1 ? one : many}`;
@@ -134,7 +135,7 @@ export function MessageBody({ msg }: { msg: Email }) {
         key={msg.id}
         html={html}
         sender={msg.from.email}
-        title={`Message from ${msg.from.name || msg.from.email}`}
+        title={`Message from ${senderLabel(msg.from)}`}
         attachments={msg.attachments}
       />
     );

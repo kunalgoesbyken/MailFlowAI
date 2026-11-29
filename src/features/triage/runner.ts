@@ -1,4 +1,5 @@
-import type { TriageCategory, TriageEmailInput, TriageResult } from './categories';
+import type { TriageCategory, TriageEmailInput } from './categories';
+import type { TriageResult } from './schemas';
 import type { TriageProgress } from './store';
 
 export type RunnerConfig = {
@@ -9,7 +10,7 @@ export type RunnerConfig = {
   maxFailures: number;
 };
 
-export const DEFAULT_RUNNER_CONFIG: RunnerConfig = {
+const DEFAULT_RUNNER_CONFIG: RunnerConfig = {
   batchSize: 15,
   intervalMs: 4000,
   baseBackoffMs: 5000,
@@ -50,7 +51,7 @@ const groupByCategory = (results: TriageResult[]): Map<TriageCategory, string[]>
   return groups;
 };
 
-export const backoffDelay = (failures: number, config: RunnerConfig): number =>
+const backoffDelay = (failures: number, config: RunnerConfig): number =>
   Math.min(config.maxBackoffMs, config.baseBackoffMs * 2 ** (failures - 1));
 
 export const runTriage = async (

@@ -10,9 +10,11 @@ export const bytesToBase64 = (bytes: Uint8Array): string => {
 
 export const toBase64 = (text: string): string => bytesToBase64(new TextEncoder().encode(text));
 
-export const toBase64Url = (text: string): string => {
-  const base64 = toBase64(text);
+export const bytesToBase64Url = (bytes: Uint8Array): string => {
+  const base64 = bytesToBase64(bytes);
   const padding = base64.indexOf('=');
   const unpadded = padding === -1 ? base64 : base64.slice(0, padding);
   return unpadded.split('+').join('-').split('/').join('_');
 };
+
+export const toBase64Url = (text: string): string => bytesToBase64Url(new TextEncoder().encode(text));

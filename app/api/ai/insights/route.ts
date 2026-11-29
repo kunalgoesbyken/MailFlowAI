@@ -2,7 +2,8 @@ import { aiRoute } from '@/lib/ai-route';
 import { runObject } from '@/lib/ai-model';
 import { UNTRUSTED_DATA_RULE, toPromptBlock } from '@/lib/prompt';
 import { TRIAGE_MODEL_OPTIONS } from '@/features/triage/server';
-import { digestOutputSchema, parseDigestRequest, sanitizeDigest } from '@/features/insights/server';
+import { parseDigestRequest, sanitizeDigest } from '@/features/insights/server';
+import { digestResponseSchema } from '@/features/insights/schemas';
 import { DIGEST_DAYS, DIGEST_LIMITS } from '@/features/insights/limits';
 
 const SYSTEM_PROMPT = `You write a short weekly report for the owner of a mailbox about how their email is going.
@@ -34,7 +35,7 @@ export const POST = aiRoute(async ({ body, model }) => {
 
   const digest = await runObject({
     model,
-    schema: digestOutputSchema,
+    schema: digestResponseSchema,
     system: SYSTEM_PROMPT,
     prompt: toPromptBlock('stats', request),
     ...TRIAGE_MODEL_OPTIONS,

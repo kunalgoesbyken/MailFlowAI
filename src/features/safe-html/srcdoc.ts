@@ -46,4 +46,4 @@ export const buildSrcdoc = ({
   allowRemoteImages: boolean;
   showQuotes: boolean;
 }): string =>
-  `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${contentSecurityPolicy(allowRemoteImages)}"><meta name="viewport" content="width=device-width, initial-scale=1"><style>${baseCss(theme, showQuotes)}</style></head><body dir="auto">${body}</body></html>`;
+  `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${contentSecurityPolicy(allowRemoteImages)}"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width, initial-scale=1"><style>${baseCss(theme, showQuotes)}</style></head><body dir="auto">${body}</body></html>`;

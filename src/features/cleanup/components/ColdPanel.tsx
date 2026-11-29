@@ -1,5 +1,6 @@
 import { Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { senderLabel } from '@/features/safe-html/sender-label';
 import { COLD_SIGNALS } from '../data/cold-signals';
 import { borderlineForAi, type ColdRow } from '../cold';
 
@@ -98,7 +99,7 @@ export function ColdPanel({
               />
               <div className="min-w-0 flex-1">
                 <p className="truncate">
-                  <span className="font-medium">{row.message.senderName || row.message.senderEmail}</span>
+                  <span className="font-medium">{senderLabel({ name: row.message.senderName, email: row.message.senderEmail })}</span>
                   <span className="text-neutral-500"> - {row.message.subject || '(no subject)'}</span>
                 </p>
                 <p className="truncate text-xs text-neutral-500">{reasonText(row)}</p>

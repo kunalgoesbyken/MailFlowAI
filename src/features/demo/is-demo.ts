@@ -1,6 +1,6 @@
 import { APP_PATH, HOME_PATH } from '@/lib/routes';
 
-export const DEMO_HEADER = 'x-mailflow-demo';
+const DEMO_HEADER = 'x-mailflow-demo';
 export const DEMO_ACCOUNT = 'demo@mailflow.app';
 export const DEMO_TOKEN = 'demo';
 const DEMO_PARAM = 'demo';

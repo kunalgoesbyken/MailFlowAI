@@ -1,25 +1,23 @@
 import { aiPost } from '@/lib/ai-client';
+import { UserFacingError } from '@/lib/ai-error-message';
+import { senderLabel } from '@/features/safe-html/sender-label';
 import { percent, type Insights, type SenderRow } from './compute';
 import { formatCount } from './format';
 import { DIGEST_LIMITS, SENDER_ID_PREFIX } from './limits';
-import type {
-  DigestRequest,
-  DigestResponse,
-  DigestSender,
-  DigestSuggestionOutput,
-  Suggestion,
-  SuggestionKind,
-  WeeklyDigest,
-} from './types';
+import { digestResponseSchema, type DigestSuggestionOutput } from './schemas';
+import type { DigestRequest, DigestSender, Suggestion, SuggestionKind, WeeklyDigest } from './types';
 
 const MINUTE_MS = 60 * 1000;
 const MIN_SENDER_VOLUME = 2;
+const UNREADABLE_DIGEST = 'The AI sent back a digest MailFlow cannot read. Try again.';
 
 const truncateChars = (text: string, max: number): string => Array.from(text).slice(0, max).join('');
 
+const ADDRESS_MARK = '@';
+
 const displayName = (sender: SenderRow): string => {
-  if (sender.name && !sender.name.includes('@')) return sender.name;
-  return sender.email.slice(sender.email.lastIndexOf('@') + 1);
+  const label = senderLabel(sender);
+  return label === sender.email ? sender.email.slice(sender.email.lastIndexOf(ADDRESS_MARK) + 1) : label;
 };
 
 const digestSenders = (insights: Insights): SenderRow[] => {
@@ -33,7 +31,7 @@ const digestSenders = (insights: Insights): SenderRow[] => {
   return merged;
 };
 
-export const buildDigestRequest = (
+const buildDigestRequest = (
   insights: Insights,
   locale: string
 ): { request: DigestRequest; senders: Map<string, SenderRow> } => {
@@ -88,7 +86,7 @@ const suggestionFor = (kind: SuggestionKind, sender: SenderRow | null, reason: s
   return { kind, title: titleFor(kind, name), reason, senderEmail: sender?.email ?? null, senderName: name };
 };
 
-export const fallbackSuggestions = (insights: Insights): Suggestion[] => {
+const fallbackSuggestions = (insights: Insights): Suggestion[] => {
   const suggestions: Suggestion[] = [];
   const leastRead = [...insights.topNewsletters]
     .filter((sender) => sender.count >= MIN_SENDER_VOLUME)
@@ -130,7 +128,7 @@ const toSuggestion = (output: DigestSuggestionOutput, senders: Map<string, Sende
   return suggestionFor(output.kind, sender, output.reason);
 };
 
-export const mergeSuggestions = (ai: Suggestion[], fallback: Suggestion[]): Suggestion[] => {
+const mergeSuggestions = (ai: Suggestion[], fallback: Suggestion[]): Suggestion[] => {
   const seen = new Set<string>();
   const merged: Suggestion[] = [];
   for (const suggestion of [...ai, ...fallback]) {
@@ -144,7 +142,9 @@ export const mergeSuggestions = (ai: Suggestion[], fallback: Suggestion[]): Sugg
 
 export const requestDigest = async (insights: Insights, signal: AbortSignal): Promise<WeeklyDigest> => {
   const { request, senders } = buildDigestRequest(insights, navigator.language);
-  const response = await aiPost<DigestResponse>('/api/ai/insights', request, signal);
+  const parsed = digestResponseSchema.safeParse(await aiPost<unknown>('/api/ai/insights', request, signal));
+  if (!parsed.success) throw new UserFacingError(UNREADABLE_DIGEST);
+  const response = parsed.data;
   const ai = response.suggestions.flatMap((output) => toSuggestion(output, senders) ?? []);
   return {
     summary: response.summary,

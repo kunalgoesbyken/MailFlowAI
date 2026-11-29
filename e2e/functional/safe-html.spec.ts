@@ -3,6 +3,7 @@ import { emailRow, expect, loadAllPages, openEmail, test, xssMarker } from '../f
 
 const SUBJECT = 'Phishing sample';
 const SENDER = 'alerts@billing-cloudnest.example';
+const SANDBOX_SCRIPT_BLOCKED = /^Blocked script execution in 'about:srcdoc' because the document's frame is sandboxed/;
 const REMOTE_HOSTS = /^https?:\/\/([a-z0-9-]+\.)*billing-cloudnest\.example\//;
 
 const frameElement = (page: Page) => page.locator('#main-content iframe[title^="Message from"]');
@@ -24,6 +25,8 @@ const openSample = async (page: Page): Promise<void> => {
 };
 
 test.describe('safe HTML rendering of a hostile message', () => {
+  test.beforeEach(({ consoleGuard }) => consoleGuard.allow(SANDBOX_SCRIPT_BLOCKED));
+
   test('the subject and snippet in the list are plain text', async ({ demoPage: page }) => {
     await loadAllPages(page);
     const row = emailRow(page, SUBJECT);

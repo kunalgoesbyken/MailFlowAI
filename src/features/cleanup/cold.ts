@@ -13,9 +13,9 @@ import {
 import { COLD_AI_LIMITS } from './limits';
 import type { ColdCandidateInput, ColdVerdict, ScannedMessage } from './types';
 
-export type ColdVerdictLevel = 'cold' | 'borderline' | 'clear';
+type ColdVerdictLevel = 'cold' | 'borderline' | 'clear';
 
-export type ColdScore = {
+type ColdScore = {
   score: number;
   level: ColdVerdictLevel;
   signals: ColdSignalId[];
@@ -36,7 +36,7 @@ export type ColdRowsInput = {
   verdicts: ReadonlyMap<string, ColdVerdict>;
 };
 
-export type ColdContext = {
+type ColdContext = {
   senderCounts: ReadonlyMap<string, number>;
   knownCorrespondents: ReadonlySet<string>;
 };
@@ -68,7 +68,7 @@ const levelFor = (score: number): ColdVerdictLevel => {
   return 'clear';
 };
 
-export const countSenders = (messages: ScannedMessage[]): Map<string, number> => {
+const countSenders = (messages: ScannedMessage[]): Map<string, number> => {
   const counts = new Map<string, number>();
   for (const message of messages) {
     counts.set(message.senderKey, (counts.get(message.senderKey) ?? 0) + 1);
@@ -76,7 +76,7 @@ export const countSenders = (messages: ScannedMessage[]): Map<string, number> =>
   return counts;
 };
 
-export const scoreColdEmail = (message: ScannedMessage, context: ColdContext): ColdScore => {
+const scoreColdEmail = (message: ScannedMessage, context: ColdContext): ColdScore => {
   if (context.knownCorrespondents.has(message.senderKey)) {
     return { score: 0, level: 'clear', signals: [], known: true };
   }

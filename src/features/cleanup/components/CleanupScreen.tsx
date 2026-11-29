@@ -111,15 +111,14 @@ export function CleanupScreen() {
             filters={cleanup.filters}
             sort={cleanup.sort}
             selected={cleanup.selectedSenders}
+            selectedCount={cleanup.selectedSenderStats.length}
             unsubscribed={cleanup.unsubscribed}
             busy={cleanup.busy}
             onFiltersChange={(filters) => cleanup.patch({ filters })}
             onSortChange={(sort) => cleanup.patch({ sort })}
             onToggle={cleanup.toggleSender}
             onSelectAll={cleanup.setSelectedSenders}
-            onAction={(kind: BulkActionKind) =>
-              openPlan(cleanup.planSenderAction(kind, [...cleanup.selectedSenders]))
-            }
+            onAction={(kind: BulkActionKind) => openPlan(cleanup.planSelectedAction(kind))}
             onUnsubscribeSelected={() => openPlan(cleanup.planBulkUnsubscribe())}
             onUnsubscribe={cleanup.unsubscribeWithFollowUp}
           />

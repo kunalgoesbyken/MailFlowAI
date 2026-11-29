@@ -16,9 +16,9 @@ export type SenderRow = {
   newsletter: boolean;
 };
 
-export type AgeBucket = { label: string; count: number };
+type AgeBucket = { label: string; count: number };
 
-export type WeekStats = {
+type WeekStats = {
   coveredDays: number;
   received: number;
   sent: number;

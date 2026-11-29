@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { describeAiError } from './errors';
+import { describeAiError } from '@/lib/ai-error-message';
 
 type TaskState = { isLoading: boolean; error: string | null };
 

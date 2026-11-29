@@ -1,5 +1,5 @@
 import { AiError, aiPost } from '@/lib/ai-client';
-import { describeAiError } from '@/features/voice/errors';
+import { describeAiError } from '@/lib/ai-error-message';
 import { ruleSchema, type Rule } from './schema';
 
 const UNPROCESSABLE_STATUS = 422;

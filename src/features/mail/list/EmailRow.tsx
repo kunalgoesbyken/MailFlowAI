@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { CategoryMenu } from '@/features/triage/components/CategoryMenu';
 import { requestSnooze } from '@/features/flow/selection';
 import { RowCheckbox } from '@/features/bulk/components/RowCheckbox';
+import { senderLabel } from '@/features/safe-html/sender-label';
 import { archiveEmail, deleteEmail, markAsRead, starEmail } from '../actions';
 import { selectEmail } from '../select';
 
@@ -61,7 +62,7 @@ export const EmailRow = memo(function EmailRow({ email, isSelected }: EmailRowPr
         className="flex min-w-0 flex-1 items-center gap-3 text-left after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-accent-500"
       >
         <span dir="auto" className={cn('w-28 shrink-0 truncate sm:w-52', email.isUnread && 'font-semibold')}>
-          {email.from.name || email.from.email}
+          {senderLabel(email.from)}
         </span>
         <span dir="auto" className="min-w-0 flex-1 truncate">
           <bdi className={cn(email.isUnread && 'font-semibold')}>{email.subject || '(no subject)'}</bdi>

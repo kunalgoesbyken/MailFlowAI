@@ -6,7 +6,7 @@ import { LIST_PAGE_SIZE } from './limits';
 import { INSIGHT_HEADERS } from './parse';
 import type { MailboxCounts } from './types';
 
-export type RecentIds = { ids: string[]; complete: boolean };
+type RecentIds = { ids: string[]; complete: boolean };
 
 export type InsightsSource = {
   getCounts(signal: AbortSignal): Promise<MailboxCounts>;

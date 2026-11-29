@@ -34,7 +34,7 @@ const ownLines = (text: string): string[] => {
   return cutAt === -1 ? lines : lines.slice(0, cutAt);
 };
 
-export const stripQuotedAndSignature = (text: string): string => {
+const stripQuotedAndSignature = (text: string): string => {
   const lines = ownLines(text);
   const quoteAt = lines.findIndex((line) => line.trimStart().startsWith(QUOTE_MARKER));
   if (quoteAt === -1) return lines.join('\n').trim();

@@ -1,16 +1,19 @@
 import type { GmailHeader } from '@/types/email';
-import { GMAIL_API_BASE } from '@/services/gmail/types';
+import { GMAIL_API_BASE, GMAIL_UPLOAD_BASE } from '@/services/gmail/types';
 import { DEMO_SEEDS, type DemoSeed } from './data';
 import {
   batchModify,
   createLabel,
   failure,
+  getAttachment,
+  getLabel,
   getThread,
   json,
   listMessages,
   modifyMessage,
   notFound,
   sendMessage,
+  sendUpload,
 } from './handlers';
 import { DEMO_ACCOUNT } from './is-demo';
 import { ME, headerOf, latestInThread, messageIdFor, toResource, toSnippet, type DemoMailbox, type StoredMessage } from './model';
@@ -32,6 +35,7 @@ const SYSTEM_LABELS = [
 ];
 
 const API_PATH = `${new URL(GMAIL_API_BASE).pathname}/users/me/`;
+const UPLOAD_SEND_PATH = `${new URL(GMAIL_UPLOAD_BASE).pathname}/users/me/messages/send`;
 
 const buildHeaders = (seed: DemoSeed, time: number, parent: StoredMessage | undefined): GmailHeader[] => {
   const headers: GmailHeader[] = [
@@ -70,6 +74,7 @@ export const createDemoMailbox = (now: number = Date.now()): DemoMailbox => {
       body: seed.body,
       html: seed.html ?? false,
       snippet: toSnippet(seed.body),
+      files: [],
     });
   }
   return mailbox;
@@ -77,11 +82,14 @@ export const createDemoMailbox = (now: number = Date.now()): DemoMailbox => {
 
 const route = async (mailbox: DemoMailbox, request: Request): Promise<Response> => {
   const url = new URL(request.url);
+  const method = request.method.toUpperCase();
+  if (method === 'POST' && url.pathname === UPLOAD_SEND_PATH) {
+    return sendUpload(mailbox, await request.text(), request.headers.get('Content-Type') ?? '');
+  }
   if (!url.pathname.startsWith(API_PATH)) return failure(404, 'Not found');
 
   const segments = url.pathname.slice(API_PATH.length).split('/').map(decodeURIComponent);
   const params = url.searchParams;
-  const method = request.method.toUpperCase();
   const readBody = (): Promise<unknown> => request.json().catch(() => null);
   const [resource, id, action] = segments;
 
@@ -102,6 +110,7 @@ const route = async (mailbox: DemoMailbox, request: Request): Promise<Response> 
     if (method === 'POST' && action === 'modify' && segments.length === 3) {
       return modifyMessage(mailbox, message, await readBody());
     }
+    if (method === 'GET' && action === 'attachments' && segments.length === 4) return getAttachment(message, segments[3]);
   }
 
   if (method === 'GET' && resource === 'threads' && id !== undefined && segments.length === 2) {
@@ -112,6 +121,7 @@ const route = async (mailbox: DemoMailbox, request: Request): Promise<Response> 
     if (method === 'GET') return json({ labels: [...mailbox.labels.values()] });
     if (method === 'POST') return createLabel(mailbox, await readBody());
   }
+  if (method === 'GET' && resource === 'labels' && id !== undefined && segments.length === 2) return getLabel(mailbox, id);
 
   if (method === 'POST' && (resource === 'watch' || resource === 'stop') && segments.length === 1) return json({});
 

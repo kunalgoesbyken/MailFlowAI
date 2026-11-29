@@ -14,7 +14,7 @@ const progressText = ({ phase, done, total, failed }: ScanProgress): string => {
   return `Reading headers: ${formatCount(done)} of ${formatCount(total)}${failures}`;
 };
 
-export const coverageText = (snapshot: InsightsSnapshot, oldestMs: number | null): string => {
+const coverageText = (snapshot: InsightsSnapshot, oldestMs: number | null): string => {
   const count = formatCount(snapshot.records.length);
   if (snapshot.complete) return `Complete: all ${count} messages in your mailbox, leaving out drafts, spam and trash.`;
   const since = oldestMs ? `, back to ${formatDay(oldestMs)}` : '';

@@ -1,7 +1,9 @@
 import type { GmailHeader } from '@/types/email';
 import { base64UrlDecode } from '@/lib/utils';
+import { parseMessage, parseUpload } from './mime';
 import {
   ME,
+  fileIdFor,
   findLabelByName,
   latestInThread,
   messageIdFor,
@@ -16,10 +18,9 @@ import { HIDDEN_LABELS, compileQuery } from './search';
 
 const DEFAULT_PAGE_SIZE = 100;
 const MAX_PAGE_SIZE = 500;
-const HEADER_SEPARATOR = '\r\n\r\n';
-const LINE_SEPARATOR = '\r\n';
-const ENCODED_WORD_PREFIX = '=?utf-8?b?';
-const ENCODED_WORD_SUFFIX = '?=';
+const SENT_LABEL = 'SENT';
+const UNREAD_LABEL = 'UNREAD';
+const SERVER_SET_HEADERS = ['from', 'date', 'message-id'];
 
 export const json = (data: unknown, status = 200): Response =>
   new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json' } });
@@ -101,36 +102,16 @@ export const batchModify = (mailbox: DemoMailbox, payload: unknown): Response =>
   return noContent();
 };
 
-const decodeEncodedWord = (value: string): string =>
-  value.toLowerCase().startsWith(ENCODED_WORD_PREFIX) && value.endsWith(ENCODED_WORD_SUFFIX)
-    ? base64UrlDecode(value.slice(ENCODED_WORD_PREFIX.length, -ENCODED_WORD_SUFFIX.length))
-    : value;
-
-const parseRaw = (raw: string): { headers: GmailHeader[]; body: string } => {
-  const split = raw.indexOf(HEADER_SEPARATOR);
-  const head = split === -1 ? raw : raw.slice(0, split);
-  const body = split === -1 ? '' : raw.slice(split + HEADER_SEPARATOR.length);
-  const headers: GmailHeader[] = [];
-  for (const line of head.split(LINE_SEPARATOR)) {
-    const colon = line.indexOf(':');
-    if (colon <= 0) continue;
-    headers.push({ name: line.slice(0, colon).trim(), value: decodeEncodedWord(line.slice(colon + 1).trim()) });
-  }
-  return { headers, body };
-};
-
-export const sendMessage = (mailbox: DemoMailbox, payload: unknown): Response => {
-  if (!isRecord(payload) || typeof payload.raw !== 'string') return failure(400, 'Missing raw message');
-
-  const { headers, body } = parseRaw(base64UrlDecode(payload.raw));
+const storeSent = (mailbox: DemoMailbox, raw: string, metadata: unknown): Response => {
+  const { headers, body, files } = parseMessage(raw);
   mailbox.sequence += 1;
   const id = `demo-new-${mailbox.sequence}`;
-  const requestedThread = typeof payload.threadId === 'string' ? payload.threadId : '';
+  const requestedThread = isRecord(metadata) && typeof metadata.threadId === 'string' ? metadata.threadId : '';
   const threadId = latestInThread(mailbox, requestedThread) ? requestedThread : id;
   const time = Date.now();
   const stored: GmailHeader[] = [
     { name: 'From', value: ME },
-    ...headers.filter(({ name }) => !['from', 'date', 'message-id'].includes(name.toLowerCase())),
+    ...headers.filter(({ name }) => !SERVER_SET_HEADERS.includes(name.toLowerCase())),
     { name: 'Date', value: new Date(time).toUTCString() },
     { name: 'Message-ID', value: messageIdFor(id) },
   ];
@@ -138,14 +119,42 @@ export const sendMessage = (mailbox: DemoMailbox, payload: unknown): Response =>
   mailbox.messages.set(id, {
     id,
     threadId,
-    labelIds: new Set(['SENT']),
+    labelIds: new Set([SENT_LABEL]),
     time,
     headers: stored,
     body,
     html: false,
     snippet: toSnippet(body),
+    files,
   });
-  return json({ id, threadId, labelIds: ['SENT'] });
+  return json({ id, threadId, labelIds: [SENT_LABEL] });
+};
+
+export const sendMessage = (mailbox: DemoMailbox, payload: unknown): Response => {
+  if (!isRecord(payload) || typeof payload.raw !== 'string') return failure(400, 'Missing raw message');
+  return storeSent(mailbox, base64UrlDecode(payload.raw), payload);
+};
+
+export const sendUpload = (mailbox: DemoMailbox, content: string, contentType: string): Response => {
+  const upload = parseUpload(content, contentType);
+  if (!upload) return failure(400, 'Invalid upload');
+  return storeSent(mailbox, upload.raw, upload.metadata);
+};
+
+export const getAttachment = (message: StoredMessage, attachmentId: string): Response => {
+  const file = message.files.find((_, index) => fileIdFor(index) === attachmentId);
+  return file ? json({ size: file.size, data: file.data }) : notFound();
+};
+
+export const getLabel = (mailbox: DemoMailbox, labelId: string): Response => {
+  const label = mailbox.labels.get(labelId);
+  if (!label) return notFound();
+  const tagged = [...mailbox.messages.values()].filter((message) => message.labelIds.has(labelId));
+  return json({
+    ...label,
+    messagesTotal: tagged.length,
+    messagesUnread: tagged.filter((message) => message.labelIds.has(UNREAD_LABEL)).length,
+  });
 };
 
 export const createLabel = (mailbox: DemoMailbox, payload: unknown): Response => {

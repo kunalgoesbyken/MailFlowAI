@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import { useAppStore } from '@/store';
 import { getAccount } from '@/features/flow/account';
 import { runPool } from '@/features/cleanup/pool';
-import { describeAiError } from '@/features/voice/errors';
+import { describeAiError } from '@/lib/ai-error-message';
 import { SNAPSHOT_VERSION, readSnapshot, writeSnapshot } from './cache';
 import { computeInsights } from './compute';
 import { requestDigest } from './digest';
@@ -11,7 +11,7 @@ import { toRecord } from './parse';
 import { openInsightsSource } from './source';
 import type { InsightsSnapshot, MessageRecord, ScanProgress } from './types';
 
-export type InsightsStatus = 'idle' | 'loading' | 'scanning';
+type InsightsStatus = 'idle' | 'loading' | 'scanning';
 
 type InsightsState = {
   account: string | null;
