@@ -53,17 +53,6 @@ export function base64UrlDecode(str: string): string {
   }
 }
 
-export function extractEmailAddress(address: string): string {
-  if (!address || address.trim() === '') return '';
-  const match = address.match(/<(.+?)>/);
-  return match ? match[1] : address;
-}
-
-export function extractName(address: string): string {
-  const match = address.match(/(.+?)\s*<.+?>/);
-  return match ? match[1].replace(/^["']|["']$/g, '') : '';
-}
-
 const endsWithHighSurrogate = (text: string): boolean => {
   const code = text.charCodeAt(text.length - 1);
   return code >= HIGH_SURROGATE_START && code <= HIGH_SURROGATE_END;

@@ -194,20 +194,6 @@ export function createNetworkError(options: {
   });
 }
 
-export function createEmailSendError(options: {
-  userMessage: string;
-  technicalMessage?: string;
-  context?: Record<string, unknown>;
-  originalError?: Error;
-}): AppError {
-  return new AppError({
-    domain: ErrorDomain.EMAIL_SEND,
-    severity: ErrorSeverity.MEDIUM,
-    recovery: RecoveryStrategy.RETRY,
-    ...options,
-  });
-}
-
 export function createEmailFetchError(options: {
   userMessage: string;
   technicalMessage?: string;

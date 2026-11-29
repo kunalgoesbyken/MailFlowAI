@@ -64,6 +64,10 @@ export const TRIAGE_META: Record<TriageCategory, CategoryMeta> = {
 
 export const LABEL_PREFIX = 'MailFlow/';
 
+const categoryNames = TRIAGE_CATEGORIES.map((category) => TRIAGE_META[category].labelName);
+
+export const CATEGORY_NAME_LIST = `${categoryNames.slice(0, -1).join(', ')} or ${categoryNames[categoryNames.length - 1]}`;
+
 export const TRIAGE_LIMITS = {
   maxBatch: 25,
   maxDigestEmails: 40,

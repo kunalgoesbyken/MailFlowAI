@@ -1,6 +1,7 @@
 import { createJSONStorage, type StateStorage } from 'zustand/middleware';
 import { useAppStore } from '@/store';
 import { getAccount } from '@/features/flow/account';
+import { registerAccountCleanup } from '@/lib/account-data';
 
 type OwnerOf = (legacyValue: string) => string | null;
 
@@ -35,7 +36,10 @@ const accountStorage = (ownerOf?: OwnerOf): StateStorage => ({
   },
 });
 
-export const accountScopedStorage = <S>(ownerOf?: OwnerOf) => createJSONStorage<S>(() => accountStorage(ownerOf));
+export const accountScopedStorage = <S>(name: string, ownerOf?: OwnerOf) => {
+  registerAccountCleanup((account) => localStorage.removeItem(scopedKey(name, account)));
+  return createJSONStorage<S>(() => accountStorage(ownerOf));
+};
 
 export const rehydrateOnAccountChange = (rehydrate: () => unknown): void => {
   useAppStore.subscribe((state, previous) => {

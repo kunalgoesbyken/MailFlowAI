@@ -50,14 +50,16 @@ const mailtoParam = (url: URL, name: string): string => {
   return '';
 };
 
-const parseMailto = (url: URL): MailtoTarget | null => {
-  let recipients: string;
+const firstRecipient = (encoded: string): string | null => {
   try {
-    recipients = decodeURIComponent(url.pathname);
+    return decodeURIComponent(encoded).split(',')[0].trim();
   } catch {
     return null;
   }
-  const to = recipients.split(',')[0].trim();
+};
+
+const parseMailto = (url: URL): MailtoTarget | null => {
+  const to = firstRecipient(url.pathname) || mailtoParam(url, 'to').split(',')[0].trim();
   if (!isSafeAddress(to)) return null;
   return {
     to,

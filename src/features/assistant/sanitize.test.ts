@@ -18,6 +18,14 @@ describe('sanitizeText', () => {
     expect(sanitizeText(`ignore${hidden}`, 100)).toBe('ignore');
   });
 
+  it('keeps the zero width joiners that Persian, Indic scripts and emoji need', () => {
+    for (const text of ['می\u200Cخواهم', 'क्\u200Dष', '👩\u200D💻']) expect(sanitizeText(text, 100)).toBe(text);
+  });
+
+  it('never cuts an emoji in half when truncating', () => {
+    expect(sanitizeText('ab😀', 3)).toBe('ab...[truncated]');
+  });
+
   it('collapses runs of spaces and blank lines', () => {
     expect(sanitizeText('a   b \n\n\n\n c', 100)).toBe('a b\n\nc');
   });

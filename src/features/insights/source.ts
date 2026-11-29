@@ -18,8 +18,7 @@ const INBOX_LABEL = 'INBOX';
 
 export const openInsightsSource = async (): Promise<InsightsSource> => {
   const gmail = await getMailService();
-  const token = await getValidAccessToken();
-  const metadata = createCleanupApi(() => token);
+  const metadata = createCleanupApi(await getValidAccessToken());
 
   return {
     async getCounts(signal) {

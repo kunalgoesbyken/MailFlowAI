@@ -1,9 +1,9 @@
-export interface EmailAddress {
+export type EmailAddress = {
   name?: string;
   email: string;
-}
+};
 
-export interface Email {
+export type Email = {
   id: string;
   threadId: string;
   messageId?: string;
@@ -22,9 +22,9 @@ export interface Email {
   hasListUnsubscribe?: boolean;
   cc?: EmailAddress[];
   bcc?: EmailAddress[];
-}
+};
 
-export interface EmailAttachment {
+export type EmailAttachment = {
   messageId: string;
   partId: string;
   attachmentId?: string;
@@ -33,82 +33,72 @@ export interface EmailAttachment {
   mimeType: string;
   size: number;
   isInline: boolean;
-}
+};
 
-export interface FilterState {
+export type FilterState = {
   query?: string;
   sender?: string;
   dateFrom?: Date;
   dateTo?: Date;
   isUnread?: boolean;
-}
+};
 
-export type ViewType =
-  | 'inbox'
-  | 'sent'
-  | 'compose'
-  | 'detail'
-  | 'drafts'
-  | 'cleanup'
-  | 'waiting'
-  | 'snoozed'
-  | 'insights'
-  | 'automations';
+export const VIEWS = ['inbox', 'sent', 'cleanup', 'waiting', 'snoozed', 'insights', 'automations'] as const;
 
-export interface UserProfile {
+export type ViewType = (typeof VIEWS)[number];
+
+export const FOLDERS = ['inbox', 'sent'] as const;
+
+export type Folder = (typeof FOLDERS)[number];
+
+export const isFolder = (view: ViewType): view is Folder => (FOLDERS as readonly string[]).includes(view);
+
+export type UserProfile = {
   emailAddress: string;
   name?: string;
   picture?: string;
-}
+};
 
-export interface GmailMessage {
+export type GmailMessage = {
   id: string;
   threadId: string;
   snippet?: string;
   payload?: GmailMessagePayload;
   internalDate?: string;
   labelIds?: string[];
-}
+};
 
-export interface GmailMessagePayload {
+export type GmailMessagePayload = {
   partId?: string;
   filename?: string;
   headers?: GmailHeader[];
   body?: GmailMessageBody;
   parts?: GmailMessagePayload[];
   mimeType?: string;
-}
+};
 
-export interface GmailHeader {
+export type GmailHeader = {
   name: string;
   value: string;
-}
+};
 
-export interface GmailMessageBody {
+export type GmailMessageBody = {
   attachmentId?: string;
   data?: string;
   size?: number;
-}
-
-export type Folder = 'inbox' | 'sent';
+};
 
 export type PaginationStatus = 'idle' | 'loading' | 'error' | 'success';
 
-export interface FolderPaginationState {
-  nextPageToken: string | null;
+export type FolderPaginationState = {
   status: PaginationStatus;
+  nextPageToken: string | null;
   lastLoadedAt: number | null;
-}
+};
 
-export type PaginationState = Record<Folder, FolderPaginationState>;
+export type FolderPage = {
+  emails: Email[];
+  nextPageToken: string | null;
+};
 
 export type SortOrder = 'newest' | 'oldest' | 'sender-asc' | 'subject-asc';
-
-export interface ComposeDraft {
-  to: string;
-  subject: string;
-  body: string;
-  cc: string;
-  bcc: string;
-  isAIComposed: boolean;
-}

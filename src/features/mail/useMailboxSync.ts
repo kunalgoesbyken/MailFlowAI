@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useAppStore } from '@/store';
-import { isFolder } from '@/lib/folders';
+import { isFolder } from '@/types/email';
 import { refreshFolder } from './mailbox';
 
 const MAILBOX_POLL_INTERVAL_MS = 30_000;
@@ -11,7 +11,11 @@ export function useMailboxSync(): { isSyncing: boolean; sync: () => Promise<void
   const [isSyncing, setIsSyncing] = useState(false);
 
   useEffect(() => {
-    if (!isAuthenticated || !isFolder(view)) return;
+    if (!isAuthenticated) return;
+    if (!isFolder(view)) {
+      void refreshFolder('inbox');
+      return;
+    }
     void refreshFolder(view);
     const interval = setInterval(() => void refreshFolder(view), MAILBOX_POLL_INTERVAL_MS);
     return () => clearInterval(interval);

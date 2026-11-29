@@ -1,18 +1,18 @@
 import { useAppStore } from '@/store';
 import { LoadingScreen } from '@/components/LoadingScreen';
 import { ErrorScreen } from '@/components/ErrorScreen';
-import { useBootstrapSession } from '@/features/auth/useBootstrapSession';
+import { useBootstrapAuth } from '@/features/auth/useBootstrapAuth';
 import { useInsightsCommands } from '@/features/insights/useInsightsCommands';
 import { useInboxCache } from '@/features/offline/useInboxCache';
 import { AppShell } from '@/features/shell/AppShell';
 
 export default function App() {
   const isAuthenticated = useAppStore((state) => state.isAuthenticated);
-  const { state, retry } = useBootstrapSession();
+  const bootstrap = useBootstrapAuth();
   useInboxCache();
   useInsightsCommands();
 
-  if (!isAuthenticated && state.status === 'loading') return <LoadingScreen />;
-  if (!isAuthenticated && state.status === 'failed') return <ErrorScreen error={state.error.message} onRetry={retry} />;
+  if (!isAuthenticated && bootstrap.status === 'initializing') return <LoadingScreen />;
+  if (!isAuthenticated && bootstrap.status === 'failed') return <ErrorScreen error={bootstrap.error.message} onRetry={bootstrap.retry} />;
   return <AppShell />;
 }

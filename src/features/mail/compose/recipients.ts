@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { extractEmailAddress } from '@/lib/utils';
+import { parseAddressList } from '@/services/gmail/address';
 
 const SEPARATORS = /[,;]/;
 const JOINER = ', ';
@@ -11,7 +11,10 @@ export const splitRecipients = (value: string): string[] =>
     .map((recipient) => recipient.trim())
     .filter(Boolean);
 
-export const isValidRecipient = (recipient: string): boolean => address.safeParse(extractEmailAddress(recipient).trim()).success;
+export const isValidRecipient = (recipient: string): boolean => {
+  const parsed = parseAddressList(recipient);
+  return parsed.length === 1 && address.safeParse(parsed[0].email).success;
+};
 
 export const isValidRecipientList = (value: string): boolean => splitRecipients(value).every(isValidRecipient);
 

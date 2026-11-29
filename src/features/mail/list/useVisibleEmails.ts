@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { useAppStore } from '@/store';
 import type { Email, FilterState } from '@/types/email';
-import { isFolder } from '@/lib/folders';
+import { isFolder } from '@/types/email';
 import { useTriageFilter } from '@/features/triage/useTriageFilter';
 import { filterEmails, sortEmails } from './visible-emails';
 

@@ -10,6 +10,9 @@ export const isFromUser = (email: Email, userEmail: string | undefined): boolean
 
 const timeOf = (email: Email): number => new Date(email.date).getTime() || 0;
 
+export const expectsReply = (email: Email, userEmail: string | undefined): boolean =>
+  !isFromUser(email, userEmail) && !email.hasListUnsubscribe;
+
 const isoDate = (email: Email): string => {
   const time = new Date(email.date).getTime();
   return Number.isNaN(time) ? '' : new Date(time).toISOString();
@@ -20,7 +23,7 @@ export const toThreadPayload = (thread: Email[], userEmail: string | undefined, 
     .sort((a, b) => timeOf(b) - timeOf(a))
     .slice(0, max)
     .map((email) => ({
-      from: email.from.name ? `${email.from.name} <${email.from.email}>` : email.from.email,
+      from: email.from.name || email.from.email,
       fromMe: isFromUser(email, userEmail),
       date: isoDate(email),
       subject: email.subject,

@@ -2,7 +2,7 @@ import { aiPost } from '@/lib/ai-client';
 import type { GmailService } from '@/services/gmail';
 import type { Email } from '@/types/email';
 import { VOICE_LIMITS } from '@/features/voice/limits';
-import { replySubject } from '@/features/voice/reply-compose';
+import { replySubject } from '@/lib/subject';
 import type { StyleProfile } from '@/features/voice/schemas';
 import { isFromUser, pickReply, toThreadPayload } from '@/features/voice/thread';
 

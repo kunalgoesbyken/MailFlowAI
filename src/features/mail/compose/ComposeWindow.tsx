@@ -3,7 +3,7 @@ import { X } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useAppStore } from '@/store';
-import type { ComposeDraft } from '@/types/email';
+import type { ComposeDraft } from '@/types/store';
 import { cn } from '@/lib/utils';
 import { showSendError } from '@/lib/toast';
 import { Button } from '@/components/ui/button';

@@ -6,7 +6,7 @@ import { refreshToken, type TokenResponse } from '@/services/gmail/oauth';
 import { getOAuthConfig, initiateOAuth } from '@/services/auth';
 import { clearAllTokens, getTimestamp, getToken, setTimestamp, storeToken } from '@/lib/token-storage';
 import { hasPendingSends } from '@/features/flow/undo-send';
-import { clearInboxCache } from '@/features/offline/inbox-cache';
+import { clearAccountData, sweepAccountData } from '@/lib/account-data';
 
 export const MAX_ACCOUNTS = 3;
 
@@ -71,7 +71,7 @@ const writeParked = (accounts: StoredAccount[]): void => {
   writeSession(PARKED_KEY, accounts.length ? JSON.stringify(accounts) : null);
 };
 
-export const getActiveAccount = (): string | null => {
+const getActiveAccount = (): string | null => {
   if (!hasSlot()) return null;
   const recorded = readSession(ACTIVE_KEY);
   const signedIn = useAppStore.getState().user?.emailAddress;
@@ -139,12 +139,15 @@ export const signOutAccount = async (email: string): Promise<void> => {
   if (email !== getActiveAccount()) {
     writeParked(readParked().filter((account) => account.email !== email));
     publish();
+    await clearAccountData(email);
     return;
   }
 
   assertNothingUnsent();
   const remaining = readParked();
   clearSlot();
+  useAppStore.getState().logout();
+  await clearAccountData(email);
   for (const next of remaining) {
     try {
       await activate(next.email);
@@ -153,7 +156,6 @@ export const signOutAccount = async (email: string): Promise<void> => {
       continue;
     }
   }
-  useAppStore.getState().logout();
   publish();
   reloadMailbox();
 };
@@ -167,15 +169,22 @@ export const startAddAccount = (): void => {
   initiateOAuth(ADD_ACCOUNT_PROMPT);
 };
 
+const signedInAccounts = (): string[] =>
+  [getActiveAccount(), ...readParked().map((account) => account.email)].filter((email) => email !== null);
+
 export const signOutAll = async (): Promise<void> => {
   assertNothingUnsent();
+  const accounts = signedInAccounts();
   clearSlot();
   writeParked([]);
   useAppStore.getState().logout();
-  await clearInboxCache();
   publish();
+  await Promise.all(accounts.map(clearAccountData));
   reloadMailbox();
 };
+
+export const sweepSignedOutAccounts = (): Promise<void> =>
+  sweepAccountData(signedInAccounts());
 
 export const completeSignIn = async (tokens: TokenResponse): Promise<string> => {
   const profile = await createGmailService(tokens.access_token).getUserProfile();

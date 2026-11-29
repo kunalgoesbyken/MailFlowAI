@@ -17,6 +17,12 @@ describe('fuzzyScore', () => {
     expect(fuzzyScore('inb', 'INBOX')).not.toBeNull();
   });
 
+  it('folds Unicode case and compatibility forms', () => {
+    expect(fuzzyScore('été', 'ÉTÉ PLANS')).not.toBeNull();
+    expect(fuzzyScore('invoice', 'ｉｎｖｏｉｃｅ 42')).not.toBeNull();
+    expect(fuzzyScore('σ', 'ΣΟΦΙΑ')).not.toBeNull();
+  });
+
   it('ranks a contiguous substring above a scattered subsequence', () => {
     const contiguous = fuzzyScore('snooze', 'Snooze email') as number;
     const scattered = fuzzyScore('snooze', 'Send notes on opening zero email') as number;

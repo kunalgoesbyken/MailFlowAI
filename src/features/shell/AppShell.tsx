@@ -16,7 +16,7 @@ import { AppHeader } from './AppHeader';
 import { MobileTabBar } from './MobileTabBar';
 import { Sidebar } from './Sidebar';
 import { ViewRouter } from './ViewRouter';
-import { navView } from './views';
+import { navView } from './nav';
 import { useAppHotkeys } from './useAppHotkeys';
 import { useCopilotPanel } from './useCopilotPanel';
 

@@ -1,7 +1,7 @@
 import { useAppStore } from '@/store';
 import type { Email } from '@/types/email';
-import { isFolder } from '@/lib/folders';
-import { loadMoreFolder } from '../mailbox';
+import { isFolder } from '@/types/email';
+import { loadMore } from '../mailbox';
 import { EmailDetail } from '../detail/EmailDetail';
 import { EmailList } from './EmailList';
 
@@ -19,7 +19,7 @@ export function MailboxView({ emails }: { emails: Email[] }) {
     <EmailList
       emails={emails}
       selectedId={selectedEmailId}
-      paging={folder ? { state: pagination[folder], onLoadMore: () => void loadMoreFolder(folder) } : undefined}
+      paging={folder ? { state: pagination[folder], onLoadMore: () => void loadMore(folder) } : undefined}
     />
   );
 }

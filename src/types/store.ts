@@ -1,45 +1,61 @@
-import type { ComposeDraft, Email, FilterState, Folder, FolderPaginationState, PaginationState, SortOrder, UserProfile, ViewType } from './email';
+import type { Email, FilterState, Folder, FolderPage, FolderPaginationState, PaginationStatus, SortOrder, UserProfile, ViewType } from './email';
 
-export interface SearchState {
+export type SearchState = {
   results: Email[];
   query: string;
   timestamp: number | null;
   isSearchMode: boolean;
-}
+};
 
-export interface AppState {
+export type ComposeDraft = {
+  to: string;
+  subject: string;
+  body: string;
+  cc: string;
+  bcc: string;
+  isAIComposed: boolean;
+};
+
+export type AppState = {
   user: UserProfile | null;
   isAuthenticated: boolean;
-  accessToken: string | null;
+
   currentView: ViewType;
   selectedEmailId: string | null;
   activeThread: Email[] | null;
+
   emails: Record<Folder, Email[]>;
   filters: Record<Folder, FilterState>;
-  pagination: PaginationState;
-  search: SearchState;
-  sortOrder: SortOrder;
-  compose: ComposeDraft | null;
-}
+  pagination: Record<Folder, FolderPaginationState>;
 
-export interface AppActions {
+  search: SearchState;
+  compose: ComposeDraft | null;
+  sortOrder: SortOrder;
+};
+
+export type AppActions = {
   setUser: (user: UserProfile | null) => void;
-  setAccessToken: (token: string | null) => void;
-  setIsAuthenticated: (isAuthenticated: boolean) => void;
   logout: () => void;
+
   setCurrentView: (view: ViewType) => void;
   setSelectedEmailId: (id: string | null) => void;
   setActiveThread: (thread: Email[] | null) => void;
+
   setEmails: (folder: Folder, emails: Email[]) => void;
   updateEmail: (id: string, updates: Partial<Email>) => void;
+  setFolderStatus: (folder: Folder, status: PaginationStatus) => void;
+  setFolderPage: (folder: Folder, page: FolderPage) => void;
+
   setFilters: (filters: FilterState) => void;
   clearFilters: () => void;
+
   setSearchResults: (results: Email[], query: string) => void;
   clearSearch: () => void;
+
   setSortOrder: (order: SortOrder) => void;
+
   openCompose: (draft?: Partial<ComposeDraft>) => void;
   closeCompose: () => void;
-  setPagination: (folder: Folder, updates: Partial<FolderPaginationState>) => void;
-}
+};
 
-export interface AppStore extends AppState, AppActions {}
+export type AppStore = AppState & AppActions;

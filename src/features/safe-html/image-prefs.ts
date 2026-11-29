@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import { registerAccountCleanup } from '@/lib/account-data';
 
 const STORAGE_KEY = 'mailflow-remote-images';
 const MAX_SENDERS = 2000;
@@ -27,6 +28,11 @@ export const useImagePrefs = create<ImagePrefsState>()(
     { name: STORAGE_KEY, partialize: (state) => ({ allowed: state.allowed }) }
   )
 );
+
+registerAccountCleanup((account) => {
+  const prefix = `[${JSON.stringify(account.toLowerCase())},`;
+  useImagePrefs.setState((state) => ({ allowed: state.allowed.filter((entry) => !entry.startsWith(prefix)) }));
+});
 
 export const useSenderImagesAllowed = (account: string | null, sender: string): boolean =>
   useImagePrefs((state) => account !== null && state.allowed.includes(keyOf(account, sender)));

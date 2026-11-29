@@ -1,9 +1,9 @@
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { useFlowStore } from '../flow-store';
+import { useFlowStore, useOverlayOpen } from '../flow-store';
 import { getShortcutGroups } from '../shortcuts';
 
 export function ShortcutsHelp() {
-  const isOpen = useFlowStore((state) => state.overlay === 'help');
+  const isOpen = useOverlayOpen('help');
   const closeOverlay = useFlowStore((state) => state.closeOverlay);
 
   return (

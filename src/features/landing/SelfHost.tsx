@@ -1,0 +1,37 @@
+import { CopyButton } from './CopyButton';
+import { readEnvTemplate } from './env-example';
+import { selfHost } from './content';
+
+export async function SelfHost() {
+  const envTemplate = await readEnvTemplate();
+
+  return (
+    <section className="section" id={selfHost.id} aria-labelledby="self-host-title">
+      <div className="container">
+        <div className="section__head">
+          <h2 id="self-host-title">{selfHost.title}</h2>
+        </div>
+        <ol className="steps">
+          {selfHost.steps.map((step) => {
+            const code = step.code ?? envTemplate;
+            return (
+              <li className="step" key={step.title}>
+                <h3>{step.title}</h3>
+                <div className="code">
+                  <pre tabIndex={0} aria-label={step.title}>
+                    <code>{code}</code>
+                  </pre>
+                  <CopyButton text={code} label={step.title} />
+                </div>
+                <p>{step.note}</p>
+              </li>
+            );
+          })}
+        </ol>
+        <p className="selfhost__more">
+          <a href={selfHost.guide.href}>{selfHost.guide.label}</a>
+        </p>
+      </div>
+    </section>
+  );
+}

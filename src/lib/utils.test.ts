@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { base64UrlDecode, extractEmailAddress, extractName, formatDate, isWithinRange, truncate } from './utils';
+import { base64UrlDecode, formatDate, isWithinRange, truncate } from './utils';
 
 describe('base64UrlDecode', () => {
   it('decodes url safe alphabet with and without padding', () => {
@@ -21,22 +21,6 @@ describe('base64UrlDecode', () => {
 
   it('handles the empty string', () => {
     expect(base64UrlDecode('')).toBe('');
-  });
-});
-
-describe('address helpers', () => {
-  it('extracts the address from angle brackets or a bare value', () => {
-    expect(extractEmailAddress('Ann <ann@x.io>')).toBe('ann@x.io');
-    expect(extractEmailAddress('ann@x.io')).toBe('ann@x.io');
-    expect(extractEmailAddress('')).toBe('');
-    expect(extractEmailAddress('   ')).toBe('');
-  });
-
-  it('extracts a display name and removes wrapping quotes', () => {
-    expect(extractName('"Ann Lee" <ann@x.io>')).toBe('Ann Lee');
-    expect(extractName("'Ann' <ann@x.io>")).toBe('Ann');
-    expect(extractName('ann@x.io')).toBe('');
-    expect(extractName('<ann@x.io>')).toBe('');
   });
 });
 

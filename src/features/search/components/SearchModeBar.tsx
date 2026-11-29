@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { registerCommands } from '@/features/flow/commands';
 import { SEARCH_LIMITS } from '../filters';
-import { RESULT_LIMIT, cancelTranslation, openAiSearch, runQuery, scopeTitle } from '../run';
+import { cancelTranslation, loadMoreResults, openAiSearch, runQuery, scopeTitle } from '../run';
 import { useSearchStore, type SearchDraft } from '../store';
 
 const BAR_CLASS =
@@ -49,7 +49,7 @@ export function SearchModeBar() {
   const translating = useSearchStore((state) => state.translating);
   const draft = useSearchStore((state) => state.draft);
   const running = useSearchStore((state) => state.running);
-  const scope = useSearchStore((state) => state.scope);
+  const active = useSearchStore((state) => state.active);
   const isSearchMode = useAppStore((state) => state.search.isSearchMode);
   const resultCount = useAppStore((state) => state.search.results.length);
   const clearSearch = useAppStore((state) => state.clearSearch);
@@ -104,9 +104,19 @@ export function SearchModeBar() {
   return (
     <div className={BAR_CLASS}>
       <span className="min-w-0 flex-1 truncate">
-        <span className="font-medium">{scope ? scopeTitle(scope) : 'Search results'}</span>
-        <span className="text-neutral-500"> &middot; {resultCount === 1 ? '1 message' : `${resultCount} messages`}, showing up to {RESULT_LIMIT}</span>
+        <span className="font-medium">{active ? scopeTitle(active.scope) : 'Search results'}</span>
+        <span className="text-neutral-500">
+          {' '}
+          &middot; {resultCount === 1 ? '1 message' : `${resultCount} messages`}
+          {active?.nextPageToken ? ' loaded, more in Gmail' : ''}
+        </span>
       </span>
+      {active?.nextPageToken && (
+        <Button variant="outline" size="sm" disabled={active.loadingMore} onClick={() => void loadMoreResults()}>
+          {active.loadingMore && <Loader2 className="animate-spin" />}
+          Load more
+        </Button>
+      )}
       <Button variant="ghost" size="sm" onClick={clearSearch} aria-label="Clear search">
         <X />
         Clear

@@ -1,6 +1,8 @@
 import { z } from 'zod';
 import { LABEL_PREFIX, TRIAGE_CATEGORIES, TRIAGE_META, type TriageCategory } from '@/features/triage/categories';
 import { cleanLine, cleanMultiline } from '@/features/voice/text';
+import { foldText } from '@/lib/text-fold';
+import { addressPattern, type AddressPattern } from './address-pattern';
 
 export const RULE_LIMITS = {
   textChars: 500,
@@ -14,22 +16,20 @@ export const RULE_LIMITS = {
   maxRules: 50,
 } as const;
 
-export const MATCH_MODES = ['all', 'any'] as const;
-export const TEXT_FIELDS = ['from', 'to', 'subject', 'body'] as const;
-export const CONDITION_FIELDS = [...TEXT_FIELDS, 'listUnsubscribe', 'category', 'olderThanDays'] as const;
-export const FLAG_ACTIONS = ['archive', 'markRead', 'star'] as const;
-export const ACTION_TYPES = ['label', ...FLAG_ACTIONS, 'snooze', 'draftReply'] as const;
+const MATCH_MODES = ['all', 'any'] as const;
+const TEXT_FIELDS = ['from', 'to', 'subject', 'body'] as const;
+const CONDITION_FIELDS = [...TEXT_FIELDS, 'listUnsubscribe', 'category', 'olderThanDays'] as const;
+const FLAG_ACTIONS = ['archive', 'markRead', 'star'] as const;
+const ACTION_TYPES = ['label', ...FLAG_ACTIONS, 'snooze', 'draftReply'] as const;
 export const SNOOZE_UNTIL = ['tomorrow', 'weekend', 'next-week'] as const;
 
-export type TextField = (typeof TEXT_FIELDS)[number];
-export type FlagAction = (typeof FLAG_ACTIONS)[number];
 export type SnoozeUntil = (typeof SNOOZE_UNTIL)[number];
 
 const LABEL_SEPARATOR = '/';
 
-export const normalizeLabelName = (raw: string): string => {
+const normalizeLabelName = (raw: string): string => {
   let name = cleanLine(raw, RULE_LIMITS.valueChars);
-  while (name.toLowerCase().startsWith(LABEL_PREFIX.toLowerCase())) name = name.slice(LABEL_PREFIX.length);
+  while (foldText(name).startsWith(foldText(LABEL_PREFIX))) name = name.slice(LABEL_PREFIX.length);
   return name
     .split(LABEL_SEPARATOR)
     .map((segment) => segment.trim())
@@ -64,7 +64,7 @@ const actionSchema = z.discriminatedUnion('type', [
 ]);
 
 export type RuleCondition = z.infer<typeof conditionSchema>;
-export type RuleAction = z.infer<typeof actionSchema>;
+type RuleAction = z.infer<typeof actionSchema>;
 
 export const ruleSchema = z
   .object({
@@ -76,7 +76,7 @@ export const ruleSchema = z
   .superRefine((rule, context) => {
     const seen = new Set<string>();
     for (const action of rule.actions) {
-      const key = action.type === 'label' ? `label:${action.name.toLowerCase()}` : action.type;
+      const key = action.type === 'label' ? `label:${foldText(action.name)}` : action.type;
       if (seen.has(key)) {
         context.addIssue({ code: z.ZodIssueCode.custom, message: 'An action appears twice' });
       }
@@ -130,14 +130,25 @@ const SNOOZE_LABELS: Record<SnoozeUntil, string> = {
   'next-week': 'next week',
 };
 
-const TEXT_FIELD_LABELS: Record<TextField, string> = {
-  from: 'Sender contains',
-  to: 'Recipients contain',
+const ADDRESS_FIELD_LABELS: Record<'from' | 'to', Record<AddressPattern['kind'], string>> = {
+  from: {
+    address: 'Sender address is',
+    domain: 'Sender address is at the domain',
+    name: 'Sender display name contains',
+  },
+  to: {
+    address: 'A recipient address is',
+    domain: 'A recipient address is at the domain',
+    name: 'A recipient display name contains',
+  },
+};
+
+const CONTENT_FIELD_LABELS: Record<'subject' | 'body', string> = {
   subject: 'Subject contains',
   body: 'Body contains',
 };
 
-export const categoryName = (category: TriageCategory): string => TRIAGE_META[category].labelName;
+const categoryName = (category: TriageCategory): string => TRIAGE_META[category].labelName;
 
 export const describeCondition = (condition: RuleCondition): string => {
   switch (condition.field) {
@@ -147,8 +158,14 @@ export const describeCondition = (condition: RuleCondition): string => {
       return `AI sorted it as ${categoryName(condition.value)}`;
     case 'olderThanDays':
       return `Older than ${condition.days} ${condition.days === 1 ? 'day' : 'days'}`;
+    case 'from':
+    case 'to': {
+      const pattern = addressPattern(condition.value);
+      const shown = pattern.kind === 'name' ? condition.value : pattern.value;
+      return `${ADDRESS_FIELD_LABELS[condition.field][pattern.kind]} ${quote(shown)}`;
+    }
     default:
-      return `${TEXT_FIELD_LABELS[condition.field]} ${quote(condition.value)}`;
+      return `${CONTENT_FIELD_LABELS[condition.field]} ${quote(condition.value)}`;
   }
 };
 

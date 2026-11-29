@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Check, ChevronsUpDown, LogOut, UserPlus } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAppStore } from '@/store';
-import { loginWithGoogle } from '@/features/auth/login';
+import { signIn } from '../sign-in';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -72,7 +72,7 @@ export function AccountSwitcher() {
   if (!isAuthenticated) {
     return (
       <div className="border-t border-neutral-200 pt-3 dark:border-neutral-800">
-        <Button variant="outline" className="w-full" onClick={loginWithGoogle}>
+        <Button variant="outline" className="w-full" onClick={signIn}>
           Sign in with Google
         </Button>
       </div>

@@ -1,7 +1,7 @@
 import { Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { COLD_SIGNALS } from '../data/cold-signals';
-import type { ColdRow } from '../useCleanup';
+import { borderlineForAi, type ColdRow } from '../cold';
 
 type ColdPanelProps = {
   analyzed: boolean;
@@ -50,7 +50,7 @@ export function ColdPanel({
   }
 
   const likely = rows.filter((row) => row.level === 'cold');
-  const borderline = rows.filter((row) => row.level === 'borderline');
+  const askAiCount = borderlineForAi(rows).length;
 
   return (
     <div className="flex h-full flex-col">
@@ -61,7 +61,7 @@ export function ColdPanel({
         <Button size="sm" variant="ghost" onClick={() => onSelect([])}>
           Clear
         </Button>
-        {borderline.length > 0 && (
+        {askAiCount > 0 && (
           <Button
             size="sm"
             variant="outline"
@@ -69,7 +69,7 @@ export function ColdPanel({
             onClick={onAskAi}
             title="Sends the sender, subject and a short snippet of these emails to the AI provider"
           >
-            <Sparkles /> Ask AI about {Math.min(borderline.length, 60)} unsure
+            <Sparkles /> Ask AI about {askAiCount} unsure
           </Button>
         )}
         <label className="ml-auto flex items-center gap-1.5">

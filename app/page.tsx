@@ -1,26 +1,43 @@
-import { DEMO_ENTRY_PATH, SIGN_IN_PATH } from '@/features/demo/is-demo';
+import type { Metadata } from 'next';
+import { Close } from '@/features/landing/Close';
+import { Features } from '@/features/landing/Features';
+import { Footer } from '@/features/landing/Footer';
+import { Hero } from '@/features/landing/Hero';
+import { Labels } from '@/features/landing/Labels';
+import { Nav } from '@/features/landing/Nav';
+import { RunsOn } from '@/features/landing/RunsOn';
+import { Screens } from '@/features/landing/Screens';
+import { SelfHost } from '@/features/landing/SelfHost';
+import { meta } from '@/features/landing/content';
+import '@/features/landing/landing.css';
+
+const MAIN_ID = 'main';
+
+export const metadata: Metadata = {
+  title: meta.title,
+  description: meta.description,
+  alternates: { canonical: '/' },
+  openGraph: { type: 'website', url: '/', title: meta.title, description: meta.description, images: [meta.image] },
+  twitter: { card: 'summary_large_image', title: meta.title, description: meta.description, images: [meta.image] },
+};
 
 export default function HomePage() {
   return (
-    <main className="flex min-h-dvh flex-col items-center justify-center gap-6 bg-neutral-50 px-6 text-center dark:bg-neutral-950">
-      <h1 className="text-3xl font-semibold">MailFlowAI</h1>
-      <p className="max-w-md text-neutral-600 dark:text-neutral-400">
-        An email client with an AI assistant that triages, cleans up and drafts replies in your own voice.
-      </p>
-      <div className="flex flex-wrap justify-center gap-3">
-        <a
-          href={DEMO_ENTRY_PATH}
-          className="rounded-md bg-neutral-900 px-4 py-2 text-sm font-medium text-neutral-50 hover:bg-neutral-800 dark:bg-neutral-100 dark:text-neutral-900 dark:hover:bg-neutral-200"
-        >
-          Try the demo
-        </a>
-        <a
-          href={SIGN_IN_PATH}
-          className="rounded-md border border-neutral-300 px-4 py-2 text-sm font-medium hover:bg-neutral-100 dark:border-neutral-700 dark:hover:bg-neutral-900"
-        >
-          Sign in with Google
-        </a>
-      </div>
-    </main>
+    <div className="landing">
+      <a className="skip" href={`#${MAIN_ID}`}>
+        {meta.skip}
+      </a>
+      <Nav />
+      <main id={MAIN_ID}>
+        <Hero />
+        <RunsOn />
+        <Screens />
+        <Labels />
+        <Features />
+        <SelfHost />
+        <Close />
+      </main>
+      <Footer />
+    </div>
   );
 }

@@ -9,7 +9,7 @@ import { startCompose } from '@/features/mail/compose/start';
 import { DemoAccountPanel } from '@/features/demo/components/DemoAccountPanel';
 import { LabelsSection } from '@/features/labels/components/LabelsSection';
 import { AccountSwitcher } from '@/features/accounts/components/AccountSwitcher';
-import { NAV_VIEWS, formatBadge } from './views';
+import { NAV_VIEWS, formatBadge } from './nav';
 import { useNavBadges } from './useNavBadges';
 
 const NAV_ITEM = 'flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-sm';

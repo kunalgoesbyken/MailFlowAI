@@ -1,14 +1,17 @@
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
-import { formatWhen } from '@/features/flow/snooze-times';
+import { formatWhen } from '@/features/flow/time-format';
 import { FlowViewMessage, FlowViewShell } from '@/features/flow/components/FlowViewShell';
 import { useTriageStore } from '@/features/triage/store';
 import { useVoiceProfile } from '@/features/voice/store';
 import type { HistoryEntry } from '../db';
 import { errorMessage } from '../errors';
-import { AI_DRAFT_LABEL, INBOX_LABEL, STARRED_LABEL, UNREAD_LABEL } from '../labels';
-import { RUN_INTERVAL_MS, RUN_LIMITS, runAutomations, undoHistoryEntry } from '../runner';
+import { canUndo, describeEntry } from '../history';
+import { AI_DRAFT_LABEL } from '../labels';
+import { RUN_INTERVAL_MS, RUN_LIMITS } from '../runner';
+import { runAutomations } from '../schedule';
+import { undoHistoryEntry } from '../undo';
 import { useRulesStore } from '../store';
 import { useDraftVoice } from '../useDraftVoice';
 import { RuleCard } from './RuleCard';
@@ -19,7 +22,7 @@ const HISTORY_ROWS = 50;
 
 const NOTE = `There is no server. Automations run only while MailFlow is open in this browser: when it loads, after each inbox sync and every ${
   RUN_INTERVAL_MS / MS_PER_MINUTE
-} minutes. They check the emails MailFlow has loaded in your inbox, only act on mail dated after a rule was turned on, and handle each email once per rule. Each run makes at most ${
+} minutes. They only see the inbox emails MailFlow has loaded in this tab, not older pages or other folders, only act on mail dated after a rule was turned on, and handle each email once per rule. Each run makes at most ${
   RUN_LIMITS.maxActions
 } changes and ${RUN_LIMITS.maxDrafts} drafts. Rules and history are saved in this browser only.`;
 
@@ -63,19 +66,6 @@ function AutoDraftCard() {
   );
 }
 
-const describeEntry = (entry: HistoryEntry): string => {
-  const parts = entry.addedNames.map((name) => `Labelled ${name}`);
-  if (entry.added.includes(STARRED_LABEL)) parts.push('Starred');
-  if (entry.removed.includes(INBOX_LABEL)) parts.push('Archived');
-  if (entry.removed.includes(UNREAD_LABEL)) parts.push('Marked read');
-  if (entry.snoozedUntil !== null) parts.push(`Snoozed until ${formatWhen(entry.snoozedUntil)}`);
-  if (entry.draftId) parts.push('Reply draft saved (not sent)');
-  return parts.length > 0 ? parts.join(' · ') : 'Matched, nothing needed changing';
-};
-
-const canUndo = (entry: HistoryEntry): boolean =>
-  entry.undoneAt === null && (entry.added.length > 0 || entry.removed.length > 0 || entry.snoozedUntil !== null);
-
 function HistoryList() {
   const history = useRulesStore((state) => state.history);
   const [undoing, setUndoing] = useState<string | null>(null);
@@ -84,7 +74,7 @@ function HistoryList() {
     setUndoing(entry.id);
     try {
       await undoHistoryEntry(entry);
-      toast.success(entry.draftId ? 'Undone. The reply draft stays in Gmail Drafts.' : 'Undone');
+      toast.success(entry.draftId ? 'Undone. The reply draft was deleted from Gmail Drafts.' : 'Undone');
     } catch (error) {
       toast.error(errorMessage(error));
     } finally {
@@ -99,8 +89,8 @@ function HistoryList() {
   return (
     <ul>
       {history.slice(0, HISTORY_ROWS).map((entry) => (
-        <li key={entry.id} className="flex items-center gap-3 border-b border-neutral-100 px-4 py-2 text-xs dark:border-neutral-900">
-          <div className="min-w-0 flex-1">
+        <li key={entry.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-neutral-100 px-4 py-2 text-xs dark:border-neutral-900">
+          <div className="min-w-0 basis-full sm:basis-0 sm:flex-1">
             <p className="truncate font-medium text-neutral-900 dark:text-neutral-100">{entry.subject || '(no subject)'}</p>
             <p className="truncate text-neutral-500">
               {entry.from} · {entry.ruleNames.join(', ')} · {formatWhen(entry.at)}

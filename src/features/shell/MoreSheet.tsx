@@ -1,7 +1,7 @@
 import { cn } from '@/lib/utils';
 import { useAppStore } from '@/store';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
-import { MORE_VIEWS, formatBadge, type NavView } from './views';
+import { MORE_VIEWS, formatBadge, type NavView } from './nav';
 import { useNavBadges } from './useNavBadges';
 
 type MoreSheetProps = {

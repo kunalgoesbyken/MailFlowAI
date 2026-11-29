@@ -34,7 +34,10 @@ graph TD
 | Tokens | `sessionStorage` |
 | UI state, profile, voice profile, snippets, triage settings, Groq key | `localStorage` |
 | Snoozed records and follow-up reminders | IndexedDB (`src/features/flow/idb.ts`) |
+| Saved inbox for offline reading, rules, insights | IndexedDB, through the shared helper in `src/lib/idb.ts` |
 | Rate-limit counters, verified-token cache | Server memory, per instance |
+
+Every feature that keeps data per account registers a cleanup with `registerAccountCleanup()` in `src/lib/account-data.ts`. Signing out of an account awaits all of them before the page reloads, and a startup sweep retries any cleanup that did not finish.
 
 Exact keys and what is sent to Groq are in [docs/privacy.md](docs/privacy.md).
 
@@ -57,9 +60,9 @@ src/
   services/auth.ts        Token lifecycle
   lib/                    Server guards (chat-guard, ai-route), AI client, utilities
   features/
-    shell/                App shell, sidebar, mobile tab bar with the More sheet, view registry (views.ts), hotkeys
+    shell/                App shell, sidebar, mobile tab bar with the More sheet, view registry (nav.ts), hotkeys
     mail/                 Mailbox list, detail, compose, filters, folder fetching and mail actions
-    auth/                 Session bootstrap and Google sign-in
+    auth/                 Session bootstrap and signed-in check
     assistant/            Chat UI, chat hook, read tools, sanitizing, error mapping
     triage/               Categories, label service, runner, digest
     cleanup/              Sender scan, bulk actions, unsubscribe, cold detection
@@ -72,7 +75,7 @@ New features go in `src/features/<name>/` and plug into shared files with small 
 
 ## Gmail access
 
-Every Gmail call from the browser goes through `src/services/gmail/`. `client.ts` builds the `ky` client, and in demo mode swaps in an in-memory fake so no request leaves the page. Feature code uses the service layer (`getMailService()` in `features/flow/mail-service.ts`, `getCleanupService()`, the triage `LabelService`) and never calls `googleapis.com` itself. The one exception is the server-side assistant read tools in `features/assistant/gmail-read.ts`, which call Gmail with the user's token.
+Every Gmail call from the browser goes through `src/services/gmail/`. `client.ts` builds the `ky` client, and in demo mode swaps in an in-memory fake so no request leaves the page. Feature code uses the service layer (`getMailService()` in `features/flow/mail-service.ts`, `cleanupService`, the triage `LabelService`) and never calls `googleapis.com` itself. The one exception is the server-side assistant read tools in `features/assistant/gmail-read.ts`, which call Gmail with the user's token.
 
 `api.ts` builds outgoing messages by hand. Header values are stripped of control characters, the subject is MIME encoded, and `In-Reply-To` and `References` only accept well-formed message ids, so a recipient or subject cannot inject headers.
 
@@ -112,5 +115,4 @@ There is no server job runner. `useFlowBackground` checks for due snoozes and re
 - Gmail only, behind a restricted OAuth scope. See [docs/self-hosting.md](docs/self-hosting.md) for the verification caveats.
 - Snooze, reminders and triage state are per browser. Another browser does not see them.
 - Rate limiters are in memory, so they are per server instance.
-- Message parsing splits address lists on commas, so a quoted display name that contains a comma, such as `"Doe, Jane" <jane@example.com>`, is mis-parsed in `To` and `Cc`.
 - No attachment handling and no offline mode.

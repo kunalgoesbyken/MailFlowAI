@@ -2,10 +2,12 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import type { StoredRule } from '../db';
-import { RUN_LIMITS, applyRuleNow } from '../runner';
+import { RUN_LIMITS } from '../runner';
+import { applyRuleNow } from '../schedule';
 import { errorMessage } from '../errors';
 import { useRulesStore } from '../store';
 import { useDraftVoice } from '../useDraftVoice';
+import { RuleComposer } from './RuleComposer';
 import { RulePreview, RuleSummary } from './RulePreview';
 
 export function RuleCard({ rule }: { rule: StoredRule }) {
@@ -14,6 +16,7 @@ export function RuleCard({ rule }: { rule: StoredRule }) {
   const voice = useDraftVoice();
   const [testing, setTesting] = useState(false);
   const [applying, setApplying] = useState(false);
+  const [editing, setEditing] = useState(false);
 
   const toggle = (enabled: boolean): void => {
     setEnabled(rule.id, enabled).catch((error: unknown) => toast.error(errorMessage(error)));
@@ -63,10 +66,14 @@ export function RuleCard({ rule }: { rule: StoredRule }) {
         <Button size="sm" variant="outline" aria-expanded={testing} onClick={() => setTesting((open) => !open)}>
           {testing ? 'Hide test' : 'Test rule'}
         </Button>
+        <Button size="sm" variant="ghost" aria-expanded={editing} onClick={() => setEditing((open) => !open)}>
+          Edit
+        </Button>
         <Button size="sm" variant="ghost" onClick={remove}>
           Delete
         </Button>
       </div>
+      {editing && <RuleComposer editing={rule} onDone={() => setEditing(false)} />}
       {testing && <RulePreview rule={rule.rule} onApply={() => void apply()} applying={applying} />}
     </li>
   );

@@ -1,9 +1,8 @@
 import { aiRoute } from '@/lib/ai-route';
+import { parseBody, runObject } from '@/lib/ai-model';
 import { smartRepliesOutputSchema, smartRepliesRequestSchema } from '@/features/voice/schemas';
 import { normalizeReplies } from '@/features/voice/server/normalize';
-import { parseBody } from '@/features/voice/server/parse';
 import { buildSmartRepliesPrompt } from '@/features/voice/server/prompts';
-import { runObject } from '@/features/voice/server/run-model';
 
 export const POST = aiRoute(async ({ body, model }) => {
   const request = parseBody(smartRepliesRequestSchema, body);

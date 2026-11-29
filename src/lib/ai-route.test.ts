@@ -18,7 +18,8 @@ const createGroq = vi.hoisted(() =>
 
 vi.mock('@ai-sdk/groq', () => ({ createGroq }));
 
-import { AI_MODEL, aiRoute } from './ai-route';
+import { APICallError } from 'ai';
+import { AI_MODEL, aiRoute, type AiRequest } from './ai-route';
 
 const CLIENT_ID = 'client-id.apps.googleusercontent.com';
 const VALID_KEY = `${GROQ_KEY_PREFIX}abcdef123456`;
@@ -49,7 +50,7 @@ const call = (init: { headers?: Record<string, string>; body?: string; token?: s
   });
 };
 
-const handler = vi.fn(async ({ body, model, subject, accessToken, demo }) => Response.json({ body, model, subject, accessToken, demo }));
+const handler = vi.fn(async ({ body, model, caller }: AiRequest) => Response.json({ body, model, caller }));
 
 beforeEach(() => {
   vi.stubEnv('NEXT_PUBLIC_GMAIL_CLIENT_ID', CLIENT_ID);
@@ -83,8 +84,7 @@ describe('aiRoute', () => {
     expect(createGroq).toHaveBeenCalledWith({ apiKey: VALID_KEY });
     const payload = await response.json();
     expect(payload.model).toMatchObject({ apiKey: VALID_KEY, modelId: AI_MODEL });
-    expect(payload.subject).toBe('user:route-token@example.com');
-    expect(payload.accessToken).toBe('route-token');
+    expect(payload.caller).toStrictEqual({ kind: 'user', subject: 'user:route-token@example.com', accessToken: 'route-token' });
   });
 
   it('falls back to the server key when the header is absent', async () => {
@@ -128,6 +128,18 @@ describe('aiRoute', () => {
     expect(JSON.stringify(logged.mock.calls)).not.toContain('gsk_leak');
   });
 
+  it('maps provider failures thrown by any handler at the boundary', async () => {
+    vi.stubEnv('GROQ_API_KEY', 'gsk_server');
+    const failWith = (statusCode: number) =>
+      aiRoute(async () => {
+        throw new APICallError({ message: 'provider', url: 'https://api.groq.com', requestBodyValues: {}, statusCode });
+      });
+    const limited = await failWith(429)(call());
+    expect(limited.status).toBe(429);
+    expect(await limited.json()).toStrictEqual({ error: 'The AI provider is rate limited' });
+    expect((await failWith(401)(call())).status).toBe(502);
+  });
+
   it('rate limits one IP after the per IP budget', async () => {
     vi.stubEnv('GROQ_API_KEY', 'gsk_server');
     const route = aiRoute(handler);
@@ -157,7 +169,7 @@ describe('aiRoute demo mode', () => {
     const response = await aiRoute(handler)(demoCall('198.51.100.1'));
     expect(response.status).toBe(200);
     const payload = await response.json();
-    expect(payload).toMatchObject({ demo: true, subject: 'demo:198.51.100.1', accessToken: '' });
+    expect(payload.caller).toStrictEqual({ kind: 'demo', client: '198.51.100.1' });
     expect(createGroq).toHaveBeenCalledWith({ apiKey: 'gsk_server' });
   });
 

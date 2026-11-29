@@ -39,6 +39,7 @@
   "include": [
     "app",
     "src",
+    "evals",
     "next-env.d.ts",
     ".next/types/**/*.ts"
   ],

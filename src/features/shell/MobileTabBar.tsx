@@ -4,7 +4,7 @@ import { cn } from '@/lib/utils';
 import { useAppStore } from '@/store';
 import { startCompose } from '@/features/mail/compose/start';
 import { MoreSheet } from './MoreSheet';
-import { MORE_VIEWS, TAB_BAR_VIEWS, formatBadge } from './views';
+import { MORE_VIEWS, TAB_BAR_VIEWS, formatBadge } from './nav';
 import { useNavBadges } from './useNavBadges';
 
 type TabProps = {

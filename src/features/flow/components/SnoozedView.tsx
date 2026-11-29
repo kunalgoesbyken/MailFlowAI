@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { requireAccount } from '../account';
 import { unsnoozeNow } from '../snooze';
 import { listSnoozed, type SnoozedRecord } from '../snooze-store';
-import { formatWhen } from '../snooze-times';
+import { formatWhen } from '../time-format';
 import { FlowViewMessage, FlowViewShell } from './FlowViewShell';
 
 const NOTE =
@@ -49,8 +49,8 @@ export function SnoozedView() {
       ) : (
         <ul>
           {records.map((record) => (
-            <li key={record.id} className="flex items-center gap-3 border-b border-neutral-100 px-4 py-3 text-sm dark:border-neutral-900">
-              <div className="min-w-0 flex-1">
+            <li key={record.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-neutral-100 px-4 py-3 text-sm dark:border-neutral-900">
+              <div className="min-w-0 basis-full sm:basis-0 sm:flex-1">
                 <p className="truncate font-medium">{record.subject || '(no subject)'}</p>
                 <p className="truncate text-xs text-neutral-500">From {record.from}</p>
               </div>

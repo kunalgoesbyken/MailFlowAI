@@ -3,7 +3,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { useFlowStore } from '../flow-store';
+import { useFlowStore, useOverlayOpen } from '../flow-store';
 import { TRIGGER_PREFIX, validateSnippet, type Snippet } from '../snippets';
 import { useSnippetsStore } from '../snippets-store';
 
@@ -105,7 +105,7 @@ function SnippetsBody() {
 }
 
 export function SnippetsDialog() {
-  const isOpen = useFlowStore((state) => state.overlay === 'snippets');
+  const isOpen = useOverlayOpen('snippets');
   const closeOverlay = useFlowStore((state) => state.closeOverlay);
 
   return (

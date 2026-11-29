@@ -6,7 +6,7 @@ import type { ColdVerdict, ScanProgress, ScannedMessage } from './types';
 export type CleanupTab = 'senders' | 'cold';
 export type ScanPhase = 'idle' | 'scanning' | 'ready';
 
-export type FollowUp = { email: string; name: string };
+export type FollowUp = { key: string; name: string };
 
 type CleanupState = {
   tab: CleanupTab;
@@ -22,7 +22,7 @@ type CleanupState = {
   unsubscribed: Set<string>;
   followUp: FollowUp | null;
   knownCorrespondents: Set<string> | null;
-  verdicts: Record<string, ColdVerdict>;
+  verdicts: ReadonlyMap<string, ColdVerdict>;
   selectedCold: Set<string>;
   archiveCold: boolean;
   busy: boolean;
@@ -49,7 +49,7 @@ const initialState = (): CleanupState => ({
   unsubscribed: new Set(),
   followUp: null,
   knownCorrespondents: null,
-  verdicts: {},
+  verdicts: new Map(),
   selectedCold: new Set(),
   archiveCold: false,
   busy: false,

@@ -1,7 +1,15 @@
-import type { GmailLabel, LabelMethods } from '@/services/gmail/labels';
+import type { GmailLabel } from '@/services/gmail/labels';
 import { categoryFromLabelName, labelNameFor, type TriageCategory } from './categories';
 
 export type LabelIndex = ReadonlyMap<string, TriageCategory>;
+
+export type LabelRef = Pick<GmailLabel, 'id' | 'name'>;
+
+export type LabelSource = {
+  listLabels(): Promise<LabelRef[]>;
+  createLabel(name: string): Promise<LabelRef>;
+  batchModifyMessages(ids: string[], addLabels: string[], removeLabels: string[]): Promise<void>;
+};
 
 export type LabelAssignment = { added: string; removed: string[] };
 
@@ -18,7 +26,7 @@ const findId = (index: Map<string, TriageCategory>, category: TriageCategory): s
   return undefined;
 };
 
-const toIndex = (labels: GmailLabel[]): Map<string, TriageCategory> => {
+const toIndex = (labels: LabelRef[]): Map<string, TriageCategory> => {
   const index = new Map<string, TriageCategory>();
   for (const { id, name } of labels) {
     const category = categoryFromLabelName(name);
@@ -28,19 +36,19 @@ const toIndex = (labels: GmailLabel[]): Map<string, TriageCategory> => {
 };
 
 export const createLabelService = (
-  getMethods: () => Promise<LabelMethods>,
+  getMethods: () => Promise<LabelSource>,
   onChange: (index: LabelIndex) => void
 ): LabelService => {
   let index: Map<string, TriageCategory> | null = null;
   let loading: Promise<Map<string, TriageCategory>> | null = null;
 
-  const refresh = async (methods: LabelMethods): Promise<Map<string, TriageCategory>> => {
+  const refresh = async (methods: LabelSource): Promise<Map<string, TriageCategory>> => {
     index = toIndex(await methods.listLabels());
     onChange(new Map(index));
     return index;
   };
 
-  const ensure = (methods: LabelMethods): Promise<Map<string, TriageCategory>> => {
+  const ensure = (methods: LabelSource): Promise<Map<string, TriageCategory>> => {
     if (index) return Promise.resolve(index);
     loading ??= refresh(methods).finally(() => {
       loading = null;
@@ -49,7 +57,7 @@ export const createLabelService = (
   };
 
   const idFor = async (
-    methods: LabelMethods,
+    methods: LabelSource,
     known: Map<string, TriageCategory>,
     category: TriageCategory
   ): Promise<string> => {

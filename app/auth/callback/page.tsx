@@ -6,7 +6,6 @@ import { CheckCircle2, Loader2, AlertTriangle } from 'lucide-react';
 import { exchangeCodeForToken } from '@/services/gmail/oauth';
 import { consumeOAuthState, getOAuthConfig, type OAuthStateCheck } from '@/services/auth';
 import { completeSignIn } from '@/features/accounts/vault';
-import { useAppStore } from '@/store';
 import { createAuthError, logError } from '@/lib/errors';
 import { APP_PATH } from '@/lib/routes';
 import { Button } from '@/components/ui/button';
@@ -85,8 +84,6 @@ function AuthCallbackContent() {
   const searchParams = useSearchParams();
   const [status, setStatus] = useState<CallbackStatus>({ kind: 'loading' });
   const handled = useRef(false);
-  const setIsAuthenticated = useAppStore((state) => state.setIsAuthenticated);
-  const setAccessToken = useAppStore((state) => state.setAccessToken);
 
   useEffect(() => {
     if (handled.current) return;
@@ -100,8 +97,6 @@ function AuthCallbackContent() {
       try {
         const tokens = await exchangeCodeForToken(searchParams.get('code') ?? '', getOAuthConfig().redirectUri);
         await completeSignIn(tokens);
-        setAccessToken(tokens.access_token);
-        setIsAuthenticated(true);
         setStatus({ kind: 'success' });
         setTimeout(() => router.replace(APP_PATH), REDIRECT_DELAY_MS);
       } catch (err) {
@@ -112,7 +107,7 @@ function AuthCallbackContent() {
     };
 
     void complete();
-  }, [searchParams, router, setIsAuthenticated, setAccessToken]);
+  }, [searchParams, router]);
 
   if (status.kind === 'loading') return <Pending />;
 

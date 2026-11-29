@@ -5,7 +5,7 @@ import { cn } from '@/lib/utils';
 import { useAppStore } from '@/store';
 import type { Email } from '@/types/email';
 import { getCommands, subscribeCommands, type Command } from '../commands';
-import { useFlowStore } from '../flow-store';
+import { useFlowStore, useOverlayOpen } from '../flow-store';
 import { bestFuzzyScore } from '../fuzzy';
 
 const COMMAND_LIMIT = 8;
@@ -73,7 +73,7 @@ function PaletteBody({ onOpenEmail }: { onOpenEmail: (email: Email) => void }) {
         setNested({ title: command.title, commands: result });
         setQuery('');
         setActive(0);
-      } else if (useFlowStore.getState().overlay === 'palette') {
+      } else if (useFlowStore.getState().overlay?.kind === 'palette') {
         closeOverlay();
       }
     } catch (error) {
@@ -195,7 +195,7 @@ function PaletteBody({ onOpenEmail }: { onOpenEmail: (email: Email) => void }) {
 }
 
 export function CommandPalette({ onOpenEmail }: { onOpenEmail: (email: Email) => void }) {
-  const isOpen = useFlowStore((state) => state.overlay === 'palette');
+  const isOpen = useOverlayOpen('palette');
   const closeOverlay = useFlowStore((state) => state.closeOverlay);
 
   return (

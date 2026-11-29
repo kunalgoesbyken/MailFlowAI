@@ -33,6 +33,14 @@ describe('parseListUnsubscribe', () => {
     expect(parseListUnsubscribe('<mailto:a@x.example>', ONE_CLICK_VALUE)?.oneClick).toBe(false);
   });
 
+  it('reads the recipient from the to field when the mailto path is empty', () => {
+    expect(parseListUnsubscribe('<mailto:?to=leave%40x.example&subject=stop>')?.mailto).toEqual({
+      to: 'leave@x.example',
+      subject: 'stop',
+      body: '',
+    });
+  });
+
   describe('mailto hardening', () => {
     const recipient = (value: string) => parseListUnsubscribe(`<${value}>`)?.mailto?.to;
 

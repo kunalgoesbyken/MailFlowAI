@@ -44,6 +44,8 @@ const initialSession = {
   attempted: new Set<string>() as ReadonlySet<string>,
 };
 
+const STORAGE_KEY = 'mailflow-triage';
+
 export const useTriageStore = create<TriageState & TriageActions>()(
   persist(
     (set) => ({
@@ -61,8 +63,8 @@ export const useTriageStore = create<TriageState & TriageActions>()(
       resetSession: () => set(initialSession),
     }),
     {
-      name: 'mailflow-triage',
-      storage: accountScopedStorage(),
+      name: STORAGE_KEY,
+      storage: accountScopedStorage(STORAGE_KEY),
       partialize: (state) => ({ mode: state.mode, lastDigestAt: state.lastDigestAt }),
       skipHydration: true,
       onRehydrateStorage: () => () => useTriageStore.setState({ hydrated: true }),

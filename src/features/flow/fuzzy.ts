@@ -1,3 +1,5 @@
+import { foldText } from '@/lib/text-fold';
+
 const BOUNDARY_CHARS = ' -_/:.;@';
 const CONSECUTIVE_BONUS = 2;
 const BOUNDARY_BONUS = 5;
@@ -8,10 +10,10 @@ const LENGTH_PENALTY = 0.01;
 const isVisible = (char: string) => char.trim() !== '';
 
 export const fuzzyScore = (query: string, text: string): number | null => {
-  const needle = [...query.toLowerCase()].filter(isVisible);
+  const needle = [...foldText(query)].filter(isVisible);
   if (needle.length === 0) return 0;
 
-  const hay = text.toLowerCase();
+  const hay = foldText(text);
   let score = 0;
   let from = 0;
   let streak = 0;

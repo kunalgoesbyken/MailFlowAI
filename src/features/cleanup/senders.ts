@@ -1,3 +1,4 @@
+import { foldIgnoringAccents } from '@/lib/text-fold';
 import type { ScannedMessage, SenderStats } from './types';
 
 export type SenderSort = 'count' | 'unread' | 'readRate' | 'recent' | 'name';
@@ -18,12 +19,16 @@ export const SORT_LABELS: Record<SenderSort, string> = {
 
 export const DEFAULT_FILTERS: SenderFilters = { query: '', unsubscribableOnly: false, unreadOnly: false };
 
+const nameCollator = new Intl.Collator(undefined, { sensitivity: 'base', numeric: true });
+
+const displayName = (sender: SenderStats): string => sender.name || sender.email;
+
 const SORTERS: Record<SenderSort, (a: SenderStats, b: SenderStats) => number> = {
   count: (a, b) => b.count - a.count,
   unread: (a, b) => b.unreadCount - a.unreadCount,
   readRate: (a, b) => a.readRate - b.readRate || b.count - a.count,
   recent: (a, b) => b.lastReceivedMs - a.lastReceivedMs,
-  name: (a, b) => (a.name || a.email).localeCompare(b.name || b.email),
+  name: (a, b) => nameCollator.compare(displayName(a), displayName(b)),
 };
 
 export const isUnread = (message: ScannedMessage): boolean => message.labelIds.includes('UNREAD');
@@ -36,15 +41,16 @@ export const groupBySender = (messages: ScannedMessage[]): SenderStats[] => {
 
   for (const message of messages) {
     const unread = isUnread(message);
-    const existing = groups.get(message.senderEmail);
+    const existing = groups.get(message.senderKey);
 
     if (!existing) {
-      groups.set(message.senderEmail, {
+      groups.set(message.senderKey, {
+        key: message.senderKey,
         email: message.senderEmail,
         name: message.senderName,
         count: 1,
         unreadCount: unread ? 1 : 0,
-        readRate: unread ? 0 : 1,
+        readRate: 0,
         lastReceivedMs: message.dateMs,
         unsubscribe: message.unsubscribe,
         messageIds: [message.id],
@@ -57,6 +63,7 @@ export const groupBySender = (messages: ScannedMessage[]): SenderStats[] => {
     existing.messageIds.push(message.id);
     if (message.dateMs >= existing.lastReceivedMs) {
       existing.lastReceivedMs = message.dateMs;
+      existing.email = message.senderEmail;
       existing.name = message.senderName || existing.name;
       existing.unsubscribe = message.unsubscribe ?? existing.unsubscribe;
     } else {
@@ -71,10 +78,10 @@ export const groupBySender = (messages: ScannedMessage[]): SenderStats[] => {
 };
 
 export const filterSenders = (senders: SenderStats[], filters: SenderFilters): SenderStats[] => {
-  const query = filters.query.trim().toLowerCase();
+  const query = foldIgnoringAccents(filters.query.trim());
   return senders.filter(
     (sender) =>
-      (!query || sender.email.includes(query) || sender.name.toLowerCase().includes(query)) &&
+      (!query || foldIgnoringAccents(sender.email).includes(query) || foldIgnoringAccents(sender.name).includes(query)) &&
       (!filters.unsubscribableOnly || sender.unsubscribe !== null) &&
       (!filters.unreadOnly || sender.unreadCount > 0)
   );

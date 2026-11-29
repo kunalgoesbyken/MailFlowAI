@@ -5,7 +5,7 @@ import type { Email } from '@/types/email';
 import { VOICE_LIMITS } from './limits';
 import { buildReplyCompose } from './reply-compose';
 import { useVoiceProfile } from './store';
-import { isFromUser, pickReply, toThreadPayload } from './thread';
+import { expectsReply, pickReply, toThreadPayload } from './thread';
 import { useAiTask } from './useAiTask';
 
 const cache = new Map<string, string[]>();
@@ -45,7 +45,7 @@ export const useSmartReplies = (thread: Email[] | null) => {
 
   const last = thread?.[thread.length - 1];
   const lastId = last?.id;
-  const needsReply = !!last && !isFromUser(last, user?.emailAddress);
+  const needsReply = !!last && expectsReply(last, user?.emailAddress);
 
   useEffect(() => {
     setReplies([]);
