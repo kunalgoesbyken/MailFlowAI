@@ -43,7 +43,7 @@ This works with Gmail only. A copy you deploy shows a setup screen that names an
 ### Triage
 
 - Sorts inbox mail into seven categories (needs reply, FYI, newsletter, receipt, promo, social, calendar). Each category is a Gmail label named `MailFlow/<category>`, so it is visible in Gmail itself.
-- Sorting is opt-in. When it is on, a Sort inbox button sorts unsorted mail in batches, and each batch uses one AI credit.
+- Sorting is opt-in. When it is on, a Sort inbox button sorts unsorted mail. Mail Gmail already sorted, mailing lists and calendar invitations are labeled without AI, and a whole run uses at most one AI credit.
 - Digest: an overview of what arrived since you last looked and what is waiting for your reply.
 
 ### Automations

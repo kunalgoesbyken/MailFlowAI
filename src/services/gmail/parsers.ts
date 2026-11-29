@@ -1,11 +1,13 @@
 import type { Email, EmailAddress, GmailMessage, GmailMessagePayload } from '@/types/email';
 import { parseAddressList } from '@/lib/address';
 import { base64UrlDecode } from '@/lib/base64';
+import { hasBulkPrecedence, hasHeaderValue } from '@/services/mail/header-tokens';
 import { headerValue } from './headers';
 import { collectAttachments } from './attachments';
 
 const PLAIN = 'text/plain';
 const HTML = 'text/html';
+const CALENDAR_TYPES = ['text/calendar', 'application/ics'];
 export const NO_SUBJECT = '(No subject)';
 const UNKNOWN_SENDER: EmailAddress = { email: 'unknown@example.com', name: 'Unknown' };
 
@@ -36,6 +38,9 @@ const findPart = (parts: GmailMessagePayload[], mimeType: string): GmailMessageP
 
 const decodePart = (part: GmailMessagePayload | undefined, isHtml: boolean): ExtractedBody | null =>
   part?.body?.data ? { body: base64UrlDecode(part.body.data), isHtml } : null;
+
+const hasCalendarPart = (payload?: GmailMessagePayload): boolean =>
+  !!payload && (CALENDAR_TYPES.some((type) => isType(payload, type)) || !!payload.parts?.some(hasCalendarPart));
 
 const extractBodyFromParts = (parts: GmailMessagePayload[]): ExtractedBody =>
   decodePart(findPart(parts, PLAIN), false) ?? decodePart(findPart(parts, HTML), true) ?? EMPTY_BODY;
@@ -69,5 +74,7 @@ export const parseMessage = (message: GmailMessage): Email => {
     isUnread: message.labelIds?.includes('UNREAD') ?? false,
     labels: message.labelIds ?? [],
     hasListUnsubscribe: header('List-Unsubscribe') !== '',
+    isBulk: hasHeaderValue(header('List-Id')) || hasBulkPrecedence(header('Precedence')),
+    hasCalendarPart: hasCalendarPart(message.payload),
   };
 };

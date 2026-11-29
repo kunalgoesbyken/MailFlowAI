@@ -176,8 +176,8 @@ The global demo cap bounds the cost of a public demo, no matter how many address
 
 Each user gets `AI_DAILY_CREDITS` credits per UTC day. The counter is keyed by the verified Google address, or by client IP for demo requests, which have no Google account.
 
-- One credit is one user-initiated AI request. A whole assistant chat turn, with all its tool calls, costs one.
-- The credit is reserved before Groq is called and refunded when Groq fails (5xx, network error, timeout, provider rate limit). Requests rejected for being invalid are not refunded.
+- One credit is one user-initiated AI action. A whole assistant chat turn, with all its tool calls, costs one. A batched action (sorting the inbox, the cold email check) is served by a route that opts into runs: the server charges the first request, returns an `x-ai-run` header (a UUID it made up, valid only for that caller), and later requests that send it back are free until the route's batch cap (20 for sorting, 3 for the cold check) or 10 minutes pass. Run ids sent to other routes, or ids the server did not issue, are ignored and charged as usual. A run whose first request fails is refunded and gets no id.
+- The credit is reserved before Groq is called and refunded when Groq fails (5xx, network error, timeout, provider rate limit, answered to the user as "AI is busy, try again in a minute." with the code `ai_busy`). Requests rejected for being invalid are not refunded.
 - When a user has none left, the route answers `429` with `{ "error": "credits_exhausted", "resetAt": "<ISO time>" }`.
 - Every AI response carries `x-ai-credits-remaining`, `x-ai-credits-limit` and `x-ai-credits-reset` (ISO time). `GET /api/ai/credits` returns the same numbers without spending a credit.
 - Counters live in server memory, and expired entries are pruned, so memory stays bounded. On serverless hosts counts are per instance and reset on cold starts, so treat the limit as best effort. Behind your own proxy, set `TRUSTED_PROXY_HOPS`, or every demo visitor shares one allowance.

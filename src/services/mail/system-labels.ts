@@ -13,6 +13,14 @@ export type SystemLabel = (typeof SYSTEM_LABEL)[keyof typeof SYSTEM_LABEL];
 
 export const isSystemLabel = (value: string): value is SystemLabel => (Object.values(SYSTEM_LABEL) as string[]).includes(value);
 
+export const CATEGORY_LABEL = {
+  personal: 'CATEGORY_PERSONAL',
+  social: 'CATEGORY_SOCIAL',
+  promotions: 'CATEGORY_PROMOTIONS',
+  updates: 'CATEGORY_UPDATES',
+  forums: 'CATEGORY_FORUMS',
+} as const;
+
 const CATEGORY_PREFIX = 'CATEGORY_';
 
 const SYSTEM_LABEL_NAME: Record<SystemLabel, string> = {

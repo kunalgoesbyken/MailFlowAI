@@ -16,7 +16,7 @@ import { TAB_ICONS } from './tab-icons';
 type TabEntry = { tab: TriageTab; name: string; count: number | null };
 
 export function TriageBar() {
-  const { run, stop, pending } = useTriageRun();
+  const { run, stop, pending, aiPending } = useTriageRun();
   const inbox = useAppStore((state) => state.emails.inbox);
   const isVisible = useTriageTabsVisible();
   const setSelectedEmailId = useAppStore((state) => state.setSelectedEmailId);
@@ -74,7 +74,7 @@ export function TriageBar() {
         <DigestDialog />
         <TriageSettings />
       </div>
-      <TriageProgress pending={pending} onStop={stop} onRun={run} />
+      <TriageProgress pending={pending} aiPending={aiPending} onStop={stop} onRun={run} />
     </div>
   );
 }

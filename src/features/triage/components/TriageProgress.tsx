@@ -4,11 +4,11 @@ import { Spinner } from '@/components/ui/spinner';
 import { useAiGate } from '@/lib/ai-credits-store';
 import { plural } from '@/lib/plural';
 import { AiCost } from '@/features/assistant/AiCost';
-import { TRIAGE_LIMITS } from '../categories';
 import { useTriageStore } from '../store';
 
 type TriageProgressProps = {
   pending: number;
+  aiPending: number;
   onStop: () => void;
   onRun: () => void;
 };
@@ -21,7 +21,7 @@ function ProgressRow({ children }: { children: ReactNode }) {
   );
 }
 
-export function TriageProgress({ pending, onStop, onRun }: TriageProgressProps) {
+export function TriageProgress({ pending, aiPending, onStop, onRun }: TriageProgressProps) {
   const mode = useTriageStore((state) => state.mode);
   const status = useTriageStore((state) => state.status);
   const done = useTriageStore((state) => state.done);
@@ -29,16 +29,18 @@ export function TriageProgress({ pending, onStop, onRun }: TriageProgressProps) 
   const message = useTriageStore((state) => state.message);
 
   const aiGate = useAiGate();
-  const batchSize = `${TRIAGE_LIMITS.maxBatch} emails`;
+  const needsAi = aiPending > 0;
+  const gate = { disabled: needsAi && aiGate.disabled, title: needsAi ? aiGate.title : undefined };
+  const cost = <AiCost credits={needsAi ? 1 : 0} />;
 
   if (status === 'idle') {
     if (mode !== 'on' || pending === 0) return null;
     return (
       <ProgressRow>
         <span className="tabular-nums">{plural(pending, 'email')} unsorted</span>
-        <Button variant="outline" size="sm" disabled={aiGate.disabled} title={aiGate.title} onClick={onRun}>
+        <Button variant="outline" size="sm" disabled={gate.disabled} title={gate.title} onClick={onRun}>
           Sort inbox
-          <AiCost per={batchSize} />
+          {cost}
         </Button>
       </ProgressRow>
     );
@@ -58,20 +60,20 @@ export function TriageProgress({ pending, onStop, onRun }: TriageProgressProps) 
       {status === 'paused' && (
         <>
           <span>{message ?? 'Sorting paused'}</span>
-          <Button variant="ghost" size="sm" disabled={aiGate.disabled} title={aiGate.title} onClick={onRun}>
+          <Button variant="ghost" size="sm" disabled={gate.disabled} title={gate.title} onClick={onRun}>
             Resume
-            <AiCost per={batchSize} />
+            {cost}
           </Button>
         </>
       )}
       {status === 'error' && (
         <>
-          <span className="max-w-48 truncate text-error" title={message ?? undefined}>
-            Sorting failed
+          <span className="max-w-64 truncate text-error" title={message ?? undefined}>
+            {message ?? 'Sorting failed'}
           </span>
-          <Button variant="ghost" size="sm" disabled={aiGate.disabled} title={aiGate.title} onClick={onRun}>
+          <Button variant="ghost" size="sm" disabled={gate.disabled} title={gate.title} onClick={onRun}>
             Retry
-            <AiCost per={batchSize} />
+            {cost}
           </Button>
         </>
       )}

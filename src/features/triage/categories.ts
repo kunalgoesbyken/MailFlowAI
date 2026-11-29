@@ -22,43 +22,43 @@ export const TRIAGE_META: Record<TriageCategory, CategoryMeta> = {
     labelName: 'Needs reply',
     tabName: 'Needs reply',
     badgeName: 'Reply',
-    description: 'A real person asks the recipient a question or expects an answer or action from them. Cold outreach is promo, even when it asks a question.',
+    description: 'A person asks the recipient something or expects an answer or action. Cold outreach is promo, even with a question.',
   },
   fyi: {
     labelName: 'FYI',
     tabName: 'FYI',
     badgeName: 'FYI',
-    description: 'Informational or automated notices that need no response: alerts, status updates, confirmations, replies that close a thread.',
+    description: 'Automated or informational notices that need no response: alerts, status updates, confirmations, thread-closing replies.',
   },
   newsletter: {
     labelName: 'Newsletter',
     tabName: 'Newsletters',
     badgeName: 'Newsletter',
-    description: 'Subscribed editorial content, digests and bulk mailings meant to be read.',
+    description: 'Subscribed editorial content and digests meant to be read.',
   },
   receipt: {
     labelName: 'Receipt',
     tabName: 'Receipts',
     badgeName: 'Receipt',
-    description: 'Orders, invoices, payment confirmations, shipping and billing notices.',
+    description: 'Orders, invoices, payments, shipping and billing notices.',
   },
   promo: {
     labelName: 'Promo',
     tabName: 'Promo',
     badgeName: 'Promo',
-    description: 'Marketing, sales, offers, product announcements and cold outreach.',
+    description: 'Marketing, offers, product announcements and cold outreach.',
   },
   social: {
     labelName: 'Social',
     tabName: 'Social',
     badgeName: 'Social',
-    description: 'Notifications from social networks, community platforms and collaboration tools about people or activity.',
+    description: 'Notifications from social networks, communities and collaboration tools.',
   },
   calendar: {
     labelName: 'Calendar',
     tabName: 'Calendar',
     badgeName: 'Calendar',
-    description: 'Meeting invitations, event updates, reminders and scheduling messages.',
+    description: 'Invitations, event updates, reminders and scheduling.',
   },
 };
 
@@ -70,15 +70,19 @@ export const CATEGORY_NAME_LIST = `${categoryNames.slice(0, -1).join(', ')} or $
 
 export const TRIAGE_LIMITS = {
   maxBatch: 25,
+  maxRunEmails: 500,
   maxDigestEmails: 40,
   digestWaiting: 15,
   maxIdChars: 128,
-  maxFromChars: 120,
-  maxSubjectChars: 200,
-  maxSnippetChars: 240,
+  maxRuledPerStep: 200,
+  maxFromChars: 80,
+  maxSubjectChars: 120,
+  maxSnippetChars: 120,
   maxOverviewChars: 600,
   maxNoteChars: 200,
 } as const;
+
+export const TRIAGE_RUN_BATCHES = Math.ceil(TRIAGE_LIMITS.maxRunEmails / TRIAGE_LIMITS.maxBatch);
 
 export const isTriageCategory = (value: unknown): value is TriageCategory =>
   typeof value === 'string' && (TRIAGE_CATEGORIES as readonly string[]).includes(value);

@@ -201,6 +201,18 @@ test.describe('cold email', () => {
     await expect(ask).toBeEnabled();
   });
 
+  test('a busy AI is reported as busy when checking unsure mail', async ({ demoPage: page, aiCalls }) => {
+    await mockAi(page, aiCalls, '/api/ai/cold', (route) => route.fulfill({ status: 429, json: { error: 'ai_busy' } }));
+    await scan(page);
+    await page.getByRole('tab', { name: 'Cold email' }).click();
+    await page.getByRole('button', { name: 'Find cold emails' }).click();
+    const ask = page.getByRole('button', { name: /^Ask AI about \d+ unsure/ });
+    test.skip((await ask.count()) === 0, 'demo data produced no borderline mail');
+    await ask.click();
+    await expect(toast(page, 'AI is busy, try again in a minute.')).toBeVisible();
+    await expect(ask).toBeEnabled();
+  });
+
   test('AI verdicts only apply to the ids that were sent, never to injected ids', async ({ demoPage: page, aiCalls }) => {
     await mockAi(page, aiCalls, '/api/ai/cold', async (route, call) => {
       const items = (call.body as { items: { id: string }[] }).items;

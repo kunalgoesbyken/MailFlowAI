@@ -1,14 +1,18 @@
 import { aiPost } from '@/lib/ai-client';
 import { UserFacingError } from '@/lib/errors';
+import { createSessionCache } from '@/lib/session-cache';
 import { formatCount } from '@/lib/format';
 import { senderLabel } from '@/lib/sender';
 import { MINUTE_MS } from '@/lib/time';
 import { percent, type Insights, type SenderRow } from './compute';
 import { DIGEST_LIMITS, SENDER_ID_PREFIX } from './limits';
-import { digestResponseSchema, type DigestSuggestionOutput } from './schemas';
+import { digestResponseSchema, type DigestResponse, type DigestSuggestionOutput } from './schemas';
 import type { DigestRequest, DigestSender, Suggestion, SuggestionKind, WeeklyDigest } from './types';
 
 const MIN_SENDER_VOLUME = 2;
+const DIGEST_CACHE_SIZE = 5;
+
+const digestCache = createSessionCache<DigestResponse>(DIGEST_CACHE_SIZE);
 const UNREADABLE_DIGEST = 'The AI sent back a digest MailFlow cannot read. Try again.';
 
 const truncateChars = (text: string, max: number): string => Array.from(text).slice(0, max).join('');
@@ -140,11 +144,17 @@ const mergeSuggestions = (ai: Suggestion[], fallback: Suggestion[]): Suggestion[
   return merged;
 };
 
-export const requestDigest = async (insights: Insights, signal: AbortSignal): Promise<WeeklyDigest> => {
-  const { request, senders } = buildDigestRequest(insights, navigator.language);
+const fetchDigest = async (request: DigestRequest, signal: AbortSignal): Promise<DigestResponse> => {
   const parsed = digestResponseSchema.safeParse(await aiPost<unknown>('/api/ai/insights', request, signal));
   if (!parsed.success) throw new UserFacingError(UNREADABLE_DIGEST);
-  const response = parsed.data;
+  return parsed.data;
+};
+
+export const requestDigest = async (insights: Insights, signal: AbortSignal): Promise<WeeklyDigest> => {
+  const { request, senders } = buildDigestRequest(insights, navigator.language);
+  const key = JSON.stringify(request);
+  const response = digestCache.get(key) ?? (await fetchDigest(request, signal));
+  digestCache.set(key, response);
   const ai = response.suggestions.flatMap((output) => toSuggestion(output, senders) ?? []);
   return {
     summary: response.summary,

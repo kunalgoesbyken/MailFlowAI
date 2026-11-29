@@ -282,11 +282,11 @@ test.describe('assistant failures', () => {
     await expect(sendButton(page)).toBeEnabled();
   });
 
-  test('429 rate limit asks the user to wait and offers no key', async ({ demoPage: page, aiCalls }) => {
-    await mockChat(page, aiCalls, (route) => route.fulfill({ status: 429, json: { error: 'rate_limited' } }));
+  test('429 from the AI provider says the AI is busy and offers no key', async ({ demoPage: page, aiCalls }) => {
+    await mockChat(page, aiCalls, (route) => route.fulfill({ status: 429, json: { error: 'ai_busy' } }));
     await openAssistant(page);
     await ask(page, 'hi');
-    await expect(errorNotice(page)).toHaveText('The assistant is rate limited right now. Wait a moment and try again.');
+    await expect(errorNotice(page)).toHaveText('AI is busy, try again in a minute.');
     await expect(errorNotice(page).getByRole('button')).toHaveCount(0);
     await expect(sendButton(page)).toBeVisible();
   });
@@ -319,11 +319,11 @@ test.describe('assistant failures', () => {
 
   test('an error chunk in the stream is mapped to a readable message', async ({ demoPage: page, aiCalls }) => {
     await mockChat(page, aiCalls, (route) =>
-      fulfillStream(route, uiStream([{ type: 'start', messageId: 'm' }, { type: 'error', errorText: 'rate_limited' }]))
+      fulfillStream(route, uiStream([{ type: 'start', messageId: 'm' }, { type: 'error', errorText: 'ai_busy' }]))
     );
     await openAssistant(page);
     await ask(page, 'hi');
-    await expect(errorNotice(page)).toContainText('rate limited');
+    await expect(errorNotice(page)).toHaveText('AI is busy, try again in a minute.');
   });
 
   test('a truncated stream keeps the partial answer and the input usable', async ({ demoPage: page, aiCalls }) => {

@@ -1,7 +1,8 @@
 import { getMailProvider } from '@/features/flow/mail-service';
 import { useAppStore } from '@/store';
 import { classifyEmails } from './api';
-import type { TriageCategory } from './categories';
+import { TRIAGE_LIMITS, type TriageCategory } from './categories';
+import { repliedThreadIds, splitByStructure } from './classify';
 import { createLabelService } from './label-service';
 import type { RunnerDeps } from './runner';
 import { selectCandidates, toTriageInput } from './selectors';
@@ -27,8 +28,14 @@ export const createRunnerDeps = (): RunnerDeps => ({
   },
   nextBatch: (size) => {
     const { labelIndex, attempted } = useTriageStore.getState();
-    const candidates = selectCandidates(useAppStore.getState().emails.inbox, labelIndex, attempted);
-    return { batch: candidates.slice(0, size).map(toTriageInput), remaining: candidates.length };
+    const { inbox, sent } = useAppStore.getState().emails;
+    const candidates = selectCandidates(inbox, labelIndex, attempted);
+    const { ruled, needsAi } = splitByStructure(candidates, repliedThreadIds(sent));
+    return {
+      ruled: ruled.slice(0, TRIAGE_LIMITS.maxRuledPerStep),
+      batch: needsAi.slice(0, size).map(toTriageInput),
+      remaining: candidates.length,
+    };
   },
   classify: classifyEmails,
   assign: assignCategory,

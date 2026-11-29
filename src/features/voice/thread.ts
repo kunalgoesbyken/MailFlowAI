@@ -29,16 +29,21 @@ const isoDate = (email: Email): string => {
   return Number.isNaN(time) ? '' : new Date(time).toISOString();
 };
 
-export const toThreadPayload = (thread: Email[], userEmail: string | undefined, max: number): ThreadMessage[] =>
+export const toThreadPayload = (
+  thread: Email[],
+  userEmail: string | undefined,
+  max: number,
+  newestChars: number = VOICE_LIMITS.messageChars
+): ThreadMessage[] =>
   [...thread]
     .sort((a, b) => timeOf(b) - timeOf(a))
     .slice(0, max)
-    .map((email) => ({
+    .map((email, index) => ({
       from: senderLabel(email.from),
       fromMe: isFromUser(email, userEmail),
       date: isoDate(email),
       subject: email.subject,
-      body: cleanedBody(email, VOICE_LIMITS.messageChars),
+      body: cleanedBody(email, index === 0 ? newestChars : VOICE_LIMITS.olderMessageChars),
     }));
 
 export const pickReply = (thread: Email[], userEmail: string | undefined): { email: Email; to: string } => {

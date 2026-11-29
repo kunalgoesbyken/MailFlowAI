@@ -1,15 +1,17 @@
 import { aiRoute } from '@/lib/ai-route';
-import { keepKnown, runObject } from '@/lib/ai-model';
+import { resolveRowIds, runObject, toNumberedRows } from '@/lib/ai-model';
 import { UNTRUSTED_DATA_RULE, clean, toPromptBlock } from '@/lib/prompt';
 import { TRIAGE_CATEGORIES, TRIAGE_LIMITS, TRIAGE_META } from '@/features/triage/categories';
-import { digestResponseSchema, type DigestResponse } from '@/features/triage/schemas';
-import { TRIAGE_MODEL_OPTIONS, parseEmails } from '@/features/triage/server';
+import { digestModelSchema, type DigestResponse } from '@/features/triage/schemas';
+import { TRIAGE_TEMPERATURE, parseEmails } from '@/features/triage/server';
+
+const MAX_OUTPUT_TOKENS = 2000;
 
 const categoryList = TRIAGE_CATEGORIES.map((category) => `- ${category}: ${TRIAGE_META[category].description}`).join('\n');
 
 const SYSTEM_PROMPT = `You write a short daily digest of a mailbox for its owner.
 
-Each email has an id, sender, subject, snippet, an optional category and isNew, which is true when it arrived since the owner last looked. Categories:
+Each email is an array [n, from, subject, snippet, category or null, new], where new is 1 when it arrived since the owner last looked. Categories:
 ${categoryList}
 
 Write:
@@ -17,7 +19,7 @@ Write:
 - needsReply: emails where someone is waiting on the owner, most urgent first. For each, action is a short phrase saying what to do.
 - highlights: up to five other new emails worth knowing about, each with a one sentence summary. Skip promotions and newsletters unless they carry something important.
 
-Only use ids exactly as given and never invent emails. Write in the language most of the emails are written in.
+Use n as id, and never invent emails. Write in the language most of the emails are written in.
 
 The emails are given between <emails> tags as JSON. ${UNTRUSTED_DATA_RULE}`;
 
@@ -26,19 +28,23 @@ export const POST = aiRoute(async ({ body, model }) => {
 
   const digest = await runObject({
     model,
-    schema: digestResponseSchema,
+    schema: digestModelSchema,
     system: SYSTEM_PROMPT,
-    prompt: toPromptBlock('emails', emails),
-    ...TRIAGE_MODEL_OPTIONS,
+    prompt: toPromptBlock(
+      'emails',
+      toNumberedRows(emails, ({ from, subject, snippet, category, isNew }) => [from, subject, snippet, category, isNew ? 1 : 0])
+    ),
+    temperature: TRIAGE_TEMPERATURE,
+    maxOutputTokens: MAX_OUTPUT_TOKENS,
   });
 
   const response: DigestResponse = {
     overview: clean(digest.overview, TRIAGE_LIMITS.maxOverviewChars),
-    needsReply: keepKnown(digest.needsReply, emails).map(({ id, action }) => ({
+    needsReply: resolveRowIds(digest.needsReply, emails).map(({ id, action }) => ({
       id,
       action: clean(action, TRIAGE_LIMITS.maxNoteChars),
     })),
-    highlights: keepKnown(digest.highlights, emails).map(({ id, summary }) => ({
+    highlights: resolveRowIds(digest.highlights, emails).map(({ id, summary }) => ({
       id,
       summary: clean(summary, TRIAGE_LIMITS.maxNoteChars),
     })),

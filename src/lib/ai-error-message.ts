@@ -3,6 +3,8 @@ import { creditsUsedMessage, useAiCredits } from './ai-credits-store';
 import { AiError, UserFacingError } from './errors';
 
 const NOT_CONFIGURED_MESSAGE = 'AI is not configured on this server.';
+const BUSY_MESSAGE = 'AI is busy, try again in a minute.';
+const CAPACITY_MESSAGE = 'AI has hit its limit for now. Try again later.';
 
 const MESSAGES_BY_STATUS: Record<number, string> = {
   400: 'The request was rejected.',
@@ -20,6 +22,8 @@ const FALLBACK_MESSAGE = 'Something went wrong. Try again.';
 
 export const describeAiCode = (code: string): string | null => {
   if (code === AI_ERROR.notConfigured) return NOT_CONFIGURED_MESSAGE;
+  if (code === AI_ERROR.busy) return BUSY_MESSAGE;
+  if (code === AI_ERROR.capacity) return CAPACITY_MESSAGE;
   if (code === AI_ERROR.creditsMisconfigured) return `${code}.`;
   if (code === AI_ERROR.creditsExhausted) return creditsUsedMessage(useAiCredits.getState().resetAt);
   return null;
