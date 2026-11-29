@@ -1,15 +1,15 @@
 import { useCallback, useMemo } from 'react';
 import { toast } from 'sonner';
+import { plural } from '@/lib/plural';
 import { BULK_ACTIONS, type BulkActionKind } from './actions';
 import { buildColdRows, type ColdRow } from './cold';
 import { analyzeCold, askAiAboutBorderline, planColdLabel } from './cold-actions';
-import { plural } from './feedback';
 import { runLabelChange } from './label-change';
 import type { Plan } from './plan';
 import { cancelScan, startScan } from './scan';
 import { filterSenders, groupBySender, isInInbox, sortSenders } from './senders';
 import { useCleanupStore } from './store';
-import type { ScannedMessage, SenderStats } from './types';
+import type { ScannedMessage } from './types';
 import { planBulkUnsubscribe, unsubscribeWithFollowUp } from './unsubscribe-actions';
 
 const toggled = (set: ReadonlySet<string>, value: string): Set<string> => {
@@ -73,11 +73,8 @@ export const useCleanup = () => {
   );
 
   const selectedSenderStats = useMemo(
-    () =>
-      [...state.selectedSenders]
-        .map((key) => sendersByKey.get(key))
-        .filter((sender): sender is SenderStats => sender !== undefined),
-    [state.selectedSenders, sendersByKey]
+    () => senders.filter((sender) => state.selectedSenders.has(sender.key)),
+    [senders, state.selectedSenders]
   );
 
   const toggleSender = useCallback(
@@ -94,11 +91,14 @@ export const useCleanup = () => {
     (kind: BulkActionKind, keys: string[]): Plan | null => planForSenders(activeMessages, kind, keys),
     [activeMessages]
   );
+  const planSelectedAction = (kind: BulkActionKind): Plan | null =>
+    planSenderAction(kind, selectedSenderStats.map((sender) => sender.key));
 
   return {
     ...state,
     senders,
     sendersByKey,
+    selectedSenderStats,
     coldRows,
     startScan,
     cancelScan,
@@ -106,6 +106,7 @@ export const useCleanup = () => {
     setSelectedSenders,
     toggleCold,
     planSenderAction,
+    planSelectedAction,
     unsubscribeWithFollowUp,
     planBulkUnsubscribe: () => planBulkUnsubscribe(selectedSenderStats),
     analyzeCold,

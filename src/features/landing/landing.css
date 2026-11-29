@@ -1,8 +1,3 @@
-/* Hallmark · shape: Workbench · genre: modern-minimal · theme: Cobalt (deal 2/3, seed free-open-source-gmail-client-1a78·68909bb1·2026-11-27·r0) · job: try · draw: fae44a
- * hero: Settled · nav: edge-aligned · footer: index columns · imagery: screenshots 4 (demo mailbox, cropped per breakpoint) · signature: the try-the-demo key beside the real demo inbox it opens
- * axes: light/grotesk-sans/cool · posture: restrained · contrast: pass · fold: pass · modes: light+dark · v2.0.0 */
-/* Hallmark · pre-emit critique: P4 H4 E4 S4 R5 V4 · weakest: P, a plain product page; it argues through the label list and the runs-on table that nothing lives outside gmail and your browser */
-/* Hallmark · dismissed 58 · the flagged window straddles the labels split and the feature index, counting the gmail label paths read from code; the feature index alone holds about seventy words */
 @import url("./tokens.css");
 
 html, body { overflow-x: clip; }

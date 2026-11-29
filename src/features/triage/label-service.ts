@@ -3,7 +3,7 @@ import { categoryFromLabelName, labelNameFor, type TriageCategory } from './cate
 
 export type LabelIndex = ReadonlyMap<string, TriageCategory>;
 
-export type LabelRef = Pick<GmailLabel, 'id' | 'name'>;
+type LabelRef = Pick<GmailLabel, 'id' | 'name'>;
 
 export type LabelSource = {
   listLabels(): Promise<LabelRef[]>;
@@ -11,7 +11,7 @@ export type LabelSource = {
   batchModifyMessages(ids: string[], addLabels: string[], removeLabels: string[]): Promise<void>;
 };
 
-export type LabelAssignment = { added: string; removed: string[] };
+type LabelAssignment = { added: string; removed: string[] };
 
 export type LabelService = {
   load(): Promise<LabelIndex>;

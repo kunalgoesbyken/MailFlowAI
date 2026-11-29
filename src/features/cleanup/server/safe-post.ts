@@ -3,7 +3,7 @@ import { request } from 'node:https';
 import { BlockList, isIP } from 'node:net';
 import { ONE_CLICK_VALUE } from '../unsubscribe';
 
-export type SendOptions = {
+type SendOptions = {
   url: URL;
   address: string;
   method: 'POST' | 'GET';
@@ -11,7 +11,7 @@ export type SendOptions = {
   timeoutMs: number;
 };
 
-export type SendResult = { status: number; location?: string };
+type SendResult = { status: number; location?: string };
 
 export type PostDeps = {
   resolve: (hostname: string) => Promise<string[]>;
@@ -23,7 +23,7 @@ export type PostResult = { status: number; redirects: number };
 export class UnsafeUrlError extends Error {}
 export class UnreachableError extends Error {}
 
-export const LIMITS = {
+const LIMITS = {
   maxUrlLength: 2048,
   maxRedirects: 3,
   hopTimeoutMs: 5000,
@@ -85,7 +85,7 @@ const blocked = new BlockList();
 for (const [network, prefix] of BLOCKED_V4) blocked.addSubnet(network, prefix, 'ipv4');
 for (const [network, prefix] of BLOCKED_V6) blocked.addSubnet(network, prefix, 'ipv6');
 
-export const isPublicAddress = (address: string): boolean => {
+const isPublicAddress = (address: string): boolean => {
   const family = isIP(address);
   if (family === 0) return false;
   try {
@@ -97,7 +97,7 @@ export const isPublicAddress = (address: string): boolean => {
 
 const unsafe = (reason: string): UnsafeUrlError => new UnsafeUrlError(reason);
 
-export const parsePublicUrl = (raw: unknown): URL => {
+const parsePublicUrl = (raw: unknown): URL => {
   if (typeof raw !== 'string' || raw.length === 0 || raw.length > LIMITS.maxUrlLength) {
     throw unsafe('Invalid URL');
   }

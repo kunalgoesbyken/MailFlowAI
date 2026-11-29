@@ -1,10 +1,10 @@
 import { getToolName, isToolUIPart, type UIMessage } from 'ai';
 import type { z } from 'zod';
 import { useAppStore } from '@/store';
-import type { ComposeDraft } from '@/types/store';
+import type { ComposeDraft } from '@/store/types';
 import { clearComposeAttachments } from '@/features/attachments/compose-store';
 import { findEmail } from '@/features/flow/selection';
-import { buildReplyCompose } from '@/features/voice/reply-compose';
+import { buildReplyCompose } from '@/features/mail/compose/reply-compose';
 import { pickReply } from '@/features/voice/thread';
 import { APP_TOOL_INPUTS } from './chat-tools';
 

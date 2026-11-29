@@ -4,7 +4,7 @@ import { DEFAULT_FILTERS, type SenderFilters, type SenderSort } from './senders'
 import type { ColdVerdict, ScanProgress, ScannedMessage } from './types';
 
 export type CleanupTab = 'senders' | 'cold';
-export type ScanPhase = 'idle' | 'scanning' | 'ready';
+type ScanPhase = 'idle' | 'scanning' | 'ready';
 
 export type FollowUp = { key: string; name: string };
 
@@ -33,7 +33,7 @@ type CleanupStore = CleanupState & {
   reset: () => void;
 };
 
-export const DEFAULT_SCAN_LIMIT = 500;
+const DEFAULT_SCAN_LIMIT = 500;
 
 const initialState = (): CleanupState => ({
   tab: 'senders',

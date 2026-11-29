@@ -1,13 +1,13 @@
 import { toast } from 'sonner';
 import { useAppStore } from '@/store';
-import { plural, toastError } from './feedback';
+import { senderLabel } from '@/features/safe-html/sender-label';
+import { plural } from '@/lib/plural';
+import { toastError } from './feedback';
 import type { Plan } from './plan';
 import { cleanupService } from './service';
 import { useCleanupStore } from './store';
 import type { MailtoTarget, SenderStats } from './types';
 import { resolveUnsubscribeAction } from './unsubscribe';
-
-const senderLabel = (sender: SenderStats): string => sender.name || sender.email;
 
 const composeUnsubscribeMail = (target: MailtoTarget): void => {
   useAppStore.getState().openCompose(target);

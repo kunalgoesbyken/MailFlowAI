@@ -1,6 +1,6 @@
-import { AiError } from '@/lib/ai-client';
+import { AiError } from './ai-client';
 
-export class VoiceError extends Error {}
+export class UserFacingError extends Error {}
 
 const GROQ_KEY_HINT = 'If you added your own Groq key, check that it is correct.';
 
@@ -19,7 +19,7 @@ const MESSAGES_BY_STATUS: Record<number, string> = {
 const FALLBACK_MESSAGE = 'Something went wrong. Try again.';
 
 export const describeAiError = (error: unknown): string => {
-  if (error instanceof VoiceError) return error.message;
+  if (error instanceof UserFacingError) return error.message;
   if (error instanceof AiError) return MESSAGES_BY_STATUS[error.status] ?? FALLBACK_MESSAGE;
   return FALLBACK_MESSAGE;
 };

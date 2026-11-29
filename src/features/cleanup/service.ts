@@ -9,7 +9,7 @@ import type {
   UnsubscribeResult,
 } from './types';
 
-export type ScanOptions = {
+type ScanOptions = {
   signal: AbortSignal;
   onProgress: (progress: ScanProgress) => void;
 };

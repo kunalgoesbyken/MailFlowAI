@@ -101,12 +101,3 @@ export type DigestEmailInput = TriageEmailInput & {
   isNew: boolean;
 };
 
-export type TriageResult = { id: string; category: TriageCategory };
-
-export type TriageResponse = { results: TriageResult[] };
-
-export type DigestResponse = {
-  overview: string;
-  needsReply: { id: string; action: string }[];
-  highlights: { id: string; summary: string }[];
-};

@@ -20,7 +20,8 @@ const PRINTABLE_ASCII_MIN = 0x20;
 const PRINTABLE_ASCII_MAX = 0x7e;
 const ASCII_LIMIT = 0x80;
 const FALLBACK_CHAR = '_';
-const UNSAFE_FILENAME_CHARS = new Set(['/', '\\']);
+const PATH_SEPARATORS = ['/', '\\'];
+const DOT = '.';
 const UNSAFE_QUOTED_CHARS = new Set(['"', '\\']);
 const MIME_TOKEN_CHARS = new Set('abcdefghijklmnopqrstuvwxyz0123456789!#$&^_.+-');
 const ATTR_CHARS = new Set('ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!#$&+-.^_`|~');
@@ -42,14 +43,18 @@ const base64Lines = (bytes: Uint8Array): string[] => {
   return chunks.length ? chunks : [CRLF];
 };
 
+const lastPathSegment = (name: string): string =>
+  name.slice(Math.max(...PATH_SEPARATORS.map((separator) => name.lastIndexOf(separator))) + 1);
+
+const isOnlyDots = (name: string): boolean => Array.from(name).every((char) => char === DOT);
+
 export const cleanFilename = (name: string): string => {
-  const cleaned = Array.from(name)
+  const cleaned = Array.from(lastPathSegment(name))
     .filter((char) => !isControl(char.codePointAt(0) ?? 0))
-    .map((char) => (UNSAFE_FILENAME_CHARS.has(char) ? FALLBACK_CHAR : char))
     .slice(0, MAX_FILENAME_LENGTH)
     .join('')
     .trim();
-  return cleaned || DEFAULT_FILENAME;
+  return cleaned && !isOnlyDots(cleaned) ? cleaned : DEFAULT_FILENAME;
 };
 
 export const sanitizeMimeType = (value: string): string => {

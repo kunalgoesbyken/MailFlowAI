@@ -1,8 +1,10 @@
-import type { GmailHeader, GmailMessage } from '@/types/email';
+import type { GmailHeader, GmailMessage, GmailMessagePayload } from '@/types/email';
 import { toBase64Url } from '@/services/gmail/base64';
 import { DEMO_USER_NAME } from './data';
 import { DEMO_ACCOUNT } from './is-demo';
 import type { SearchableMessage } from './search';
+
+export type DemoFile = { filename: string; mimeType: string; data: string; size: number };
 
 export type StoredMessage = {
   id: string;
@@ -13,6 +15,7 @@ export type StoredMessage = {
   body: string;
   html: boolean;
   snippet: string;
+  files: DemoFile[];
 };
 
 export type StoredLabel = { id: string; name: string; type: 'system' | 'user' };
@@ -25,6 +28,7 @@ export type DemoMailbox = {
 
 export const ME = `${DEMO_USER_NAME} <${DEMO_ACCOUNT}>`;
 const MESSAGE_ID_DOMAIN = 'mailflow.demo';
+const MULTIPART_TYPE = 'multipart/mixed';
 const SNIPPET_CHARS = 140;
 
 export const messageIdFor = (id: string): string => `<${id}@${MESSAGE_ID_DOMAIN}>`;
@@ -50,6 +54,29 @@ export const findLabelByName = (mailbox: DemoMailbox, name: string): StoredLabel
   return undefined;
 };
 
+export const fileIdFor = (index: number): string => `file-${index + 1}`;
+
+const bodyPart = (message: StoredMessage, mimeType: string): GmailMessagePayload => ({
+  mimeType,
+  body: { data: toBase64Url(message.body), size: message.body.length },
+});
+
+const filePart = (file: DemoFile, index: number): GmailMessagePayload => ({
+  partId: String(index + 1),
+  filename: file.filename,
+  mimeType: file.mimeType,
+  body: { attachmentId: fileIdFor(index), size: file.size },
+});
+
+const fullPayload = (message: StoredMessage, mimeType: string): GmailMessagePayload => {
+  if (!message.files.length) return { ...bodyPart(message, mimeType), headers: message.headers };
+  return {
+    mimeType: MULTIPART_TYPE,
+    headers: message.headers,
+    parts: [{ partId: '0', ...bodyPart(message, mimeType) }, ...message.files.map(filePart)],
+  };
+};
+
 export const toResource = (message: StoredMessage, format: string, metadataHeaders: string[]): GmailMessage => {
   const resource: GmailMessage = {
     id: message.id,
@@ -64,12 +91,9 @@ export const toResource = (message: StoredMessage, format: string, metadataHeade
   if (format === 'metadata') {
     const wanted = new Set(metadataHeaders.map((name) => name.toLowerCase()));
     const headers = wanted.size ? message.headers.filter((header) => wanted.has(header.name.toLowerCase())) : message.headers;
-    return { ...resource, payload: { mimeType, headers } };
+    return { ...resource, payload: { mimeType: message.files.length ? MULTIPART_TYPE : mimeType, headers } };
   }
-  return {
-    ...resource,
-    payload: { mimeType, headers: message.headers, body: { data: toBase64Url(message.body), size: message.body.length } },
-  };
+  return { ...resource, payload: fullPayload(message, mimeType) };
 };
 
 export const toSearchable = (message: StoredMessage): SearchableMessage => ({

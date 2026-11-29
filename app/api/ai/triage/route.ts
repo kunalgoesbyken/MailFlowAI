@@ -1,18 +1,9 @@
-import { z } from 'zod';
 import { aiRoute } from '@/lib/ai-route';
 import { keepKnown, runObject } from '@/lib/ai-model';
 import { UNTRUSTED_DATA_RULE, toPromptBlock } from '@/lib/prompt';
-import {
-  TRIAGE_CATEGORIES,
-  TRIAGE_LIMITS,
-  TRIAGE_META,
-  type TriageResponse,
-} from '@/features/triage/categories';
+import { TRIAGE_CATEGORIES, TRIAGE_LIMITS, TRIAGE_META } from '@/features/triage/categories';
+import { triageResponseSchema, type TriageResponse } from '@/features/triage/schemas';
 import { TRIAGE_MODEL_OPTIONS, parseEmails } from '@/features/triage/server';
-
-const resultSchema = z.object({
-  results: z.array(z.object({ id: z.string(), category: z.enum(TRIAGE_CATEGORIES) })),
-});
 
 const categoryList = TRIAGE_CATEGORIES.map((category) => `- ${category}: ${TRIAGE_META[category].description}`).join('\n');
 
@@ -30,7 +21,7 @@ export const POST = aiRoute(async ({ body, model }) => {
 
   const { results } = await runObject({
     model,
-    schema: resultSchema,
+    schema: triageResponseSchema,
     system: SYSTEM_PROMPT,
     prompt: toPromptBlock(
       'emails',

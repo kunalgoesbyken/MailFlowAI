@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import dayjs from 'dayjs';
 import { Loader2, Newspaper } from 'lucide-react';
 import { useAppStore } from '@/store';
+import { formatFullDate } from '@/lib/utils';
 import type { Email } from '@/types/email';
 import { Button } from '@/components/ui/button';
 import {
@@ -11,8 +11,10 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { senderLabel } from '@/features/safe-html/sender-label';
 import { fetchDigest } from '../api';
-import { TRIAGE_META, type DigestResponse, type TriageCategory } from '../categories';
+import { TRIAGE_META, type TriageCategory } from '../categories';
+import type { DigestResponse } from '../schemas';
 import { buildDigestInput } from '../selectors';
 import { useTriageStore } from '../store';
 
@@ -92,7 +94,7 @@ export function DigestDialog() {
             <DialogTitle>Your digest</DialogTitle>
             <DialogDescription>
               {state.status === 'ready'
-                ? `Since ${dayjs(state.view.since).format('MMM D, HH:mm')}`
+                ? `Since ${formatFullDate(new Date(state.view.since))}`
                 : 'What needs a reply and what arrived since you last checked.'}
             </DialogDescription>
           </DialogHeader>
@@ -179,7 +181,7 @@ function DigestSection({ title, rows, rowFor, onOpen }: DigestSectionProps) {
               className="flex w-full flex-col gap-0.5 rounded-md px-2 py-1.5 text-left hover:bg-neutral-100 dark:hover:bg-neutral-900"
             >
               <span className="truncate font-medium">
-                {email.from.name || email.from.email}
+                {senderLabel(email.from)}
                 <span className="font-normal text-neutral-500"> - {email.subject}</span>
               </span>
               <span className="text-neutral-600 dark:text-neutral-400">{note}</span>

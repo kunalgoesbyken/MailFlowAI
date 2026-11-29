@@ -1,8 +1,8 @@
 import { create } from 'zustand';
 import { useAppStore } from '@/store';
 import { getAccount } from '@/features/flow/account';
-import { runPool } from '@/features/cleanup/pool';
-import { describeAiError } from '@/features/voice/errors';
+import { runPool } from '@/lib/pool';
+import { describeAiError } from '@/lib/ai-error-message';
 import { SNAPSHOT_VERSION, readSnapshot, writeSnapshot } from './cache';
 import { computeInsights } from './compute';
 import { requestDigest } from './digest';
@@ -11,13 +11,15 @@ import { toRecord } from './parse';
 import { openInsightsSource } from './source';
 import type { InsightsSnapshot, MessageRecord, ScanProgress } from './types';
 
-export type InsightsStatus = 'idle' | 'loading' | 'scanning';
+type ScanState = { status: 'idle' } | { status: 'loading' } | { status: 'scanning'; progress: ScanProgress };
+
+const IDLE: ScanState = { status: 'idle' };
+const LOADING: ScanState = { status: 'loading' };
 
 type InsightsState = {
   account: string | null;
   snapshot: InsightsSnapshot | null;
-  status: InsightsStatus;
-  progress: ScanProgress | null;
+  scan: ScanState;
   error: string | null;
   notice: string | null;
   sampleSize: number;
@@ -28,8 +30,7 @@ type InsightsState = {
 const initialState = (): InsightsState => ({
   account: null,
   snapshot: null,
-  status: 'idle',
-  progress: null,
+  scan: IDLE,
   error: null,
   notice: null,
   sampleSize: DEFAULT_SAMPLE_SIZE,
@@ -62,9 +63,9 @@ let loadTask: { account: string; promise: Promise<void> } | null = null;
 const readCache = async (account: string): Promise<void> => {
   try {
     const snapshot = await readSnapshot(account);
-    if (isCurrent(account) && useInsightsStore.getState().status === 'loading') patch({ snapshot, status: 'idle' });
+    if (isCurrent(account) && useInsightsStore.getState().scan.status === 'loading') patch({ snapshot, scan: IDLE });
   } catch {
-    if (isCurrent(account)) patch({ status: 'idle', notice: 'Saved insights could not be read from this browser.' });
+    if (isCurrent(account)) patch({ scan: IDLE, notice: 'Saved insights could not be read from this browser.' });
   }
 };
 
@@ -72,7 +73,7 @@ export const loadInsights = (account: string): Promise<void> => {
   if (loadTask?.account === account) return loadTask.promise;
   scanController?.abort();
   digestController?.abort();
-  patch({ ...initialState(), sampleSize: useInsightsStore.getState().sampleSize, account, status: 'loading' });
+  patch({ ...initialState(), sampleSize: useInsightsStore.getState().sampleSize, account, scan: LOADING });
   loadTask = { account, promise: readCache(account) };
   return loadTask.promise;
 };
@@ -96,12 +97,12 @@ export const startScan = async (): Promise<void> => {
   const progress: ScanProgress = { phase: 'counting', done: 0, total: 0, failed: 0 };
   const owns = (): boolean => scanController === controller && isCurrent(account);
   const report = (): void => {
-    if (owns()) patch({ progress: { ...progress } });
+    if (owns()) patch({ scan: { status: 'scanning', progress: { ...progress } } });
   };
   const settle = (update: Partial<InsightsState>): void => {
-    if (owns()) patch({ status: 'idle', progress: null, ...update });
+    if (owns()) patch({ scan: IDLE, ...update });
   };
-  patch({ status: 'scanning', error: null, notice: null, progress: { ...progress } });
+  patch({ scan: { status: 'scanning', progress: { ...progress } }, error: null, notice: null });
 
   try {
     const source = await openInsightsSource();

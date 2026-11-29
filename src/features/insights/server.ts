@@ -2,8 +2,9 @@ import { z } from 'zod';
 import { HttpError } from '@/lib/http-error';
 import { clean } from '@/lib/prompt';
 import { HOURS_PER_DAY } from './format';
-import { DIGEST_DAYS, DIGEST_LIMITS, SUGGESTION_KINDS } from './limits';
-import type { DigestRequest, DigestResponse } from './types';
+import { DIGEST_DAYS, DIGEST_LIMITS } from './limits';
+import type { DigestResponse } from './schemas';
+import type { DigestRequest } from './types';
 
 const MAX_PERCENT = 100;
 const NAME_UNITS_PER_CHAR = 2;
@@ -55,17 +56,6 @@ const requestSchema = z.object({
     .max(DIGEST_LIMITS.maxSenders),
 });
 
-export const digestOutputSchema = z.object({
-  summary: z.string(),
-  suggestions: z.array(
-    z.object({
-      kind: z.enum(SUGGESTION_KINDS),
-      senderId: z.string().nullable(),
-      reason: z.string(),
-    })
-  ),
-});
-
 export const parseDigestRequest = (body: unknown): DigestRequest => {
   const parsed = requestSchema.safeParse(body);
   if (!parsed.success) throw new HttpError(400, 'Invalid insights request');
@@ -79,7 +69,7 @@ export const parseDigestRequest = (body: unknown): DigestRequest => {
   return { ...parsed.data, senders };
 };
 
-export const sanitizeDigest = (output: z.infer<typeof digestOutputSchema>, request: DigestRequest): DigestResponse => {
+export const sanitizeDigest = (output: DigestResponse, request: DigestRequest): DigestResponse => {
   const known = new Set(request.senders.map((sender) => sender.id));
   return {
     summary: clean(output.summary, DIGEST_LIMITS.maxSummaryChars),

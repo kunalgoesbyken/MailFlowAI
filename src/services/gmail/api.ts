@@ -1,6 +1,4 @@
-import ky from 'ky';
 import type { Email, GmailMessage } from '@/types/email';
-import { isDemoMode } from '@/features/demo/is-demo';
 import { base64UrlToBytes } from '@/lib/utils';
 import { toBase64, toBase64Url } from './base64';
 import { gmailClient } from './client';
@@ -129,6 +127,7 @@ const messagePath = (id: string): string => `users/me/messages/${encodeURICompon
 
 export const createApiMethods = (token: string): ApiMethods => {
   const client = gmailClient(token, { throwHttpErrors: false });
+  const uploadClient = gmailClient(token, { prefix: GMAIL_UPLOAD_BASE, throwHttpErrors: false, timeout: UPLOAD_TIMEOUT_MS });
 
   const readJson = async <T>(action: string, request: Promise<Response>): Promise<T> =>
     (await ensureOk(action, await request)).json() as Promise<T>;
@@ -168,12 +167,10 @@ export const createApiMethods = (token: string): ApiMethods => {
     }
     const message = await buildMultipartMessage(envelopeHeaders(options), options.body, attachments);
     const upload = buildUploadBody(message, { threadId: options.threadId });
-    return ky.post(`${GMAIL_UPLOAD_BASE}/users/me/messages/send`, {
+    return uploadClient.post('users/me/messages/send', {
       searchParams: { uploadType: 'multipart' },
-      headers: { Authorization: `Bearer ${token}`, 'Content-Type': upload.contentType },
+      headers: { 'Content-Type': upload.contentType },
       body: upload.body,
-      timeout: UPLOAD_TIMEOUT_MS,
-      throwHttpErrors: false,
     });
   };
 
@@ -204,12 +201,11 @@ export const createApiMethods = (token: string): ApiMethods => {
 
     async sendEmail(options) {
       const attachments = options.attachments ?? [];
-      const request =
-        attachments.length && !isDemoMode()
-          ? uploadMessage(options, attachments)
-          : client.post('users/me/messages/send', {
-              json: { raw: buildRawMessage(options), threadId: options.threadId },
-            });
+      const request = attachments.length
+        ? uploadMessage(options, attachments)
+        : client.post('users/me/messages/send', {
+            json: { raw: buildRawMessage(options), threadId: options.threadId },
+          });
       return readJson('send email', request);
     },
 

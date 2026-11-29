@@ -1,6 +1,7 @@
 import { toast } from 'sonner';
+import { plural } from '@/lib/plural';
 import { applyChangeLocally, invertChange } from './actions';
-import { plural, toastError } from './feedback';
+import { toastError } from './feedback';
 import { cleanupService } from './service';
 import { useCleanupStore } from './store';
 import type { LabelChange } from './types';

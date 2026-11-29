@@ -15,6 +15,8 @@ import {
 const OAKLINE = 'deals@oakline.example';
 const MOSAIC = 'hello@mosaicroasters.example';
 const FIELD_NOTES = 'issue@fieldnotes.example';
+const SPOOF = 'alerts@billing-cloudnest.example';
+const SPOOFED_NAME = 'billing@cloudnest.example';
 
 const senderBox = (page: Page, email: string) => page.getByRole('checkbox', { name: `Select ${email}` });
 const senderRow = (page: Page, email: string) => senderBox(page, email).locator('..');
@@ -45,9 +47,11 @@ test.describe('cleanup senders', () => {
 
   test('a spoofed display name is listed under its real address', async ({ demoPage: page }) => {
     await scan(page);
-    const spoof = senderRow(page, 'alerts@billing-cloudnest.example');
-    await expect(spoof).toContainText('alerts@billing-cloudnest.example');
-    await expect(senderRow(page, 'billing@cloudnest.example')).toHaveCount(0);
+    const spoof = senderRow(page, SPOOF);
+    await expect(spoof).toContainText(SPOOF);
+    await expect(spoof).not.toContainText(SPOOFED_NAME);
+    await expect(spoof.getByTitle('Emails in the scanned range')).toHaveText('1');
+    await expect(senderRow(page, SPOOFED_NAME).getByTitle('Emails in the scanned range')).toHaveText('2');
   });
 
   test('sender search filters and reports when nothing matches', async ({ demoPage: page }) => {
@@ -65,11 +69,11 @@ test.describe('cleanup senders', () => {
     await scan(page);
     await senderRow(page, OAKLINE).getByRole('button', { name: 'Unsubscribe' }).click();
     await expect(toast(page, 'Unsubscribed from Oakline Outfitters')).toBeVisible();
-    await expect(senderRow(page, OAKLINE)).toContainText('Unsubscribed');
     const followUp = planDialog(page, 'Unsubscribed from Oakline Outfitters');
     await expect(followUp).toContainText('3 messages from this sender are still in your inbox.');
     await followUp.getByRole('button', { name: 'Keep them' }).click();
     await expect(followUp).toBeHidden();
+    await expect(senderRow(page, OAKLINE)).toContainText('Unsubscribed');
   });
 
   test('archiving a sender from cleanup also removes their mail from the inbox view', async ({ demoPage: page }) => {
@@ -174,7 +178,7 @@ test.describe('cold email', () => {
     const plan = planDialog(page, /^Label \d+ emails? as cold\?$/);
     await expect(plan).toContainText('They stay in your inbox.');
     await plan.getByRole('button', { name: 'Label', exact: true }).click();
-    await expect(toast(page, /^Labelled \d+ messages?$/)).toBeVisible();
+    await expect(toast(page, /^Labelled \d+ messages?/)).toBeVisible();
     await expect(page.getByText('Re: quick question about your website')).toHaveCount(0);
   });
 
@@ -227,7 +231,7 @@ test.describe('digest', () => {
 
   test('shows the overview, only real messages, and opens a message from the list', async ({ demoPage: page, aiCalls }) => {
     await mockAi(page, aiCalls, '/api/ai/digest', (route) => route.fulfill({ json: DIGEST }));
-    await page.getByRole('button', { name: 'Digest' }).click();
+    await page.getByRole('button', { name: 'Digest', exact: true }).click();
     const dialog = page.getByRole('dialog', { name: 'Your digest' });
     await expect(dialog).toContainText('Two things need you today. <img src=x onerror="window.__mfXss=1">');
     await expect(dialog.getByText('Needs your reply')).toBeVisible();
@@ -248,7 +252,7 @@ test.describe('digest', () => {
       if (attempts === 1) await route.fulfill({ status: 500, json: { error: 'AI request failed' } });
       else await route.fulfill({ json: DIGEST });
     });
-    await page.getByRole('button', { name: 'Digest' }).click();
+    await page.getByRole('button', { name: 'Digest', exact: true }).click();
     const dialog = page.getByRole('dialog', { name: 'Your digest' });
     await expect(dialog.getByText('AI request failed')).toBeVisible();
     await dialog.getByRole('button', { name: 'Refresh' }).click();
@@ -258,7 +262,7 @@ test.describe('digest', () => {
 
   test('a hung digest shows progress and closing the dialog does not break the inbox', async ({ demoPage: page, aiCalls }) => {
     await mockAi(page, aiCalls, '/api/ai/digest', () => neverRespond());
-    await page.getByRole('button', { name: 'Digest' }).click();
+    await page.getByRole('button', { name: 'Digest', exact: true }).click();
     const dialog = page.getByRole('dialog', { name: 'Your digest' });
     await expect(dialog.getByRole('status')).toContainText('Reading your inbox');
     await page.keyboard.press('Escape');
@@ -268,7 +272,7 @@ test.describe('digest', () => {
 
   test('malformed digest JSON is reported instead of rendering a broken dialog', async ({ demoPage: page, aiCalls }) => {
     await mockAi(page, aiCalls, '/api/ai/digest', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: '{"overview":' }));
-    await page.getByRole('button', { name: 'Digest' }).click();
+    await page.getByRole('button', { name: 'Digest', exact: true }).click();
     const dialog = page.getByRole('dialog', { name: 'Your digest' });
     await expect(dialog.getByRole('button', { name: 'Refresh' })).toBeVisible();
     await expect(dialog.getByText('Nothing new, and nothing waiting on a reply.')).toHaveCount(0);

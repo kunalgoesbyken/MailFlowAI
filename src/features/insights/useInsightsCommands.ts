@@ -6,7 +6,7 @@ import { generateDigest, startScan, useInsightsStore } from './store';
 
 const openInsights = (): void => useAppStore.getState().setCurrentView('insights');
 
-const isIdle = (): boolean => getAccount() !== null && useInsightsStore.getState().status === 'idle';
+const isIdle = (): boolean => getAccount() !== null && useInsightsStore.getState().scan.status === 'idle';
 
 export function useInsightsCommands(): void {
   useEffect(

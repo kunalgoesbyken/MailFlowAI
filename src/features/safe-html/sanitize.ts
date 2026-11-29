@@ -84,7 +84,7 @@ const hardenLinks = (root: Element): void => {
   }
 };
 
-export const contentIdFromSrc = (src: string): string | null => {
+const contentIdFromSrc = (src: string): string | null => {
   const trimmed = src.trim();
   if (!trimmed.toLowerCase().startsWith(CID_SCHEME)) return null;
   const id = trimmed.slice(CID_SCHEME.length);
@@ -145,7 +145,7 @@ const stripRemoteAttributes = (root: Element): number => {
   return stripped;
 };
 
-export const hasRemoteCssUrl = (css: string): boolean => REMOTE_CSS_URL.test(css);
+const hasRemoteCssUrl = (css: string): boolean => REMOTE_CSS_URL.test(css);
 
 const countRemoteCssImages = (root: Element): number =>
   Array.from(root.querySelectorAll('[style], style')).filter((element) =>

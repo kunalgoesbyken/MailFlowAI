@@ -2,6 +2,7 @@ import { Archive, ExternalLink, MailCheck, MailMinus, Trash2 } from 'lucide-reac
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { formatDate } from '@/lib/utils';
+import { senderLabel } from '@/features/safe-html/sender-label';
 import type { BulkActionKind } from '../actions';
 import { SORT_LABELS, type SenderFilters, type SenderSort } from '../senders';
 import type { SenderStats } from '../types';
@@ -12,6 +13,7 @@ type SenderTableProps = {
   filters: SenderFilters;
   sort: SenderSort;
   selected: ReadonlySet<string>;
+  selectedCount: number;
   unsubscribed: ReadonlySet<string>;
   busy: boolean;
   onFiltersChange: (filters: SenderFilters) => void;
@@ -30,6 +32,7 @@ export function SenderTable({
   filters,
   sort,
   selected,
+  selectedCount,
   unsubscribed,
   busy,
   onFiltersChange,
@@ -40,7 +43,7 @@ export function SenderTable({
   onUnsubscribeSelected,
   onUnsubscribe,
 }: SenderTableProps) {
-  const allSelected = senders.length > 0 && senders.every((sender) => selected.has(sender.key));
+  const allSelected = senders.length > 0 && selectedCount === senders.length;
 
   return (
     <div className="flex h-full flex-col">
@@ -86,12 +89,13 @@ export function SenderTable({
         <label className="flex items-center gap-1.5">
           <input
             type="checkbox"
+            aria-label="Select all"
             checked={allSelected}
             onChange={(event) => onSelectAll(event.target.checked ? senders.map((sender) => sender.key) : [])}
           />
-          {selected.size > 0 ? `${selected.size} selected` : 'Select all'}
+          {selectedCount > 0 ? `${selectedCount} selected` : 'Select all'}
         </label>
-        {selected.size > 0 && (
+        {selectedCount > 0 && (
           <div className="ml-auto flex flex-wrap gap-1">
             <Button size="sm" variant="outline" disabled={busy} onClick={onUnsubscribeSelected}>
               <MailMinus /> Unsubscribe
@@ -127,7 +131,7 @@ export function SenderTable({
                   onChange={() => onToggle(sender.key)}
                 />
                 <div className="min-w-0 flex-1">
-                  <p className="truncate font-medium">{sender.name || sender.email}</p>
+                  <p className="truncate font-medium">{senderLabel(sender)}</p>
                   <p className="truncate text-xs text-neutral-500">{sender.email}</p>
                 </div>
                 <span className="w-16 text-right tabular-nums" title="Emails in the scanned range">

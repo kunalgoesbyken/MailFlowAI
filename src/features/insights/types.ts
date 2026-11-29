@@ -47,7 +47,7 @@ export type InsightsSnapshot = {
   digest: WeeklyDigest | null;
 };
 
-export type ScanPhase = 'counting' | 'listing' | 'reading';
+type ScanPhase = 'counting' | 'listing' | 'reading';
 
 export type ScanProgress = { phase: ScanPhase; done: number; total: number; failed: number };
 
@@ -68,11 +68,3 @@ export type DigestRequest = {
   newsletterReadPercent: number | null;
   senders: DigestSender[];
 };
-
-export type DigestSuggestionOutput = {
-  kind: SuggestionKind;
-  senderId: string | null;
-  reason: string;
-};
-
-export type DigestResponse = { summary: string; suggestions: DigestSuggestionOutput[] };

@@ -1,13 +1,12 @@
-import { footer, nav } from './content';
+import { Brand } from './Brand';
+import { footer } from './content';
 
 export function Footer() {
   return (
     <footer className="foot">
       <div className="container foot__grid">
         <div className="foot__brand">
-          <a className="nav__brand" href="/" aria-label={`${nav.brand} home`}>
-            {nav.brand}
-          </a>
+          <Brand />
           <p>{footer.line}</p>
         </div>
         {footer.columns.map((column) => (

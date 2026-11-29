@@ -1,6 +1,6 @@
 import { DEMO_ENTRY_PATH, SIGN_IN_PATH } from '@/features/demo/is-demo';
 
-export const REPO_URL = 'https://github.com/kunalgoesbyken/MailFlowAI';
+const REPO_URL = 'https://github.com/kunalgoesbyken/MailFlowAI';
 const repoFile = (path: string): string => `${REPO_URL}/blob/HEAD/${path}`;
 
 export type Link = { label: string; href: string };
@@ -23,7 +23,7 @@ export const shotSrc = (name: ShotName, phone: boolean): string => `/landing/${n
 
 export const tryDemo: Link = { label: 'try the demo', href: DEMO_ENTRY_PATH };
 export const signIn: Link = { label: 'sign in with google', href: SIGN_IN_PATH };
-export const github: Link = { label: 'github', href: REPO_URL };
+const github: Link = { label: 'github', href: REPO_URL };
 
 export const meta = {
   title: 'mailflow: a free, open-source ai for your gmail',

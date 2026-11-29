@@ -4,7 +4,7 @@ import { useAppStore } from '@/store';
 import { classifyEmails } from './api';
 import type { TriageCategory } from './categories';
 import { createLabelService } from './label-service';
-import { sleep, type RunnerDeps } from './runner';
+import type { RunnerDeps } from './runner';
 import { selectCandidates, toTriageInput } from './selectors';
 import { useTriageStore } from './store';
 
@@ -38,5 +38,4 @@ export const createRunnerDeps = (): RunnerDeps => ({
   assign: assignCategory,
   markAttempted: (ids) => useTriageStore.getState().markAttempted(ids),
   report: (progress) => useTriageStore.getState().setProgress(progress),
-  sleep,
 });

@@ -4,7 +4,7 @@ import { PREVIEWABLE_IMAGE_TYPES } from '@/features/attachments/limits';
 import { bytesToBase64 } from '@/services/gmail/base64';
 import type { InlineImages } from './sanitize';
 
-export const MAX_INLINE_IMAGE_BYTES = 5_000_000;
+const MAX_INLINE_IMAGE_BYTES = 5_000_000;
 
 export const inlineImageParts = (html: string, attachments: readonly EmailAttachment[] = []): EmailAttachment[] => {
   let budget = MAX_INLINE_IMAGE_BYTES;

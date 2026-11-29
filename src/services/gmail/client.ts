@@ -9,8 +9,8 @@ const demoFetch = async (input: Request, init?: RequestInit): Promise<Response> 
 
 export const gmailClient = (token: string, options: Options = {}): KyInstance =>
   ky.create({
-    ...options,
     prefix: GMAIL_API_BASE,
+    ...options,
     headers: { Authorization: `Bearer ${token}` },
     fetch: isDemoMode() ? demoFetch : undefined,
   });

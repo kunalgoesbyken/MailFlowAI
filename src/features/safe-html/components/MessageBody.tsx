@@ -4,14 +4,14 @@ import { useTheme } from 'next-themes';
 import type { Email, EmailAttachment } from '@/types/email';
 import { useAppStore } from '@/store';
 import { Button } from '@/components/ui/button';
+import { plural } from '@/lib/plural';
 import { MAX_HTML_CHARS, NO_INLINE_IMAGES, sanitizeEmailHtml, type InlineImages } from '../sanitize';
 import { buildSrcdoc } from '../srcdoc';
 import { useImagePrefs, useSenderImagesAllowed } from '../image-prefs';
 import { inlineImageParts, loadInlineImages } from '../inline-images';
 import { splitTextQuote } from '../text-quote';
+import { senderLabel } from '../sender-label';
 import { SafeHtmlFrame } from './SafeHtmlFrame';
-
-const plural = (count: number, one: string, many: string): string => `${count} ${count === 1 ? one : many}`;
 
 const htmlToText = (html: string): string =>
   new DOMParser().parseFromString(html, 'text/html').body.textContent ?? '';
@@ -87,14 +87,14 @@ function HtmlBody({ html, sender, title, attachments }: HtmlBodyProps) {
           {sanitized.trackers > 0 && (
             <span className="flex items-center gap-1">
               <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" aria-hidden />
-              {plural(sanitized.trackers, 'tracker', 'trackers')} blocked
+              {plural(sanitized.trackers, 'tracker')} blocked
             </span>
           )}
           {showImageChoice && (
             <>
               <span className="flex items-center gap-1">
                 <ImageOff className="h-3.5 w-3.5" aria-hidden />
-                {plural(sanitized.blockedImages, 'remote image', 'remote images')} hidden
+                {plural(sanitized.blockedImages, 'remote image')} hidden
               </span>
               <Button variant="ghost" size="sm" className="h-7 px-2" onClick={() => setLoadOnce(true)}>
                 Load images
@@ -134,7 +134,7 @@ export function MessageBody({ msg }: { msg: Email }) {
         key={msg.id}
         html={html}
         sender={msg.from.email}
-        title={`Message from ${msg.from.name || msg.from.email}`}
+        title={`Message from ${senderLabel(msg.from)}`}
         attachments={msg.attachments}
       />
     );
