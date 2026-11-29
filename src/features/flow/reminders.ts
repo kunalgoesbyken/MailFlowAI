@@ -1,7 +1,7 @@
 import { addLocalDays } from '@/lib/local-date';
 import { replySubject } from '@/lib/subject';
 import { getAccount, requireAccount } from './account';
-import { getMailService } from './mail-service';
+import { getMailProvider } from './mail-service';
 import { getThreadStatus, type ThreadStatus } from './thread-status';
 import { listReminders, removeReminder, saveReminder, type Reminder } from './reminder-store';
 
@@ -29,10 +29,10 @@ export const stopWaiting = (threadId: string): Promise<void> => removeReminder(t
 const checkReminders = async (account: string, reminders: Reminder[]): Promise<WaitingEntry[]> => {
   if (reminders.length === 0) return [];
 
-  const gmail = await getMailService();
+  const { reader } = await getMailProvider();
   const entries = await Promise.all(
     reminders.map(async (reminder): Promise<WaitingEntry | null> => {
-      const status = await gmail.getThread(reminder.threadId).then(
+      const status = await reader.thread(reminder.threadId).then(
         (thread) => getThreadStatus(thread, account, reminder.sentAt),
         (): ThreadStatus => 'unknown'
       );

@@ -1,14 +1,12 @@
-import type { GmailLabel } from '@/services/gmail/labels';
+import type { LabelStore, MailWriter } from '@/services/mail/ports';
+import type { LabelRef } from '@/services/mail/types';
 import { categoryFromLabelName, labelNameFor, type TriageCategory } from './categories';
 
 export type LabelIndex = ReadonlyMap<string, TriageCategory>;
 
-type LabelRef = Pick<GmailLabel, 'id' | 'name'>;
-
 export type LabelSource = {
-  listLabels(): Promise<LabelRef[]>;
-  createLabel(name: string): Promise<LabelRef>;
-  batchModifyMessages(ids: string[], addLabels: string[], removeLabels: string[]): Promise<void>;
+  labels: Pick<LabelStore, 'list' | 'create'>;
+  writer: Pick<MailWriter, 'modify'>;
 };
 
 type LabelAssignment = { added: string; removed: string[] };
@@ -36,28 +34,28 @@ const toIndex = (labels: LabelRef[]): Map<string, TriageCategory> => {
 };
 
 export const createLabelService = (
-  getMethods: () => Promise<LabelSource>,
+  getSource: () => Promise<LabelSource>,
   onChange: (index: LabelIndex) => void
 ): LabelService => {
   let index: Map<string, TriageCategory> | null = null;
   let loading: Promise<Map<string, TriageCategory>> | null = null;
 
-  const refresh = async (methods: LabelSource): Promise<Map<string, TriageCategory>> => {
-    index = toIndex(await methods.listLabels());
+  const refresh = async (source: LabelSource): Promise<Map<string, TriageCategory>> => {
+    index = toIndex(await source.labels.list());
     onChange(new Map(index));
     return index;
   };
 
-  const ensure = (methods: LabelSource): Promise<Map<string, TriageCategory>> => {
+  const ensure = (source: LabelSource): Promise<Map<string, TriageCategory>> => {
     if (index) return Promise.resolve(index);
-    loading ??= refresh(methods).finally(() => {
+    loading ??= refresh(source).finally(() => {
       loading = null;
     });
     return loading;
   };
 
   const idFor = async (
-    methods: LabelSource,
+    source: LabelSource,
     known: Map<string, TriageCategory>,
     category: TriageCategory
   ): Promise<string> => {
@@ -65,11 +63,11 @@ export const createLabelService = (
     if (existing) return existing;
 
     try {
-      const label = await methods.createLabel(labelNameFor(category));
+      const label = await source.labels.create(labelNameFor(category));
       known.set(label.id, category);
       return label.id;
     } catch (error) {
-      const refreshed = findId(await refresh(methods), category);
+      const refreshed = findId(await refresh(source), category);
       if (refreshed) return refreshed;
       throw error;
     }
@@ -82,17 +80,18 @@ export const createLabelService = (
 
   return {
     async load() {
-      return ensure(await getMethods());
+      return ensure(await getSource());
     },
 
     async assign(ids, category) {
-      const methods = await getMethods();
-      const known = await ensure(methods);
-      const added = await idFor(methods, known, category);
+      const source = await getSource();
+      const known = await ensure(source);
+      const added = await idFor(source, known, category);
       const removed = [...known.keys()].filter((id) => id !== added);
 
       try {
-        await methods.batchModifyMessages(ids, [added], removed);
+        const outcome = await source.writer.modify(ids, { add: [added], remove: removed });
+        if (outcome.failed.length > 0) throw new Error('Could not apply the category label. Try again.');
       } catch (error) {
         invalidate();
         throw error;

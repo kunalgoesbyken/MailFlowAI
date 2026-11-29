@@ -1,5 +1,4 @@
-import { getValidAccessToken } from '@/services/auth';
-import { createLabelMethods } from '@/services/gmail/labels';
+import { getMailProvider } from '@/features/flow/mail-service';
 import { useAppStore } from '@/store';
 import { classifyEmails } from './api';
 import type { TriageCategory } from './categories';
@@ -8,10 +7,7 @@ import type { RunnerDeps } from './runner';
 import { selectCandidates, toTriageInput } from './selectors';
 import { useTriageStore } from './store';
 
-export const labelService = createLabelService(
-  async () => createLabelMethods(await getValidAccessToken()),
-  (index) => useTriageStore.getState().setLabelIndex(index)
-);
+export const labelService = createLabelService(getMailProvider, (index) => useTriageStore.getState().setLabelIndex(index));
 
 export const assignCategory = async (ids: string[], category: TriageCategory): Promise<void> => {
   const { added, removed } = await labelService.assign(ids, category);

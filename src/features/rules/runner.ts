@@ -1,9 +1,11 @@
-import type { GmailService } from '@/services/gmail';
+import type { MailProvider } from '@/services/mail/ports';
+import { SYSTEM_LABEL } from '@/services/mail/system-labels';
 import { useAppStore } from '@/store';
 import { remainingAiCredits } from '@/lib/ai-credits-store';
 import { foldText } from '@/lib/text-fold';
 import { getAccount } from '@/features/flow/account';
-import { getMailService } from '@/features/flow/mail-service';
+import { getMailProvider } from '@/features/flow/mail-service';
+import { resolveModified } from '@/features/flow/modified-id';
 import { snoozeEmail } from '@/features/flow/snooze';
 import { getSnoozePresets } from '@/features/flow/snooze-times';
 import type { LabelIndex } from '@/features/triage/label-service';
@@ -26,7 +28,7 @@ import {
 import { createReplyDraft, type DraftVoice } from './draft';
 import { errorMessage } from './errors';
 import { applyLocalChange, findInInbox } from './inbox-sync';
-import { AI_DRAFT_LABEL, INBOX_LABEL, STARRED_LABEL, UNREAD_LABEL } from './labels';
+import { AI_DRAFT_LABEL } from './labels';
 import { usesCategory, type MatchContext } from './match';
 import {
   AUTO_DRAFT_ID,
@@ -69,11 +71,11 @@ const loadCategories = async (sources: PlanSource[]): Promise<void> => {
   await labelService.load().catch((error: unknown) => console.error('Automation labels failed to load', errorMessage(error)));
 };
 
-const ledgerEntry = (account: string, ruleId: string, plan: EmailPlan, at: number): LedgerEntry => ({
-  key: ledgerKey(account, ruleId, plan.email.id),
+const ledgerEntry = (account: string, ruleId: string, plan: EmailPlan, at: number, messageId = plan.email.id): LedgerEntry => ({
+  key: ledgerKey(account, ruleId, messageId),
   account,
   ruleId,
-  messageId: plan.email.id,
+  messageId,
   sentAt: new Date(plan.email.date).getTime() || at,
   at,
 });
@@ -89,19 +91,25 @@ const pruneHistory = async (account: string): Promise<void> => {
   if (history.length > HISTORY_LIMIT) await deleteHistory(history.slice(HISTORY_LIMIT).map((entry) => entry.id));
 };
 
-const createLabelResolver = (gmail: GmailService): ((name: string) => Promise<string>) => {
+const movedLedger = (account: string, plan: EmailPlan, entry: HistoryEntry): LedgerEntry[] => {
+  if (entry.messageId === plan.email.id) return [];
+  const ruleIds = entry.draftId ? [...plan.ruleIds, DRAFTED_ID] : plan.ruleIds;
+  return ruleIds.map((ruleId) => ledgerEntry(account, ruleId, plan, entry.at, entry.messageId));
+};
+
+const createLabelResolver = (labels: MailProvider['labels']): ((name: string) => Promise<string>) => {
   const cache = new Map<string, string>();
   return async (name) => {
     const known = cache.get(foldText(name));
     if (known) return known;
-    const id = await gmail.ensureLabel(name);
+    const id = await labels.ensure(name);
     cache.set(foldText(name), id);
     return id;
   };
 };
 
 const applyPlan = async (
-  gmail: GmailService,
+  provider: MailProvider,
   account: string,
   plan: EmailPlan,
   resolveLabel: (name: string) => Promise<string>,
@@ -129,7 +137,7 @@ const applyPlan = async (
 
   if (plan.draft) {
     try {
-      entry.draftId = await createReplyDraft(gmail, email, account, plan.draft.instruction, voice);
+      entry.draftId = await createReplyDraft(provider, email, account, plan.draft.instruction, voice);
       await addLedger([ledgerEntry(account, DRAFTED_ID, plan, at)]);
     } catch (error) {
       problems.push(`Draft failed: ${errorMessage(error)}`);
@@ -146,14 +154,14 @@ const applyPlan = async (
       entry.addedNames.push(name);
     }
   }
-  if (plan.star && !email.labels.includes(STARRED_LABEL)) added.push(STARRED_LABEL);
-  const removed = [
-    ...(plan.archive && email.labels.includes(INBOX_LABEL) ? [INBOX_LABEL] : []),
-    ...(plan.markRead && email.labels.includes(UNREAD_LABEL) ? [UNREAD_LABEL] : []),
+  if (plan.star && !email.labels.includes(SYSTEM_LABEL.starred)) added.push(SYSTEM_LABEL.starred);
+  const removed: string[] = [
+    ...(plan.archive && email.labels.includes(SYSTEM_LABEL.inbox) ? [SYSTEM_LABEL.inbox] : []),
+    ...(plan.markRead && email.labels.includes(SYSTEM_LABEL.unread) ? [SYSTEM_LABEL.unread] : []),
   ];
 
   if (added.length > 0 || removed.length > 0) {
-    await gmail.modifyMessage(email.id, added, removed);
+    entry.messageId = resolveModified(await provider.writer.modify([email.id], { add: added, remove: removed }), email.id);
     entry.added = added;
     entry.removed = removed;
     applyLocalChange(email.id, added, removed);
@@ -161,8 +169,14 @@ const applyPlan = async (
 
   if (plan.snooze) {
     try {
-      const updated = { ...email, labels: [...email.labels.filter((label) => !removed.includes(label)), ...added] };
-      entry.snoozedUntil = (await snoozeEmail(updated, wakeAtFor(plan.snooze))).wakeAt;
+      const updated = {
+        ...email,
+        id: entry.messageId,
+        labels: [...email.labels.filter((label) => !removed.includes(label)), ...added],
+      };
+      const record = await snoozeEmail(updated, wakeAtFor(plan.snooze));
+      entry.snoozedUntil = record.wakeAt;
+      entry.messageId = record.id;
     } catch (error) {
       problems.push(`Snooze failed: ${errorMessage(error)}`);
     }
@@ -213,15 +227,18 @@ export const execute = async ({ voice, onlyRuleId, allowDrafts }: RunOptions): P
   summary.capped = capped;
   if (plans.length === 0) return summary;
 
-  const gmail = await getMailService();
-  const resolveLabel = createLabelResolver(gmail);
+  const provider = await getMailProvider();
+  const resolveLabel = createLabelResolver(provider.labels);
   const history: HistoryEntry[] = [];
 
   for (const plan of plans) {
     if (getAccount() !== account) break;
     try {
-      const entry = await applyPlan(gmail, account, plan, resolveLabel, voice);
-      await addLedger(plan.ruleIds.map((ruleId) => ledgerEntry(account, ruleId, plan, entry.at)));
+      const entry = await applyPlan(provider, account, plan, resolveLabel, voice);
+      await addLedger([
+        ...plan.ruleIds.map((ruleId) => ledgerEntry(account, ruleId, plan, entry.at)),
+        ...movedLedger(account, plan, entry),
+      ]);
       history.push(entry);
       summary.emails += 1;
       if (entry.error) summary.failed += 1;

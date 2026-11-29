@@ -1,10 +1,12 @@
 import { useAppStore } from '@/store';
 import { withEmailFirst, withoutEmail } from '@/store/folder-pages';
 import type { Email } from '@/types/email';
-import type { GmailService } from '@/services/gmail';
 import { isNotFound } from '@/services/gmail/errors';
+import type { MailProvider } from '@/services/mail/ports';
+import { SYSTEM_LABEL } from '@/services/mail/system-labels';
 import { getAccount, requireAccount } from './account';
-import { getMailService } from './mail-service';
+import { getMailProvider } from './mail-service';
+import { resolveModified } from './modified-id';
 import { listSnoozed, removeSnoozed, saveSnoozed, type SnoozedRecord } from './snooze-store';
 
 export const SNOOZE_LABEL = 'MailFlow/Snoozed';
@@ -21,6 +23,24 @@ const addToInbox = (email: Email) => {
   setEmails('inbox', withEmailFirst(emails.inbox, email));
 };
 
+const messageGone = async (reader: MailProvider['reader'], id: string): Promise<boolean> => {
+  try {
+    await reader.get(id);
+    return false;
+  } catch (error) {
+    if (isNotFound(error)) return true;
+    throw error;
+  }
+};
+
+const relocateSnoozed = async (record: SnoozedRecord, id: string): Promise<SnoozedRecord> => {
+  if (id === record.id) return record;
+  const relocated = { ...record, id };
+  await saveSnoozed(relocated);
+  await removeSnoozed(record.id);
+  return relocated;
+};
+
 export const snoozeEmail = async (email: Email, wakeAt: Date): Promise<SnoozedRecord> => {
   const record: SnoozedRecord = {
     id: email.id,
@@ -30,40 +50,44 @@ export const snoozeEmail = async (email: Email, wakeAt: Date): Promise<SnoozedRe
     from: email.from.name || email.from.email,
     wakeAt: wakeAt.getTime(),
   };
-  const gmail = await getMailService();
+  const { writer, labels } = await getMailProvider();
 
   await saveSnoozed(record);
 
+  let movedId: string;
   try {
-    const labelId = await gmail.ensureLabel(SNOOZE_LABEL);
-    await gmail.modifyMessage(email.id, [labelId], ['INBOX']);
+    const labelId = await labels.ensure(SNOOZE_LABEL);
+    movedId = resolveModified(await writer.modify([email.id], { add: [labelId], remove: [SYSTEM_LABEL.inbox] }), email.id);
   } catch (error) {
     await removeSnoozed(email.id).catch(() => undefined);
     throw error;
   }
 
   dropFromInbox(email.id);
-  return record;
+  return relocateSnoozed(record, movedId);
 };
 
-const returnToInbox = async (gmail: GmailService, record: SnoozedRecord, markUnread: boolean): Promise<boolean> => {
-  const labelId = await gmail.ensureLabel(SNOOZE_LABEL);
-  try {
-    await gmail.modifyMessage(record.id, markUnread ? ['INBOX', 'UNREAD'] : ['INBOX'], [labelId]);
-  } catch (error) {
-    if (!isNotFound(error)) throw error;
+const returnToInbox = async (provider: MailProvider, record: SnoozedRecord, markUnread: boolean): Promise<boolean> => {
+  const { reader, writer, labels } = provider;
+  const labelId = await labels.ensure(SNOOZE_LABEL);
+  const outcome = await writer.modify([record.id], {
+    add: markUnread ? [SYSTEM_LABEL.inbox, SYSTEM_LABEL.unread] : [SYSTEM_LABEL.inbox],
+    remove: [labelId],
+  });
+  if (outcome.failed.length > 0 && (await messageGone(reader, record.id))) {
     await removeSnoozed(record.id);
     return false;
   }
+  const restoredId = resolveModified(outcome, record.id);
   await removeSnoozed(record.id);
 
-  const restored = await gmail.getMessage(record.id).then(gmail.parseMessage, () => null);
+  const restored = await reader.get(restoredId).catch(() => null);
   if (restored) addToInbox(restored);
   return true;
 };
 
 export const unsnoozeNow = async (record: SnoozedRecord): Promise<void> => {
-  await returnToInbox(await getMailService(), record, false);
+  await returnToInbox(await getMailProvider(), record, false);
 };
 
 const wakeDue = async (): Promise<number> => {
@@ -74,11 +98,11 @@ const wakeDue = async (): Promise<number> => {
   const due = (await listSnoozed(account)).filter((record) => record.wakeAt <= now);
   if (due.length === 0) return 0;
 
-  const gmail = await getMailService();
+  const provider = await getMailProvider();
   let woken = 0;
   for (const record of due) {
     try {
-      if (await returnToInbox(gmail, record, true)) woken += 1;
+      if (await returnToInbox(provider, record, true)) woken += 1;
     } catch (error) {
       console.error('Failed to wake snoozed email', error);
     }

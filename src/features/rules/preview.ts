@@ -1,5 +1,5 @@
 import type { Email } from '@/types/email';
-import { STARRED_LABEL } from './labels';
+import { SYSTEM_LABEL } from '@/services/mail/system-labels';
 import type { MatchContext } from './match';
 import { planRun, type EmailPlan } from './plan';
 import { describeAction, fullLabelName, type Rule } from './schema';
@@ -13,7 +13,7 @@ const describeEffects = ({ email, labels, archive, markRead, star, snooze, draft
   const effects = labels.map((name) => `Add label ${fullLabelName(name)}`);
   if (archive) effects.push('Archive');
   if (markRead) effects.push(email.isUnread ? 'Mark as read' : 'Mark as read (already read)');
-  if (star) effects.push(email.labels.includes(STARRED_LABEL) ? 'Star (already starred)' : 'Star');
+  if (star) effects.push(email.labels.includes(SYSTEM_LABEL.starred) ? 'Star (already starred)' : 'Star');
   if (snooze) effects.push(describeAction({ type: 'snooze', until: snooze }));
   if (draft) effects.push('Save a reply draft in Gmail Drafts (not sent)');
   return effects;
