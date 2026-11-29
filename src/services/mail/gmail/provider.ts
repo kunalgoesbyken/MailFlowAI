@@ -42,6 +42,11 @@ export const createGmailProvider = (token: string): MailProvider => {
       );
     },
 
+    async messageRefs(query, { limit, cursor }) {
+      const page = await gmail.searchMessageRefs(query, limit, cursor);
+      return toPage(page.messages ?? [], page.nextPageToken);
+    },
+
     meta: (id, signal) => fetchMessageMeta(client, id, signal),
 
     async get(id) {

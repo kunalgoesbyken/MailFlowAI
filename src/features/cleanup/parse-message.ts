@@ -1,27 +1,13 @@
 import type { MessageMeta } from '@/services/mail/types';
 import { parseAddress, parseAddressList } from '@/lib/address';
+import { hasBulkHeaders } from '@/services/mail/bulk-headers';
 import { senderLabel } from '@/lib/sender';
 import { senderKey } from './sender-key';
 import { parseListUnsubscribe } from './unsubscribe';
 import type { ScannedMessage } from './types';
 
 const UNKNOWN_SENDER = 'unknown sender';
-const NOT_AUTO_SUBMITTED = 'no';
-const BULK_PRECEDENCE = new Set(['bulk', 'list', 'junk']);
-const PARAMETER_SEPARATOR = ';';
-
-const headerToken = (value = ''): string => value.split(PARAMETER_SEPARATOR)[0].trim().toLowerCase();
-
 const hasValue = (value?: string): boolean => Boolean(value?.trim());
-
-const isAutomated = ({ autoSubmitted, precedence, listId }: MessageMeta): boolean => {
-  const autoSubmittedToken = headerToken(autoSubmitted);
-  return (
-    (autoSubmittedToken !== '' && autoSubmittedToken !== NOT_AUTO_SUBMITTED) ||
-    BULK_PRECEDENCE.has(headerToken(precedence)) ||
-    hasValue(listId)
-  );
-};
 
 const isAddress = (value: string): boolean => value.includes('@');
 
@@ -41,7 +27,7 @@ export const parseScannedMessage = (meta: MessageMeta): ScannedMessage => {
     snippet: meta.snippet,
     dateMs: meta.dateMs,
     hasReplyHeaders: hasValue(meta.inReplyTo) || hasValue(meta.references),
-    isAutomated: isAutomated(meta),
+    isAutomated: hasBulkHeaders(meta),
     unsubscribe: parseListUnsubscribe(meta.listUnsubscribe, meta.listUnsubscribePost),
   };
 };

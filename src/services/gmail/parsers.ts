@@ -1,6 +1,7 @@
 import type { Email, EmailAddress, GmailMessage, GmailMessagePayload } from '@/types/email';
 import { parseAddressList } from '@/lib/address';
 import { base64UrlDecode } from '@/lib/base64';
+import { hasBulkHeaders } from '@/services/mail/bulk-headers';
 import { headerValue } from './headers';
 import { collectAttachments } from './attachments';
 
@@ -50,6 +51,7 @@ export const parseMessage = (message: GmailMessage): Email => {
   const { body, isHtml } = extractBody(message.payload);
   const parts = message.payload?.parts;
   const cc = parseAddresses(header('Cc'));
+  const hasListUnsubscribe = header('List-Unsubscribe') !== '';
 
   return {
     id: message.id,
@@ -68,6 +70,10 @@ export const parseMessage = (message: GmailMessage): Email => {
     attachments: collectAttachments(message.id, message.payload),
     isUnread: message.labelIds?.includes('UNREAD') ?? false,
     labels: message.labelIds ?? [],
-    hasListUnsubscribe: header('List-Unsubscribe') !== '',
+    hasListUnsubscribe,
+    isBulk:
+      hasListUnsubscribe ||
+      hasBulkHeaders({ listId: header('List-Id'), precedence: header('Precedence'), autoSubmitted: header('Auto-Submitted') }),
+    isReply: header('In-Reply-To').trim() !== '' || header('References').trim() !== '',
   };
 };

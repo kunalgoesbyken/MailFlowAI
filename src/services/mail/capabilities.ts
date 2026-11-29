@@ -16,3 +16,6 @@ export type ProviderCapabilities = {
   important: boolean;
   drafts: boolean;
 };
+
+export const supportsReplyTracking = (capabilities: ProviderCapabilities): boolean =>
+  capabilities.threads === 'native' && capabilities.userLabels === 'tags' && capabilities.multiLabel && capabilities.nativeSearch;

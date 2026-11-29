@@ -81,5 +81,7 @@ export const parseAddressList = (value: string): ParsedAddress[] => {
   return addresses;
 };
 
+export const normalizeAddress = (address: string): string => address.trim().toLowerCase();
+
 export const parseAddress = (value: string): ParsedAddress =>
   parseAddressList(value)[0] ?? { name: '', email: '' };
