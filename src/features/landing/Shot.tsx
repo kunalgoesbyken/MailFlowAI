@@ -7,15 +7,7 @@ export function Shot({ name, priority = false }: { name: ShotName; priority?: bo
   return (
     <picture>
       <source media={PHONE_MEDIA} srcSet={shotSrc(name, true)} width={phone.width} height={phone.height} />
-      <img
-        src={shotSrc(name, false)}
-        alt={alt}
-        width={desktop.width}
-        height={desktop.height}
-        loading={priority ? 'eager' : 'lazy'}
-        fetchPriority={priority ? 'high' : 'auto'}
-        decoding="async"
-      />
+      <img src={shotSrc(name, false)} alt={alt} width={desktop.width} height={desktop.height} loading="eager" fetchPriority={priority ? 'high' : 'low'} decoding="async" />
     </picture>
   );
 }

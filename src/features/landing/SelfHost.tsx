@@ -6,7 +6,7 @@ export async function SelfHost() {
   const envTemplate = await readEnvTemplate();
 
   return (
-    <section className="section" id={selfHost.id} aria-labelledby="self-host-title">
+    <section className="band band--dark" id={selfHost.id} aria-labelledby="self-host-title">
       <div className="container split">
         <div className="stack">
           <h2 id="self-host-title">{selfHost.title}</h2>
