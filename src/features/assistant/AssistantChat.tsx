@@ -56,15 +56,15 @@ export const AssistantChat = memo(function AssistantChat({ onOpenSettings }: Ass
 
   return (
     <div className="flex h-full flex-col">
-      <div role="log" aria-live="polite" aria-label="Assistant conversation" className="flex-1 space-y-3 overflow-y-auto p-4">
+      <div role="log" aria-live="polite" aria-label="Assistant conversation" className="flex-1 space-y-4 overflow-y-auto px-4 py-2">
         {messages.length === 0 && (
           <div className="space-y-2">
-            <p className="text-sm text-neutral-500">Ask me to find, open, draft or reply to email.</p>
+            <p className="text-sm text-neutral-600 dark:text-neutral-400">Ask me to find, open, draft or reply to email.</p>
             {SUGGESTIONS.map((suggestion) => (
               <button
                 key={suggestion}
                 onClick={() => send(suggestion)}
-                className="block w-full rounded-md border border-neutral-200 px-3 py-2 text-left text-sm hover:bg-neutral-100 dark:border-neutral-800 dark:hover:bg-neutral-900"
+                className="block w-full rounded-lg border border-neutral-200 px-3 py-2 text-left text-sm hover:bg-neutral-100 dark:border-neutral-800 dark:hover:bg-neutral-800"
               >
                 {suggestion}
               </button>
@@ -77,10 +77,10 @@ export const AssistantChat = memo(function AssistantChat({ onOpenSettings }: Ass
             <div
               dir="auto"
               className={cn(
-                'max-w-[90%] break-words text-sm',
+                'break-words text-sm',
                 msg.role === 'user'
-                  ? 'whitespace-pre-wrap rounded-lg bg-accent-600 px-3 py-2 text-on-accent'
-                  : '[&_ol]:list-decimal [&_ol]:pl-5 [&_p]:mb-2 [&_ul]:list-disc [&_ul]:pl-5'
+                  ? 'max-w-[90%] whitespace-pre-wrap rounded-2xl bg-neutral-100 px-3 py-2 text-neutral-900 dark:bg-neutral-800 dark:text-neutral-100'
+                  : 'w-full [&_a]:text-accent-600 [&_a]:underline dark:[&_a]:text-accent-400 [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:mb-2 [&_ul]:list-disc [&_ul]:pl-5'
               )}
             >
               {msg.role === 'user' ? (
@@ -92,13 +92,13 @@ export const AssistantChat = memo(function AssistantChat({ onOpenSettings }: Ass
           </div>
         ))}
 
-        {isWorking && <p className="text-xs text-neutral-500">Thinking...</p>}
+        {isWorking && <p className="text-xs text-neutral-600 dark:text-neutral-400">Thinking...</p>}
         {error && <ChatError error={error} onOpenSettings={onOpenSettings} />}
         <div ref={endRef} />
       </div>
 
-      <div className="border-t border-neutral-200 p-3 dark:border-neutral-800">
-        <div className="flex items-end gap-2">
+      <div className="p-3">
+        <div className="flex items-end gap-1 rounded-2xl border border-neutral-300 bg-surface py-1 pl-3 pr-1 dark:border-neutral-700">
           <Textarea
             value={input}
             onChange={(e) => setInput(e.target.value)}
@@ -107,14 +107,14 @@ export const AssistantChat = memo(function AssistantChat({ onOpenSettings }: Ass
             aria-label="Message the assistant"
             dir="auto"
             rows={2}
-            className="min-h-0 resize-none"
+            className="min-h-0 resize-none border-0 bg-transparent px-0 pointer-coarse:text-base"
           />
           {isBusy ? (
-            <Button size="icon" variant="outline" onClick={stop} aria-label="Stop">
+            <Button size="icon" variant="ghost" onClick={stop} aria-label="Stop" title="Stop">
               <Square />
             </Button>
           ) : (
-            <Button size="icon" onClick={() => send(input)} disabled={!input.trim()} aria-label="Send">
+            <Button size="icon" variant="ghost" onClick={() => send(input)} disabled={!input.trim()} aria-label="Send" title="Send">
               <Send />
             </Button>
           )}
@@ -122,7 +122,7 @@ export const AssistantChat = memo(function AssistantChat({ onOpenSettings }: Ass
         {messages.length > 0 && (
           <button
             onClick={() => setMessages([])}
-            className="mt-2 flex items-center gap-1 text-xs text-neutral-500 hover:text-neutral-900 dark:hover:text-neutral-200"
+            className="mt-2 flex items-center gap-1 text-xs text-neutral-600 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-neutral-200"
           >
             <Trash2 aria-hidden className="h-3 w-3" />
             Clear chat

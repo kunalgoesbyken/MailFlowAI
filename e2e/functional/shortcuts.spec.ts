@@ -76,7 +76,7 @@ test.describe('keyboard shortcuts', () => {
     await openEmail(page, 'Saturday hike?');
     await press(page, 'r');
     await expect(composer(page).getByPlaceholder('Subject')).toHaveValue('Re: Saturday hike?');
-    await composer(page).getByRole('button', { name: 'Close compose' }).click();
+    await composer(page).getByRole('button', { name: 'Close', exact: true }).click();
     await press(page, 'f');
     await expect(composer(page).getByPlaceholder('Subject')).toHaveValue('Fwd: Saturday hike?');
   });

@@ -117,10 +117,10 @@ export function DigestDialog() {
               <div className="flex flex-col gap-4">
                 <p>{state.view.digest.overview}</p>
 
-                <p className="flex flex-wrap gap-1.5 text-xs text-neutral-500">
+                <p className="flex flex-wrap gap-x-3 text-xs text-neutral-600 dark:text-neutral-400">
                   <span>{state.view.newCount} new</span>
                   {state.view.byCategory.map(([category, count]) => (
-                    <span key={category} className="rounded-full bg-neutral-100 px-2 py-0.5 dark:bg-neutral-800">
+                    <span key={category}>
                       {TRIAGE_META[category].tabName} {count}
                     </span>
                   ))}
@@ -171,14 +171,14 @@ function DigestSection({ title, rows, rowFor, onOpen }: DigestSectionProps) {
 
   return (
     <section>
-      <h3 className="mb-1 text-xs font-medium uppercase tracking-wide text-neutral-500">{title}</h3>
+      <h3 className="mb-1 text-sm font-medium">{title}</h3>
       <ul className="flex flex-col">
         {items.map(({ id, note, email }) => (
           <li key={id}>
             <button
               type="button"
               onClick={() => onOpen(id)}
-              className="flex w-full flex-col gap-0.5 rounded-md px-2 py-1.5 text-left hover:bg-neutral-100 dark:hover:bg-neutral-900"
+              className="flex w-full flex-col gap-0.5 rounded px-2 py-1.5 text-left hover:bg-neutral-100 dark:hover:bg-neutral-800"
             >
               <span className="truncate font-medium">
                 {senderLabel(email.from)}

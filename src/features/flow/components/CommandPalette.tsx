@@ -159,7 +159,7 @@ function PaletteBody({ onOpenEmail }: { onOpenEmail: (email: Email) => void }) {
           }}
           onKeyDown={handleKeyDown}
           placeholder={nested ? 'Filter...' : 'Type a command or search your email'}
-          className="h-12 w-full bg-transparent text-sm outline-none placeholder:text-neutral-400"
+          className="h-12 w-full bg-transparent text-sm placeholder:text-neutral-500 pointer-coarse:text-base"
         />
       </div>
 
@@ -174,21 +174,21 @@ function PaletteBody({ onOpenEmail }: { onOpenEmail: (email: Email) => void }) {
             onMouseDown={(event) => event.preventDefault()}
             onClick={() => void item.select()}
             className={cn(
-              'flex cursor-pointer items-center gap-3 rounded-md px-3 py-2 text-sm',
+              'flex cursor-pointer items-center gap-3 rounded px-3 py-2 text-sm',
               index === activeIndex && 'bg-neutral-100 dark:bg-neutral-800'
             )}
           >
             <span className="min-w-0 flex-1 truncate">
               {item.title}
-              {item.detail && <span className="ml-2 text-neutral-500">{item.detail}</span>}
+              {item.detail && <span className="ml-2 text-neutral-600 dark:text-neutral-400">{item.detail}</span>}
             </span>
-            <span className="shrink-0 text-xs text-neutral-500">{item.group}</span>
-            {item.shortcut && <kbd className="shrink-0 rounded border border-neutral-200 px-1.5 text-xs dark:border-neutral-700">{item.shortcut}</kbd>}
+            <span className="shrink-0 text-xs text-neutral-600 dark:text-neutral-400">{item.group}</span>
+            {item.shortcut && <kbd className="shrink-0 rounded border border-neutral-300 px-1.5 text-xs dark:border-neutral-700">{item.shortcut}</kbd>}
           </li>
         ))}
       </ul>
 
-      <p role="status" className={cn('px-4 py-3 text-sm text-neutral-500', items.length > 0 && 'sr-only')}>
+      <p role="status" className={cn('px-4 py-3 text-sm text-neutral-600 dark:text-neutral-400', items.length > 0 && 'sr-only')}>
         {busy ? 'Working...' : items.length === 0 ? 'No matching commands or emails' : `${items.length} results`}
       </p>
     </>

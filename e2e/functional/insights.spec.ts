@@ -19,7 +19,7 @@ test.describe('insights', () => {
     await scan(page);
     await expect(view(page).getByRole('heading', { name: /^Inbox health:/ })).toBeVisible({ timeout: 15_000 });
     await expect(view(page).getByRole('alert')).toHaveCount(0);
-    await expect(view(page).getByText('Received', { exact: true })).toBeVisible();
+    await expect(view(page).getByRole('term').filter({ hasText: /^Received$/ })).toBeVisible();
     await expect(view(page).getByRole('table', { name: 'Top senders' })).toContainText('Oakline Outfitters');
   });
 
@@ -31,12 +31,24 @@ test.describe('insights', () => {
   test('cancelling a scan keeps the previous state and says so', async ({ demoPage: page }) => {
     await goTo(page, 'insights');
     await view(page).getByRole('combobox').selectOption('5000');
+    const cancelled = page.evaluate(
+      () =>
+        new Promise<void>((resolve) => {
+          const section = document.querySelector('section[aria-label="Insights"]');
+          const findCancel = () => [...(section?.querySelectorAll('button') ?? [])].find((button) => button.textContent?.trim() === 'Cancel');
+          const observer = new MutationObserver(() => {
+            const cancel = findCancel();
+            if (!cancel) return;
+            observer.disconnect();
+            cancel.click();
+            resolve();
+          });
+          observer.observe(section ?? document.body, { childList: true, subtree: true });
+        })
+    );
     await view(page).getByRole('button', { name: 'Scan mailbox' }).first().click();
-    const cancel = view(page).getByRole('button', { name: 'Cancel' });
-    if (await cancel.isVisible()) {
-      await cancel.click();
-      await expect(view(page).getByRole('status')).toContainText('Scan cancelled. Your previous results are unchanged.');
-    }
+    await cancelled;
+    await expect(view(page).getByRole('status')).toContainText('Scan cancelled. Your previous results are unchanged.');
     await expect(view(page).getByRole('button', { name: /^(Scan mailbox|Rescan)$/ }).first()).toBeEnabled();
   });
 

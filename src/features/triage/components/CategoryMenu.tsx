@@ -50,7 +50,7 @@ export function CategoryMenu({ emailId, labels }: CategoryMenuProps) {
           onClick={keepInsideMenu}
           onKeyDown={keepInsideMenu}
           className={cn(
-            'inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-xs',
+            'inline-flex shrink-0 items-center gap-1 rounded px-1.5 py-0.5 text-xs',
             category
               ? 'bg-neutral-100 text-neutral-600 hover:bg-neutral-200 dark:bg-neutral-800 dark:text-neutral-300 dark:hover:bg-neutral-700'
               : 'text-neutral-400 opacity-0 hover:text-neutral-600 focus-visible:opacity-100 group-hover:opacity-100'

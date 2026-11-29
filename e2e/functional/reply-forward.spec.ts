@@ -66,7 +66,7 @@ test.describe('reply', () => {
     await openEmail(page, 'Saturday hike?');
     await page.locator('#main-content header').getByRole('button', { name: 'Reply', exact: true }).click();
     const fromHeader = await composer(page).getByPlaceholder('To').inputValue();
-    await composer(page).getByRole('button', { name: 'Close compose' }).click();
+    await composer(page).getByRole('button', { name: 'Close', exact: true }).click();
     await footer(page).getByRole('button', { name: 'Reply', exact: true }).click();
     await expect(composer(page).getByPlaceholder('To')).toHaveValue(fromHeader);
   });
@@ -104,7 +104,7 @@ test.describe('forward', () => {
   test('opening Reply then Forward replaces the draft instead of mixing them', async ({ demoPage: page }) => {
     await openEmail(page, 'Saturday hike?');
     await footer(page).getByRole('button', { name: 'Reply', exact: true }).click();
-    await composer(page).getByRole('button', { name: 'Close compose' }).click();
+    await composer(page).getByRole('button', { name: 'Close', exact: true }).click();
     await footer(page).getByRole('button', { name: 'Forward', exact: true }).click();
     await expect(composer(page).getByPlaceholder('To')).toHaveValue('');
     await expect(composer(page).getByPlaceholder('Subject')).toHaveValue('Fwd: Saturday hike?');

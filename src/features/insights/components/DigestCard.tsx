@@ -1,4 +1,4 @@
-import { Loader2, Sparkles } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ACTION_LABELS, runSuggestion } from '../actions';
 import { DAY_MS, formatStamp } from '../format';
@@ -17,8 +17,7 @@ export function DigestCard({ snapshot, disabled }: { snapshot: InsightsSnapshot;
   return (
     <section aria-labelledby="insights-digest" className="flex flex-col gap-3 rounded-lg border border-neutral-200 p-4 dark:border-neutral-800">
       <div className="flex flex-wrap items-center gap-2">
-        <h3 id="insights-digest" className="flex flex-1 items-center gap-2 text-sm font-medium">
-          <Sparkles aria-hidden className="h-4 w-4 text-neutral-500" />
+        <h3 id="insights-digest" className="flex-1 text-sm font-medium">
           Weekly digest
         </h3>
         <Button size="sm" variant={digest ? 'outline' : 'default'} disabled={loading || disabled} onClick={() => void generateDigest()}>
@@ -52,7 +51,7 @@ export function DigestCard({ snapshot, disabled }: { snapshot: InsightsSnapshot;
               {digest.suggestions.map((suggestion) => (
                 <li
                   key={`${suggestion.kind}:${suggestion.senderEmail ?? ''}`}
-                  className="flex flex-col items-start gap-1 rounded-md bg-neutral-50 px-3 py-2 dark:bg-neutral-900"
+                  className="flex flex-col items-start gap-1 rounded bg-neutral-50 px-3 py-2 dark:bg-neutral-900"
                 >
                   <span className="text-sm">
                     <span className="block font-medium text-neutral-900 dark:text-neutral-100">{suggestion.title}</span>

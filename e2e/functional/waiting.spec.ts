@@ -107,7 +107,7 @@ test.describe('waiting on reply', () => {
     await sendComposer(page);
     await toast(page, /^Sending to /).getByRole('button', { name: 'Undo' }).click();
     await expect(picker).toHaveValue('5');
-    await composer(page).getByRole('button', { name: 'Close compose' }).click();
+    await composer(page).getByRole('button', { name: 'Close', exact: true }).click();
     await page.clock.fastForward(UNDO_WINDOW_MS * 2);
     await goTo(page, 'waiting');
     await expect(entry(page, 'Undo with reminder')).toHaveCount(0);

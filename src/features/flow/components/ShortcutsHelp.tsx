@@ -17,14 +17,14 @@ export function ShortcutsHelp() {
         {isOpen &&
           getShortcutGroups().map((group) => (
             <section key={group.title} aria-label={group.title}>
-              <h3 className="mb-1.5 text-xs font-medium uppercase tracking-wide text-neutral-500">{group.title}</h3>
+              <h3 className="mb-1.5 text-sm font-medium">{group.title}</h3>
               <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1.5 text-sm">
                 {group.items.map((item) => (
                   <div key={item.label} className="contents">
                     <dt>{item.label}</dt>
                     <dd className="flex gap-1">
                       {item.keys.map((key) => (
-                        <kbd key={key} className="rounded border border-neutral-200 px-1.5 text-xs dark:border-neutral-700">
+                        <kbd key={key} className="rounded border border-neutral-300 bg-neutral-100 px-1.5 text-xs dark:border-neutral-700 dark:bg-neutral-800">
                           {key}
                         </kbd>
                       ))}

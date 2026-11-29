@@ -89,7 +89,7 @@ function HistoryList() {
   return (
     <ul>
       {history.slice(0, HISTORY_ROWS).map((entry) => (
-        <li key={entry.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-neutral-100 px-4 py-2 text-xs dark:border-neutral-900">
+        <li key={entry.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-neutral-100 px-4 py-2 text-xs hover:bg-neutral-50 dark:border-neutral-900 dark:hover:bg-neutral-900">
           <div className="min-w-0 basis-full sm:basis-0 sm:flex-1">
             <p className="truncate font-medium text-neutral-900 dark:text-neutral-100">{entry.subject || '(no subject)'}</p>
             <p className="truncate text-neutral-500">
@@ -162,7 +162,7 @@ export function AutomationsView() {
         <AutoDraftCard />
         <section aria-label="Rules" className="rounded-lg border border-neutral-200 dark:border-neutral-800">
           <div className="border-b border-neutral-200 px-4 py-2 dark:border-neutral-800">
-            <h2 className="text-sm font-medium">Rules</h2>
+            <h2 className="text-base font-normal">Rules</h2>
           </div>
           {rules.length === 0 ? (
             <p className="px-4 py-3 text-xs text-neutral-500">No rules yet. Describe one above.</p>
@@ -176,7 +176,7 @@ export function AutomationsView() {
         </section>
         <section aria-label="History" className="rounded-lg border border-neutral-200 dark:border-neutral-800">
           <div className="grid gap-2 border-b border-neutral-200 px-4 py-2 dark:border-neutral-800">
-            <h2 className="text-sm font-medium">History</h2>
+            <h2 className="text-base font-normal">History</h2>
             <RunStatus />
           </div>
           <HistoryList />

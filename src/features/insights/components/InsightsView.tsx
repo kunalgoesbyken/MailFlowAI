@@ -188,7 +188,7 @@ export function InsightsView() {
       <div className="min-h-0 flex-1 overflow-y-auto">
         <div
           className={cn(
-            '@container mx-auto flex max-w-6xl flex-col gap-4 p-4 transition-opacity',
+            '@container mx-auto flex max-w-6xl flex-col gap-4 p-4',
             status === 'scanning' && snapshot && 'opacity-60'
           )}
         >

@@ -59,7 +59,7 @@ export function CopilotSidebar({ isOpen, onClose, width, onWidthChange }: Copilo
 
   return (
     <aside
-      className="fixed right-0 top-0 z-40 flex h-full max-w-full flex-col border-l border-neutral-200 bg-surface dark:border-neutral-800"
+      className="fixed inset-y-0 right-0 z-40 flex max-w-full flex-col bg-surface lg:top-16 lg:bg-transparent lg:pb-4 lg:pr-4"
       style={{ width }}
       aria-label="Assistant"
     >
@@ -76,27 +76,29 @@ export function CopilotSidebar({ isOpen, onClose, width, onWidthChange }: Copilo
         className="absolute inset-y-0 left-0 hidden w-1 cursor-ew-resize hover:bg-accent-500 focus-visible:bg-accent-500 lg:block"
       />
 
-      <div className="flex shrink-0 items-center justify-between border-b border-neutral-200 px-4 py-2 dark:border-neutral-800">
-        <h2 className="text-sm font-medium">Assistant</h2>
-        <div className="flex items-center">
-          <Button variant="ghost" size="icon" onClick={openSettings} aria-label="Assistant settings">
-            <KeyRound />
-          </Button>
-          <Button variant="ghost" size="icon" onClick={onClose} aria-label="Close assistant">
-            <X />
-          </Button>
+      <div className="flex min-h-0 flex-1 flex-col bg-surface lg:rounded-2xl lg:border lg:border-neutral-200 lg:dark:border-neutral-800">
+        <div className="flex shrink-0 items-center justify-between px-4 py-2">
+          <h2 className="text-base font-normal">Assistant</h2>
+          <div className="flex items-center">
+            <Button variant="ghost" size="icon" onClick={openSettings} aria-label="Assistant settings">
+              <KeyRound />
+            </Button>
+            <Button variant="ghost" size="icon" onClick={onClose} aria-label="Close assistant">
+              <X />
+            </Button>
+          </div>
         </div>
-      </div>
 
-      <div className="min-h-0 flex-1">
-        {isSignedIn ? (
-          <AssistantChat onOpenSettings={openSettings} />
-        ) : (
-          <p className="p-6 text-center text-sm text-neutral-500">Sign in with Google to use the assistant.</p>
-        )}
-      </div>
+        <div className="min-h-0 flex-1">
+          {isSignedIn ? (
+            <AssistantChat onOpenSettings={openSettings} />
+          ) : (
+            <p className="p-6 text-center text-sm text-neutral-500">Sign in with Google to use the assistant.</p>
+          )}
+        </div>
 
-      <GroqKeyDialog open={isSettingsOpen} onOpenChange={setIsSettingsOpen} />
+        <GroqKeyDialog open={isSettingsOpen} onOpenChange={setIsSettingsOpen} />
+      </div>
     </aside>
   );
 }

@@ -139,7 +139,7 @@ test.describe('send with undo window', () => {
     await expect(dialog.getByPlaceholder('Write your message')).toHaveValue('Maybe not.');
     await page.clock.fastForward(UNDO_WINDOW_MS * 2);
     await expect(toast(page, DEMO_SENT_TOAST)).toHaveCount(0);
-    await dialog.getByRole('button', { name: 'Close compose' }).click();
+    await dialog.getByRole('button', { name: 'Close', exact: true }).click();
     await expect(await sentRows(page, 'Second thoughts')).toHaveCount(0);
   });
 
@@ -154,7 +154,7 @@ test.describe('send with undo window', () => {
     await expect(composer(page).getByPlaceholder('Subject')).toHaveValue('Boundary undo');
     await page.clock.resume();
     await page.clock.fastForward(UNDO_WINDOW_MS);
-    await composer(page).getByRole('button', { name: 'Close compose' }).click();
+    await composer(page).getByRole('button', { name: 'Close', exact: true }).click();
     await expect(await sentRows(page, 'Boundary undo')).toHaveCount(0);
   });
 
@@ -224,7 +224,7 @@ test.describe('cancel and drafts', () => {
     await openClockedDemo(page);
     await openComposer(page);
     await fillComposer(page, { to: RECIPIENT, subject: 'Never send me', body: 'Nope' });
-    await composer(page).getByRole('button', { name: 'Close compose' }).click();
+    await composer(page).getByRole('button', { name: 'Close', exact: true }).click();
     await page.clock.fastForward(UNDO_WINDOW_MS * 2);
     await expect(sendingToast(page)).toHaveCount(0);
     await expect(await sentRows(page, 'Never send me')).toHaveCount(0);
@@ -241,7 +241,7 @@ test.describe('cancel and drafts', () => {
   test('closing the composer keeps the unsent text as a draft for next time', async ({ demoPage: page }) => {
     await openComposer(page);
     await fillComposer(page, { to: RECIPIENT, subject: 'Half written', body: 'I was in the middle of' });
-    await composer(page).getByRole('button', { name: 'Close compose' }).click();
+    await composer(page).getByRole('button', { name: 'Close', exact: true }).click();
     await openComposer(page);
     await expect(composer(page).getByPlaceholder('Write your message')).toHaveValue('I was in the middle of');
   });

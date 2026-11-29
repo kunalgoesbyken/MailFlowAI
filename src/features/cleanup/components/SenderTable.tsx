@@ -122,7 +122,7 @@ export function SenderTable({
             return (
               <div
                 key={sender.key}
-                className="flex items-center gap-3 border-b border-neutral-100 px-4 py-2 text-sm dark:border-neutral-900"
+                className="flex items-center gap-3 border-b border-neutral-100 px-4 py-2 text-sm hover:bg-neutral-50 dark:border-neutral-900 dark:hover:bg-neutral-900"
               >
                 <input
                   type="checkbox"

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { cn } from '@/lib/utils';
+import { UnderlineTab } from '@/components/ui/underline-tab';
 import type { BulkActionKind } from '../actions';
 import type { CleanupTab } from '../store';
 import type { Plan } from '../plan';
@@ -29,23 +29,16 @@ export function CleanupScreen() {
 
   return (
     <div className="flex h-full flex-col">
-      <div className="flex flex-wrap items-center gap-3 border-b border-neutral-200 px-4 py-3 dark:border-neutral-800">
-        <h2 className="text-sm font-semibold">Inbox cleanup</h2>
-        <div role="tablist" className="flex gap-1">
+      <div className="flex flex-wrap items-center gap-x-6 border-b border-neutral-200 px-4 dark:border-neutral-800">
+        <h2 className="py-3 text-lg font-normal">Inbox cleanup</h2>
+        <div role="tablist" className="flex self-stretch">
           {TABS.map((tab) => (
-            <Button
-              key={tab.id}
-              role="tab"
-              aria-selected={cleanup.tab === tab.id}
-              size="sm"
-              variant={cleanup.tab === tab.id ? 'default' : 'ghost'}
-              onClick={() => cleanup.patch({ tab: tab.id })}
-            >
+            <UnderlineTab key={tab.id} selected={cleanup.tab === tab.id} onClick={() => cleanup.patch({ tab: tab.id })}>
               {tab.label}
-            </Button>
+            </UnderlineTab>
           ))}
         </div>
-        <div className="ml-auto flex items-center gap-2 text-sm">
+        <div className="ml-auto flex items-center gap-2 py-2 text-sm">
           <label className="flex items-center gap-1.5">
             Last
             <select
@@ -73,7 +66,7 @@ export function CleanupScreen() {
       </div>
 
       {scanning && (
-        <div className="border-b border-neutral-200 px-4 py-2 text-xs text-neutral-500 dark:border-neutral-800">
+        <div className="border-b border-neutral-200 px-4 py-2 text-xs text-neutral-600 dark:border-neutral-800 dark:text-neutral-400">
           <div
             role="progressbar"
             aria-valuemin={0}
@@ -82,7 +75,7 @@ export function CleanupScreen() {
             className="mb-1 h-1.5 overflow-hidden rounded bg-neutral-200 dark:bg-neutral-800"
           >
             <div
-              className={cn('h-full bg-accent-600 transition-[width]')}
+              className="h-full bg-accent-600"
               style={{ width: total ? `${(done / total) * 100}%` : '0%' }}
             />
           </div>
