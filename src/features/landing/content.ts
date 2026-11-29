@@ -5,6 +5,8 @@ const repoFile = (path: string): string => `${REPO_URL}/blob/HEAD/${path}`;
 
 export type Link = { label: string; href: string };
 
+export const DISPLAY_FONT_URL = '/landing/fonts/fraunces-latin-wght.woff2';
+
 export type ShotName = 'inbox' | 'thread' | 'cleanup' | 'palette';
 type Size = { width: number; height: number };
 type Shot = { alt: string; desktop: Size; phone: Size };
@@ -40,52 +42,65 @@ export const nav = {
     { label: 'Self-host', href: '#self-host' },
   ] satisfies Link[],
   github: { label: 'Source' },
+  demo: { label: 'Open demo', href: tryDemo.href },
 };
 
 export const hero = {
+  eyebrow: { tag: 'MIT', label: 'Free and open source' },
   title: 'A free Gmail client with an assistant built in.',
-  lead: 'MailFlowAI sorts your inbox, writes draft replies in your own style and helps you clear out what you never read. It is open source, and your mail stays in Gmail.',
-  note: 'The demo is a sample mailbox. No sign-in, nothing is sent.',
+  lead: 'MailFlowAI sorts your inbox, writes draft replies in your own style and helps you clear out what you never read. Your mail stays in Gmail.',
+  notes: ['The demo is a sample mailbox. No sign-in, nothing is sent.', 'Works with Gmail today. More providers are coming.'],
   signInLabel: 'Or sign in with Google',
 };
 
 export const statement = {
   title: 'Your mail stays in Gmail.',
-  body: 'There is no database. Your mail stays in Gmail, the sorting is stored as Gmail labels, and your settings stay in your browser.',
+  body: 'There is no database. The sorting is stored as Gmail labels, and your settings stay in your browser.',
   link: { label: 'Read the privacy notes', href: repoFile('docs/privacy.md') },
-};
-
-export const sorting = {
-  id: 'features',
-  title: 'Sorted when it arrives.',
-  paragraphs: [
-    'Seven triage categories become real Gmail labels, and cold outreach gets one more. Auto-sort is opt-in.',
-    'A daily digest lists what is waiting on you.',
+  facts: [
+    { term: 'Free', detail: 'AI has a small daily allowance of credits on the hosted app.' },
+    { term: 'MIT licensed', detail: 'Read it, fork it and host it yourself.' },
+    { term: 'No database', detail: 'Labels in Gmail, settings in your browser.' },
   ],
-  caption: 'Labels in your Gmail',
 };
 
-export type Showcase = { shot: ShotName; title: string; paragraphs: string[]; flip: boolean };
+export type Tone = 'marigold' | 'blue' | 'ink';
+export type FeatureVisual = { kind: 'labels'; caption: string } | { kind: 'shot'; shot: ShotName };
+export type Feature = { id: string; rail: string; title: string; paragraphs: string[]; visual: FeatureVisual; tone: Tone };
 
-export const showcases: Showcase[] = [
-  {
-    shot: 'thread',
-    title: 'Read it, reply in your voice.',
-    paragraphs: [
-      'Draft replies are written to match how you write, so they sound like you.',
-      'The assistant searches and reads your mail, acts on it and drafts replies. It never sends one for you.',
-    ],
-    flip: false,
-  },
-  {
-    shot: 'cleanup',
-    title: 'Clear out what you never read.',
-    paragraphs: [
-      'Every sender is ranked with its count and how much of it you read. Unsubscribe in bulk, archive or trash with undo, and spot cold outreach.',
-    ],
-    flip: true,
-  },
-];
+export const features = {
+  id: 'features',
+  label: 'Features',
+  items: [
+    {
+      id: 'sorting',
+      rail: 'Sorting',
+      title: 'Sorted when it arrives.',
+      paragraphs: ['Seven triage categories become real Gmail labels, and cold outreach gets one more. Auto-sort is opt-in.', 'A daily digest lists what is waiting on you.'],
+      visual: { kind: 'labels', caption: 'Labels in your Gmail' },
+      tone: 'marigold',
+    },
+    {
+      id: 'replies',
+      rail: 'Replies',
+      title: 'Read it, reply in your voice.',
+      paragraphs: [
+        'Draft replies are written to match how you write, so they sound like you.',
+        'The assistant searches and reads your mail, acts on it and drafts replies. It never sends one for you.',
+      ],
+      visual: { kind: 'shot', shot: 'thread' },
+      tone: 'blue',
+    },
+    {
+      id: 'cleanup',
+      rail: 'Cleanup',
+      title: 'Clear out what you never read.',
+      paragraphs: ['Every sender is ranked with its count and how much of it you read. Unsubscribe in bulk, archive or trash with undo, and spot cold outreach.'],
+      visual: { kind: 'shot', shot: 'cleanup' },
+      tone: 'ink',
+    },
+  ] satisfies Feature[],
+};
 
 export const speed = {
   title: 'Everything from the keyboard.',
@@ -93,15 +108,19 @@ export const speed = {
   keysLabel: 'Single-key shortcuts',
 };
 
+export type MoreIcon = 'automations' | 'snooze' | 'insights' | 'offline' | 'accounts';
+export type MoreItem = { icon: MoreIcon; term: string; detail: string };
+
 export const more = {
   title: 'And a few more things.',
   items: [
-    { term: 'Automations', detail: 'Write a rule in plain language, preview what it would do and undo it.' },
-    { term: 'Snooze and follow-ups', detail: 'Snooze mail and get a nudge when nobody replies. Timers run while a tab is open.' },
-    { term: 'Insights', detail: 'Mailbox stats such as volume and top senders.' },
-    { term: 'Offline reading', detail: 'Installs as an app and keeps your inbox readable offline.' },
-    { term: 'Multiple accounts', detail: 'Switch between several Gmail accounts.' },
-  ],
+    { icon: 'automations', term: 'Automations', detail: 'Write a rule in plain language, preview what it would do and undo it.' },
+    { icon: 'snooze', term: 'Snooze and follow-ups', detail: 'Snooze mail and get a nudge when nobody replies. Timers run while a tab is open.' },
+    { icon: 'insights', term: 'Insights', detail: 'Mailbox stats such as volume and top senders.' },
+    { icon: 'offline', term: 'Offline reading', detail: 'Installs as an app and keeps your inbox readable offline.' },
+    { icon: 'accounts', term: 'Multiple accounts', detail: 'Switch between several Gmail accounts.' },
+  ] satisfies MoreItem[],
+  providers: { term: 'More providers', detail: 'Gmail is supported today. Other mail providers are coming.' },
 };
 
 export const selfHost = {
@@ -124,6 +143,8 @@ export const close = {
   title: 'Try it on a sample mailbox.',
   lead: 'MIT licensed. Read it, fork it, host it.',
 };
+
+export const wordmark = 'MailFlowAI';
 
 type FooterColumn = { title: string; links: Link[] };
 

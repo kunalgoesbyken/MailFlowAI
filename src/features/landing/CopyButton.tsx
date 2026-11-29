@@ -1,6 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { Button } from '@/components/ui/button';
+import { COMPACT_CTA_CLASS } from './cta';
 import { selfHost } from './content';
 
 const RESET_MS = 1500;
@@ -23,9 +25,9 @@ export function CopyButton({ text, label }: { text: string; label: string }) {
 
   return (
     <div className="code__copy">
-      <button type="button" className="btn btn--small" onClick={copy} aria-label={`${selfHost.copy.idle} ${label}`}>
+      <Button type="button" variant="outline" className={COMPACT_CTA_CLASS} onClick={copy} aria-label={`${selfHost.copy.idle} ${label}`}>
         {copied ? selfHost.copy.done : selfHost.copy.idle}
-      </button>
+      </Button>
       <span className="visually-hidden" aria-live="polite">
         {copied ? selfHost.copy.done : ''}
       </span>

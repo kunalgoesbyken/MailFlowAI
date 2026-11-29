@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Brand } from './Brand';
 import { GitHubLink } from './GitHubLink';
-import { footer } from './content';
+import { footer, wordmark } from './content';
 
 type Column = { title: string; links: { label: string; href: string }[] };
 
@@ -36,6 +36,11 @@ export function Footer() {
           </li>
         </FooterColumn>
         <FooterColumn {...footer.madeBy} />
+      </div>
+      <div className="container foot__mark">
+        <p className="foot__wordmark" aria-hidden="true">
+          {wordmark}
+        </p>
       </div>
     </footer>
   );

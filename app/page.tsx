@@ -1,16 +1,17 @@
 import type { Metadata } from 'next';
+import { preload } from 'react-dom';
 import { Close } from '@/features/landing/Close';
+import { Features } from '@/features/landing/Features';
 import { Footer } from '@/features/landing/Footer';
 import { Hero } from '@/features/landing/Hero';
 import { More } from '@/features/landing/More';
 import { Nav } from '@/features/landing/Nav';
 import { SelfHost } from '@/features/landing/SelfHost';
-import { Showcase } from '@/features/landing/Showcase';
-import { Sorting } from '@/features/landing/Sorting';
 import { Speed } from '@/features/landing/Speed';
 import { Statement } from '@/features/landing/Statement';
-import { meta, showcases } from '@/features/landing/content';
+import { DISPLAY_FONT_URL, meta } from '@/features/landing/content';
 import '@/features/landing/landing.css';
+import '@/features/landing/motion.css';
 
 const MAIN_ID = 'main';
 
@@ -23,6 +24,7 @@ export const metadata: Metadata = {
 };
 
 export default function HomePage() {
+  preload(DISPLAY_FONT_URL, { as: 'font', type: 'font/woff2', crossOrigin: 'anonymous' });
   return (
     <div className="landing">
       <a className="skip" href={`#${MAIN_ID}`}>
@@ -32,10 +34,7 @@ export default function HomePage() {
       <main id={MAIN_ID}>
         <Hero />
         <Statement />
-        <Sorting />
-        {showcases.map((showcase) => (
-          <Showcase key={showcase.shot} {...showcase} />
-        ))}
+        <Features />
         <Speed />
         <More />
         <SelfHost />

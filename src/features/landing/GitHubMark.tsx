@@ -3,7 +3,7 @@ const GITHUB_MARK_PATH =
 
 export function GitHubMark() {
   return (
-    <svg viewBox="0 0 24 24" role="img" aria-label="GitHub" fill="currentColor">
+    <svg className="github-mark" viewBox="0 0 24 24" role="img" aria-label="GitHub" fill="currentColor">
       <path d={GITHUB_MARK_PATH} />
     </svg>
   );
