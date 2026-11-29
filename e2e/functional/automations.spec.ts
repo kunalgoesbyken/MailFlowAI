@@ -38,7 +38,7 @@ const respondWith = (rule: unknown) => (route: Route) => route.fulfill({ json: {
 const describeRule = async (page: Page, calls: AiCall[], text: string, respond: (route: Route) => Promise<void>): Promise<void> => {
   await mockAi(page, calls, '/api/ai/rule', respond);
   await goTo(page, 'automations');
-  await composerBox(page).getByLabel('Describe a rule in plain English').fill(text);
+  await composerBox(page).getByLabel('Describe a rule in your own words').fill(text);
   await composerBox(page).getByRole('button', { name: 'Create rule' }).click();
 };
 
@@ -60,7 +60,7 @@ test.describe('creating rules', () => {
     await expect(rulesList(page)).toContainText('No rules yet. Describe one above.');
     await expect(history(page)).toContainText('Nothing has run yet.');
     await expect(composerBox(page).getByRole('button', { name: 'Create rule' })).toBeDisabled();
-    await composerBox(page).getByLabel('Describe a rule in plain English').fill('    ');
+    await composerBox(page).getByLabel('Describe a rule in your own words').fill('    ');
     await expect(composerBox(page).getByRole('button', { name: 'Create rule' })).toBeDisabled();
   });
 
@@ -82,9 +82,9 @@ test.describe('creating rules', () => {
     await expect(rulesList(page)).toContainText('No rules yet.');
     await composerBox(page).getByRole('button', { name: 'Create rule' }).click();
     await composerBox(page).getByRole('button', { name: 'Save and turn on' }).click();
-    await expect(toast(page, 'Rule is on. It applies to new mail from now on.')).toBeVisible();
+    await expect(toast(page, 'Rule is on. It applies to new inbox mail while MailFlow is open.')).toBeVisible();
     await expect(ruleCard(page, 'Archive Oakline')).toContainText('On');
-    await expect(composerBox(page).getByLabel('Describe a rule in plain English')).toHaveValue('');
+    await expect(composerBox(page).getByLabel('Describe a rule in your own words')).toHaveValue('');
   });
 
   test('a rule saved turned off says so and its switch is off', async ({ demoPage: page, aiCalls }) => {

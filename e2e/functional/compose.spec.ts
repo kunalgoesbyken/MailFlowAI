@@ -50,7 +50,7 @@ test.describe('compose validation', () => {
       await openComposer(page);
       await fillComposer(page, { to: address, subject: 'Hello', body: 'Body' });
       await sendComposer(page);
-      await expect(composer(page).getByText(/Invalid email address|Recipient is required/)).toBeVisible();
+      await expect(composer(page).getByText(/Enter valid email addresses|Recipient is required/)).toBeVisible();
       await expect(sendingToast(page)).toHaveCount(0);
     });
   }
@@ -59,7 +59,7 @@ test.describe('compose validation', () => {
     await openComposer(page);
     await fillComposer(page, { to: '    ', subject: '   ', body: 'Body' });
     await sendComposer(page);
-    await expect(composer(page).getByText(/Invalid email address|Recipient is required/)).toBeVisible();
+    await expect(composer(page).getByText(/Enter valid email addresses|Recipient is required/)).toBeVisible();
     await expect(composer(page).getByText('Subject is required')).toBeVisible();
     await expect(sendingToast(page)).toHaveCount(0);
   });
@@ -77,14 +77,14 @@ test.describe('compose validation', () => {
     await openComposer(page);
     await fillComposer(page, { to: many, subject: 'Bulk', body: 'Hello' });
     await sendComposer(page);
-    await expect(composer(page).getByText('Invalid email address').or(sendingToast(page)).first()).toBeVisible();
+    await expect(composer(page).getByText('Enter valid email addresses, separated by commas').or(sendingToast(page)).first()).toBeVisible();
   });
 
   test('an invalid Cc or Bcc address blocks sending', async ({ demoPage: page }) => {
     await openComposer(page);
     await fillComposer(page, { to: RECIPIENT, subject: 'Cc check', body: 'Hi', cc: 'nope', bcc: 'also nope' });
     await sendComposer(page);
-    await expect(composer(page).getByText('Invalid email address')).toHaveCount(2);
+    await expect(composer(page).getByText('Enter valid email addresses, separated by commas')).toHaveCount(2);
     await expect(sendingToast(page)).toHaveCount(0);
   });
 
@@ -139,7 +139,7 @@ test.describe('send with undo window', () => {
     await expect(dialog.getByPlaceholder('Write your message')).toHaveValue('Maybe not.');
     await page.clock.fastForward(UNDO_WINDOW_MS * 2);
     await expect(toast(page, DEMO_SENT_TOAST)).toHaveCount(0);
-    await dialog.getByRole('button', { name: 'Close' }).click();
+    await dialog.getByRole('button', { name: 'Close compose' }).click();
     await expect(await sentRows(page, 'Second thoughts')).toHaveCount(0);
   });
 
@@ -152,7 +152,7 @@ test.describe('send with undo window', () => {
     await sendingToast(page).getByRole('button', { name: 'Undo' }).click();
     await expect(composer(page).getByPlaceholder('Subject')).toHaveValue('Boundary undo');
     await page.clock.fastForward(UNDO_WINDOW_MS);
-    await composer(page).getByRole('button', { name: 'Close' }).click();
+    await composer(page).getByRole('button', { name: 'Close compose' }).click();
     await expect(await sentRows(page, 'Boundary undo')).toHaveCount(0);
   });
 
@@ -222,7 +222,7 @@ test.describe('cancel and drafts', () => {
     await openClockedDemo(page);
     await openComposer(page);
     await fillComposer(page, { to: RECIPIENT, subject: 'Never send me', body: 'Nope' });
-    await composer(page).getByRole('button', { name: 'Close' }).click();
+    await composer(page).getByRole('button', { name: 'Close compose' }).click();
     await page.clock.fastForward(UNDO_WINDOW_MS * 2);
     await expect(sendingToast(page)).toHaveCount(0);
     await expect(await sentRows(page, 'Never send me')).toHaveCount(0);
@@ -239,7 +239,7 @@ test.describe('cancel and drafts', () => {
   test('closing the composer keeps the unsent text as a draft for next time', async ({ demoPage: page }) => {
     await openComposer(page);
     await fillComposer(page, { to: RECIPIENT, subject: 'Half written', body: 'I was in the middle of' });
-    await composer(page).getByRole('button', { name: 'Close' }).click();
+    await composer(page).getByRole('button', { name: 'Close compose' }).click();
     await openComposer(page);
     await expect(composer(page).getByPlaceholder('Write your message')).toHaveValue('I was in the middle of');
   });
@@ -296,6 +296,29 @@ test.describe('hostile and unusual input', () => {
     await goTo(page, 'sent');
     await openEmail(page, 'Case check');
     await expect(page.getByRole('article').last()).toContainText('to Hannah@KestrelFinch.Example');
+  });
+
+  test('the same recipient typed twice in different case is sent to once', async ({ page }) => {
+    await openClockedDemo(page);
+    await openComposer(page);
+    await fillComposer(page, { to: 'Hannah@KestrelFinch.example; hannah@kestrelfinch.example', subject: 'Dedupe check', body: 'Hi' });
+    await sendComposer(page);
+    await page.clock.fastForward(UNDO_WINDOW_MS + 1_000);
+    await goTo(page, 'sent');
+    await openEmail(page, 'Dedupe check');
+    const text = ((await page.getByRole('article').last().textContent()) ?? '').toLowerCase();
+    expect(text.split('hannah@kestrelfinch.example').length - 1).toBe(1);
+  });
+
+  test('a display name that looks like another address never hides the real recipient', async ({ page }) => {
+    await openClockedDemo(page);
+    await openComposer(page);
+    await fillComposer(page, { to: '"ceo@kestrelfinch.example" <attacker@evil.example>', subject: 'Spoofed recipient', body: 'Hi' });
+    await sendComposer(page);
+    await page.clock.fastForward(UNDO_WINDOW_MS + 1_000);
+    await goTo(page, 'sent');
+    await openEmail(page, 'Spoofed recipient');
+    await expect(page.getByRole('article').last()).toContainText('attacker@evil.example');
   });
 
   test('Cc recipients are shown on the sent copy', async ({ page }) => {

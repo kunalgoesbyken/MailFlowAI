@@ -1,8 +1,8 @@
 import type { Page } from '@playwright/test';
-import { emailRows, expect, loadAllPages, openEmail, runCommand, test } from '../fixtures';
+import { emailRows, expect, loadAllPages, openEmail, runCommand, test, themeToggle } from '../fixtures';
 
 const html = (page: Page) => page.locator('html');
-const toggle = (page: Page) => page.getByRole('button', { name: 'Toggle theme' });
+const toggle = themeToggle;
 
 test.describe('dark mode', () => {
   test.use({ colorScheme: 'light' });

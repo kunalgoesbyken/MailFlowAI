@@ -122,7 +122,7 @@ test.describe('natural-language search', () => {
     expect((call?.body as { today: string }).today).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     await page.getByRole('button', { name: 'Search', exact: true }).click();
     await expect(page.getByText('from:"hannah"', { exact: true })).toBeVisible();
-    await expect(page.getByText(/2 messages, showing up to 50/)).toBeVisible();
+    await expect(page.getByText(/·\s*2 messages$/)).toBeVisible();
     await expect(emailRow(page, 'Quote for a new ordering site?')).toHaveCount(2);
   });
 
@@ -134,7 +134,7 @@ test.describe('natural-language search', () => {
     const draft = page.getByRole('textbox', { name: 'Gmail search query' });
     await draft.fill('from:leo');
     await draft.press('Enter');
-    await expect(page.getByText(/1 message, showing up to 50/)).toBeVisible();
+    await expect(page.getByText(/·\s*1 message$/)).toBeVisible();
     await expect(emailRow(page, 'Saturday hike?')).toBeVisible();
   });
 
@@ -221,6 +221,6 @@ test.describe('natural-language search', () => {
     await openEmail(page, 'Saturday hike?');
     await page.locator('#main-content').getByRole('button', { name: 'Back' }).click();
     await page.locator('#main-content').getByRole('button', { name: 'Clear search' }).click();
-    await expect(page.getByText(/showing up to 50/)).toHaveCount(0);
+    await expect(page.getByText(/·\s*\d+ messages?$/)).toHaveCount(0);
   });
 });

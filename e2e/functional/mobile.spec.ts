@@ -1,4 +1,4 @@
-import type { Locator, Page } from '@playwright/test';
+import type { Locator } from '@playwright/test';
 import {
   composer,
   detailHeading,
@@ -7,12 +7,12 @@ import {
   expect,
   fillComposer,
   openComposer,
+  sidebar,
+  tabBar,
   test,
 } from '../fixtures';
 
 test.skip(({ isMobile }) => !isMobile, 'touch and small-screen behaviour only');
-
-const tabBar = (page: Page) => page.getByRole('navigation', { name: 'Mailboxes' });
 
 const touchGesture = async (target: Locator, from: { x: number; y: number }, to: { x: number; y: number }, holdMs: number): Promise<void> => {
   await target.evaluate(
@@ -45,7 +45,7 @@ const center = async (target: Locator): Promise<{ x: number; y: number; width: n
 
 test.describe('mobile layout', () => {
   test('the sidebar is replaced by a bottom tab bar pinned to the bottom edge', async ({ demoPage: page }) => {
-    await expect(page.getByRole('heading', { name: 'MailFlowAI' })).toBeHidden();
+    await expect(sidebar(page)).toBeHidden();
     await expect(tabBar(page)).toBeVisible();
     const box = await tabBar(page).boundingBox();
     const viewport = page.viewportSize();

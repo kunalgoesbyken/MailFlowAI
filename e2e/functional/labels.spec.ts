@@ -205,7 +205,7 @@ test.describe('applying labels', () => {
     await expect(toast(page, 'Labelled 3 messages "Clients"')).toBeVisible();
     await page.keyboard.press('Escape');
     await filterByLabel(page, 'Clients');
-    await expect(page.getByText(/3 messages, showing up to 50/)).toBeVisible();
+    await expect(page.getByText(/·\s*3 messages$/)).toBeVisible();
   });
 
   test('a label on only some selected rows shows as partial and completes on click', async ({ demoPage: page }) => {
@@ -223,7 +223,7 @@ test.describe('applying labels', () => {
     await expect(item).toHaveAttribute('aria-checked', 'true');
     await page.keyboard.press('Escape');
     await filterByLabel(page, 'Clients');
-    await expect(page.getByText(/2 messages, showing up to 50/)).toBeVisible();
+    await expect(page.getByText(/·\s*2 messages$/)).toBeVisible();
   });
 
   test('clicking the active label again clears the label filter', async ({ demoPage: page }) => {

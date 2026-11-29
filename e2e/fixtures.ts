@@ -1,6 +1,7 @@
 import { test as base, expect, type Locator, type Page, type Request, type Route } from '@playwright/test';
+import { assistantPanel, composeDialog, paletteDialog, sidebar, tabBar } from './layout/helpers';
 
-export { expect };
+export { expect, assistantPanel, sidebar, tabBar };
 
 export const DEMO_URL = '/app?demo=1';
 export const DEMO_ACCOUNT = 'demo@mailflow.app';
@@ -105,7 +106,7 @@ export const test = base.extend<Fixtures>({
 
 export const isDesktop = (page: Page): boolean => (page.viewportSize()?.width ?? 0) >= DESKTOP_MIN_WIDTH;
 
-export const emailRows = (page: Page): Locator => page.locator('#main-content [role="button"][aria-selected]');
+export const emailRows = (page: Page): Locator => page.locator('#main-content').getByTestId('email-row');
 
 export const emailRow = (page: Page, text: string | RegExp): Locator => emailRows(page).filter({ hasText: text });
 
@@ -114,14 +115,13 @@ export const openDemo = async (page: Page): Promise<void> => {
   await expect(emailRows(page).first()).toBeVisible({ timeout: 20_000 });
 };
 
-export const sidebar = (page: Page): Locator =>
-  page.getByRole('complementary').filter({ has: page.getByRole('heading', { name: 'MailFlowAI' }) });
+export const composer = composeDialog;
 
-export const assistantPanel = (page: Page): Locator => page.getByRole('complementary', { name: 'Assistant' });
+export const closeComposer = (page: Page): Promise<void> => composer(page).getByRole('button', { name: 'Close compose' }).click();
 
-export const composer = (page: Page): Locator => page.getByRole('dialog', { name: 'Compose email' });
+export const palette = paletteDialog;
 
-export const palette = (page: Page): Locator => page.getByRole('dialog', { name: 'Command palette' });
+export const themeToggle = (page: Page): Locator => page.getByRole('button', { name: /^Switch to (light|dark) theme$/ });
 
 export const paletteInput = (page: Page): Locator => palette(page).getByRole('combobox', { name: 'Search commands and emails' });
 
@@ -149,29 +149,26 @@ const TAB_LABELS: Partial<Record<View, string>> = {
   sent: 'Sent',
   waiting: 'Waiting',
   snoozed: 'Snoozed',
-  cleanup: 'Cleanup',
-};
-
-const VIEW_COMMANDS: Partial<Record<View, string>> = {
-  insights: 'Go to Insights',
-  automations: 'Go to Automations',
 };
 
 const startsWith = (label: string): RegExp => new RegExp(`^${label}`);
 
-export const navButton = (page: Page, view: View): Locator =>
-  isDesktop(page)
-    ? sidebar(page).getByRole('button', { name: startsWith(SIDEBAR_LABELS[view]) })
-    : page.getByRole('navigation', { name: 'Mailboxes' }).getByRole('button', { name: startsWith(TAB_LABELS[view] ?? SIDEBAR_LABELS[view]) });
+export const moreSheet = (page: Page): Locator => page.getByRole('dialog', { name: 'More' });
+
+export const navButton = (page: Page, view: View): Locator => {
+  if (isDesktop(page)) return sidebar(page).getByRole('button', { name: startsWith(SIDEBAR_LABELS[view]) });
+  const tab = TAB_LABELS[view];
+  return tab
+    ? tabBar(page).getByRole('button', { name: startsWith(tab) })
+    : moreSheet(page).getByRole('navigation', { name: 'More views' }).getByRole('button', { name: startsWith(SIDEBAR_LABELS[view]) });
+};
 
 export const goTo = async (page: Page, view: View): Promise<void> => {
-  if (isDesktop(page) || TAB_LABELS[view]) {
-    await navButton(page, view).click();
-    return;
+  if (!isDesktop(page) && !TAB_LABELS[view]) {
+    await tabBar(page).getByRole('button', { name: /^More/ }).click();
+    await expect(moreSheet(page)).toBeVisible();
   }
-  const command = VIEW_COMMANDS[view];
-  if (!command) throw new Error(`No way to reach ${view} on this layout`);
-  await runCommand(page, command);
+  await navButton(page, view).click();
 };
 
 export const openPalette = async (page: Page): Promise<void> => {

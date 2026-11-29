@@ -97,7 +97,7 @@ test.describe('nothing from the demo is left behind after Exit demo', () => {
       route.fulfill({ json: { rule: { name: 'Star hikes', match: 'all', conditions: [{ field: 'subject', value: 'hike' }], actions: [{ type: 'star' }] } } })
     );
     await goTo(page, 'automations');
-    await page.getByLabel('Describe a rule in plain English').fill('star hikes');
+    await page.getByLabel('Describe a rule in your own words').fill('star hikes');
     await page.getByRole('button', { name: 'Create rule' }).click();
     await page.getByRole('button', { name: 'Save and turn on' }).click();
     await expect(page.getByRole('region', { name: 'Rules' })).toContainText('Star hikes');
