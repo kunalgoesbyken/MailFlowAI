@@ -1,8 +1,8 @@
 import { useAppStore } from '@/store';
-import { getMailService } from '@/features/flow/mail-service';
+import { getMailProvider } from '@/features/flow/mail-service';
 import { LABEL_PREFIX } from '@/features/triage/categories';
 import { endLabelSearch, renameLabelSearch } from '@/features/search/run';
-import { sameLabelName } from '@/services/gmail/labels';
+import { sameLabelName } from '@/services/mail/label-name';
 import { childLabelsOf, useLabelsStore, type MailLabel } from './store';
 
 type RenameResult = { name: string; failedChildren: number };
@@ -19,8 +19,8 @@ const cleanName = (raw: string, labels: MailLabel[], ownId?: string): string => 
 
 export const createLabel = async (raw: string): Promise<MailLabel> => {
   const name = cleanName(raw, useLabelsStore.getState().labels);
-  const gmail = await getMailService();
-  const created = await gmail.createLabel(name);
+  const { labels } = await getMailProvider();
+  const created = await labels.create(name);
   await useLabelsStore.getState().load();
   return { id: created.id, name: created.name, type: 'user' };
 };
@@ -30,14 +30,14 @@ export const renameLabel = async (label: MailLabel, raw: string): Promise<Rename
   const name = cleanName(raw, labels, label.id);
   if (name === label.name) return { name, failedChildren: 0 };
 
-  const gmail = await getMailService();
+  const store = (await getMailProvider()).labels;
   const children = childLabelsOf(labels, label);
-  await gmail.updateLabel(label.id, name);
+  await store.rename(label.id, name);
 
   let failedChildren = 0;
   for (const child of children) {
     try {
-      await gmail.updateLabel(child.id, `${name}${child.name.slice(label.name.length)}`);
+      await store.rename(child.id, `${name}${child.name.slice(label.name.length)}`);
     } catch {
       failedChildren++;
     }
@@ -50,8 +50,8 @@ export const renameLabel = async (label: MailLabel, raw: string): Promise<Rename
 };
 
 export const deleteLabel = async (label: MailLabel): Promise<void> => {
-  const gmail = await getMailService();
-  await gmail.deleteLabel(label.id);
+  const { labels } = await getMailProvider();
+  await labels.remove(label.id);
 
   const app = useAppStore.getState();
   const copies = [...app.emails.inbox, ...app.emails.sent, ...app.search.results];

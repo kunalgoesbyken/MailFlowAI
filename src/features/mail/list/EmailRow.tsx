@@ -9,6 +9,7 @@ import { senderLabel } from '@/features/safe-html/sender-label';
 import { starEmail } from '../actions';
 import { isStarred } from '../email-state';
 import { selectEmail } from '../select';
+import { useProviderCapabilities } from '../useProviderCapabilities';
 import { RowActions } from './RowActions';
 import { RowLabels } from './RowLabels';
 import { useLongPress } from './useLongPress';
@@ -50,6 +51,7 @@ const tintOf = (email: Email, isChecked: boolean): string => {
 
 export const EmailRow = memo(function EmailRow({ email, isSelected }: EmailRowProps) {
   const starred = isStarred(email);
+  const { starred: canStar } = useProviderCapabilities();
   const isChecked = useMultiSelect((state) => state.ids.has(email.id));
   const toggleChecked = useMultiSelect((state) => state.toggle);
   const { handlers, consumeLongPress } = useLongPress(() => toggleChecked(email.id));
@@ -63,19 +65,21 @@ export const EmailRow = memo(function EmailRow({ email, isSelected }: EmailRowPr
     <div data-testid="email-row" {...handlers} className={cn(ROW_SHAPE, ROW_ELEVATION, tintOf(email, isChecked))}>
       <RowCheckbox emailId={email.id} subject={email.subject} sender={email.from} />
 
-      <button
-        type="button"
-        onClick={always(() => starEmail(email.id))}
-        aria-label={starred ? 'Unstar' : 'Star'}
-        aria-pressed={starred}
-        className={cn(
-          ABOVE_OVERLAY,
-          'flex size-6 shrink-0 items-center justify-center rounded-full pointer-coarse:size-11 max-md:absolute max-md:bottom-0.5 max-md:end-1',
-          starred ? 'text-warning' : 'text-neutral-600 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-neutral-100'
-        )}
-      >
-        <Star className={cn('size-5', starred && 'fill-current')} />
-      </button>
+      {canStar && (
+        <button
+          type="button"
+          onClick={always(() => starEmail(email.id))}
+          aria-label={starred ? 'Unstar' : 'Star'}
+          aria-pressed={starred}
+          className={cn(
+            ABOVE_OVERLAY,
+            'flex size-6 shrink-0 items-center justify-center rounded-full pointer-coarse:size-11 max-md:absolute max-md:bottom-0.5 max-md:end-1',
+            starred ? 'text-warning' : 'text-neutral-600 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-neutral-100'
+          )}
+        >
+          <Star className={cn('size-5', starred && 'fill-current')} />
+        </button>
+      )}
 
       <button
         type="button"

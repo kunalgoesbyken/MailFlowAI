@@ -1,11 +1,13 @@
 import { create } from 'zustand';
 import { toast } from 'sonner';
 import type { Email } from '@/types/email';
-import { DEFAULT_MIME_TYPE, MAX_SEND_ATTACHMENT_BYTES, cleanFilename } from '@/services/gmail/mime';
+import { getProviderId } from '@/features/flow/account';
+import { DEFAULT_MIME_TYPE, cleanFilename } from '@/services/gmail/mime';
+import { capabilitiesOf } from '@/services/mail/registry';
 import { formatBytes } from './limits';
 import type { ComposeAttachment } from './types';
 
-export { MAX_SEND_ATTACHMENT_BYTES };
+export const maxSendBytes = (): number => capabilitiesOf(getProviderId()).maxSendBytes;
 
 type ComposeAttachmentsState = {
   items: ComposeAttachment[];
@@ -22,10 +24,11 @@ const totalSize = (items: ComposeAttachment[]): number => items.reduce((sum, ite
 const appendWithinLimit = (current: ComposeAttachment[], incoming: ComposeAttachment[]): ComposeAttachment[] => {
   const next = [...current];
   const skipped: string[] = [];
+  const limit = maxSendBytes();
   let used = totalSize(current);
 
   for (const item of incoming) {
-    if (used + item.size > MAX_SEND_ATTACHMENT_BYTES) {
+    if (used + item.size > limit) {
       skipped.push(item.filename);
       continue;
     }
@@ -34,7 +37,7 @@ const appendWithinLimit = (current: ComposeAttachment[], incoming: ComposeAttach
   }
 
   if (skipped.length) {
-    toast.error(`Attachments can total ${formatBytes(MAX_SEND_ATTACHMENT_BYTES)}. Left out: ${skipped.join(', ')}`);
+    toast.error(`Attachments can total ${formatBytes(limit)}. Left out: ${skipped.join(', ')}`);
   }
   return next;
 };

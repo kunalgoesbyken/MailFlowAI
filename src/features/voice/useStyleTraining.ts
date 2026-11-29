@@ -1,6 +1,7 @@
 import { aiPost } from '@/lib/ai-client';
 import { UserFacingError } from '@/lib/ai-error-message';
-import { getMailService } from '@/features/flow/mail-service';
+import { getMailProvider } from '@/features/flow/mail-service';
+import { SYSTEM_LABEL } from '@/services/mail/system-labels';
 import { VOICE_LIMITS } from './limits';
 import type { StyleProfile } from './schemas';
 import { useVoiceProfile } from './store';
@@ -12,9 +13,9 @@ export const useStyleTraining = () => {
   const { save } = voice;
 
   const task = useAiTask(async (signal: AbortSignal) => {
-    const gmail = await getMailService();
-    const { emails } = await gmail.listEmails(['SENT'], VOICE_LIMITS.sentFetchCount);
-    const samples = toStyleSamples(emails);
+    const { reader } = await getMailProvider();
+    const { items } = await reader.list({ kind: 'system', label: SYSTEM_LABEL.sent }, { limit: VOICE_LIMITS.sentFetchCount });
+    const samples = toStyleSamples(items);
     if (!samples.length) throw new UserFacingError('Not enough sent mail to learn your style yet.');
 
     const { profile } = await aiPost<{ profile: StyleProfile }>('/api/ai/style', { samples }, signal);

@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { useAppStore } from '@/store';
-import { getMailService } from '@/features/flow/mail-service';
+import { getMailProvider } from '@/features/flow/mail-service';
 import { LABEL_PREFIX } from '@/features/triage/categories';
 
 export type MailLabel = { id: string; name: string; type: 'system' | 'user' };
@@ -42,10 +42,10 @@ export const useLabelsStore = create<LabelsState>((set) => ({
     const load = ++latestLoad;
     set((state) => ({ status: state.status === 'ready' ? 'ready' : 'loading' }));
     try {
-      const gmail = await getMailService();
-      const labels = (await gmail.listLabels())
+      const provider = await getMailProvider();
+      const labels = (await provider.labels.list())
         .filter((label) => typeof label.id === 'string' && typeof label.name === 'string')
-        .map(({ id, name, type }): MailLabel => ({ id, name, type: type === 'system' ? 'system' : 'user' }))
+        .map(({ id, name, system }): MailLabel => ({ id, name, type: system ? 'system' : 'user' }))
         .sort(byName);
       if (load === latestLoad) set({ labels, status: 'ready' });
     } catch {

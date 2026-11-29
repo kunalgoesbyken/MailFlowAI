@@ -54,8 +54,6 @@ export type ApiMethods = {
   deleteDraft(id: string): Promise<void>;
   getAttachment(messageId: string, attachmentId: string): Promise<Uint8Array<ArrayBuffer>>;
   modifyMessage(id: string, addLabels?: string[], removeLabels?: string[]): Promise<void>;
-  markAsRead(id: string): Promise<void>;
-  markAsUnread(id: string): Promise<void>;
 };
 
 const mapWithConcurrency = async <T, R>(
@@ -241,9 +239,5 @@ export const createApiMethods = (token: string): ApiMethods => {
     },
 
     modifyMessage,
-
-    markAsRead: (id) => modifyMessage(id, [], ['UNREAD']),
-
-    markAsUnread: (id) => modifyMessage(id, ['UNREAD'], []),
   };
 };

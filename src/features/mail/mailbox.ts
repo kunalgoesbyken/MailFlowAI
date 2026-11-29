@@ -1,13 +1,19 @@
 import { useAppStore } from '@/store';
 import { appendPage, mergeFirstPage } from '@/store/folder-pages';
-import { getMailService } from '@/features/flow/mail-service';
+import { getMailProvider } from '@/features/flow/mail-service';
 import { createEmailFetchError, logError } from '@/lib/errors';
+import type { MailReader } from '@/services/mail/ports';
+import { SYSTEM_LABEL } from '@/services/mail/system-labels';
+import type { Scope } from '@/services/mail/types';
 import type { Folder, FolderPage } from '@/types/email';
 
 const PAGE_SIZE = 30;
 const REFRESH_ATTEMPTS = 2;
 
-const FOLDER_LABEL: Record<Folder, string> = { inbox: 'INBOX', sent: 'SENT' };
+const FOLDER_SCOPE: Record<Folder, Scope> = {
+  inbox: { kind: 'system', label: SYSTEM_LABEL.inbox },
+  sent: { kind: 'system', label: SYSTEM_LABEL.sent },
+};
 
 const NOTHING_LOADED: FolderPage = { emails: [], nextPageToken: null };
 
@@ -17,6 +23,11 @@ export const errorDetails = (error: unknown, fallback: string) => ({
   technicalMessage: error instanceof Error ? error.message : fallback,
   originalError: error instanceof Error ? error : undefined,
 });
+
+const fetchFolderPage = async (reader: MailReader, folder: Folder, cursor?: string): Promise<FolderPage> => {
+  const { items, cursor: nextPageToken } = await reader.list(FOLDER_SCOPE[folder], { limit: PAGE_SIZE, cursor });
+  return { emails: items, nextPageToken };
+};
 
 const fetchSettledPage = async (folder: Folder, fetchPage: () => Promise<FolderPage>, attemptsLeft = REFRESH_ATTEMPTS): Promise<FolderPage> => {
   const before = useAppStore.getState().emails[folder];
@@ -33,11 +44,11 @@ const loadFolder = async (folder: Folder, mode: LoadMode): Promise<void> => {
 
   setFolderStatus(folder, 'loading');
   try {
-    const gmail = await getMailService();
+    const { reader } = await getMailProvider();
     const page =
       mode === 'more'
-        ? await gmail.listEmails([FOLDER_LABEL[folder]], PAGE_SIZE, nextPageToken ?? undefined)
-        : await fetchSettledPage(folder, () => gmail.listEmails([FOLDER_LABEL[folder]], PAGE_SIZE));
+        ? await fetchFolderPage(reader, folder, nextPageToken ?? undefined)
+        : await fetchSettledPage(folder, () => fetchFolderPage(reader, folder));
     const state = useAppStore.getState();
     const { lastLoadedAt, nextPageToken: loadedToken } = state.pagination[folder];
     const loaded = lastLoadedAt === null ? NOTHING_LOADED : { emails: state.emails[folder], nextPageToken: loadedToken };
@@ -54,8 +65,8 @@ export const loadMore = (folder: Folder): Promise<void> => loadFolder(folder, 'm
 
 export const loadThread = async (threadId: string): Promise<void> => {
   try {
-    const gmail = await getMailService();
-    useAppStore.getState().setActiveThread(await gmail.getThread(threadId));
+    const { reader } = await getMailProvider();
+    useAppStore.getState().setActiveThread(await reader.thread(threadId));
   } catch (error) {
     logError(createEmailFetchError({ userMessage: 'Failed to fetch thread.', ...errorDetails(error, 'Fetch failed') }));
   }

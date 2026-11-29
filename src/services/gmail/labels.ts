@@ -1,3 +1,4 @@
+import { sameLabelName } from '@/services/mail/label-name';
 import { gmailClient } from './client';
 import { GmailApiError, HTTP_STATUS, ensureOk } from './errors';
 
@@ -18,8 +19,6 @@ export type LabelMethods = {
 const NEW_LABEL_VISIBILITY = { labelListVisibility: 'labelShow', messageListVisibility: 'show' } as const;
 
 const toLabel = ({ id, name, type }: GmailLabel): GmailLabel => ({ id, name, type });
-
-export const sameLabelName = (a: string, b: string): boolean => a.localeCompare(b, undefined, { sensitivity: 'accent' }) === 0;
 
 const labelPath = (id: string): string => `users/me/labels/${encodeURIComponent(id)}`;
 
