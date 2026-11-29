@@ -754,7 +754,7 @@ export const tabBar = (page: Page): Locator => page.getByRole('navigation', { na
 export const assistantPanel = (page: Page): Locator => page.getByRole('complementary', { name: 'Assistant' });
 export const composeDialog = (page: Page): Locator => page.getByRole('dialog', { name: 'Compose email' });
 export const paletteDialog = (page: Page): Locator => page.getByRole('dialog', { name: 'Command palette' });
-export const settingsDialog = (page: Page): Locator => page.getByRole('dialog', { name: 'Assistant settings' });
+export const labelDialog = (page: Page): Locator => page.getByRole('dialog', { name: 'New label' });
 export const threadHeading = (page: Page): Locator => mainRegion(page).locator('header h1');
 export const toastRegion = (page: Page): Locator => page.locator('[data-sonner-toaster]');
 
@@ -884,12 +884,9 @@ export async function closeAssistant(page: Page): Promise<void> {
   await expect(assistantPanel(page)).toBeHidden();
 }
 
-export async function openSettings(page: Page): Promise<Locator> {
-  await openAssistant(page);
-  const trigger = assistantPanel(page).getByRole('button', { name: 'Assistant settings' });
-  await trigger.click();
-  await expect(settingsDialog(page)).toBeVisible();
-  return trigger;
+export async function openLabelDialog(page: Page): Promise<void> {
+  await runCommand(page, 'Create label');
+  await expect(labelDialog(page)).toBeVisible();
 }
 
 export const probe = {

@@ -52,6 +52,8 @@ export const toAiHttpError = (thrown: unknown): HttpError | null => {
   return null;
 };
 
+export const isUpstreamFailure = ({ status }: HttpError): boolean => status >= 500 || status === RATE_LIMITED_STATUS;
+
 export const runObject = async <Schema extends z.ZodTypeAny>({
   schema,
   ...options

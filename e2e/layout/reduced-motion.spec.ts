@@ -7,7 +7,7 @@ import {
   openCompose,
   openDemo,
   openPalette,
-  openSettings,
+  openLabelDialog,
   openThread,
   probe,
   toastRegion,
@@ -34,7 +34,7 @@ for (const [name, size] of [['mobile', CORE_SIZES.mobile], ['laptop', CORE_SIZES
       await page.keyboard.press('Escape');
       await openAssistant(page);
       expect.soft(await probe.motion(page), 'assistant opening').toEqual([]);
-      await openSettings(page);
+      await openLabelDialog(page);
       expect.soft(await probe.motion(page), 'settings opening').toEqual([]);
     });
 

@@ -1,5 +1,6 @@
 import { Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { useAiGate } from '@/lib/ai-credits-store';
 import type { StyleProfile } from '../schemas';
 import { useStyleTraining } from '../useStyleTraining';
 
@@ -11,6 +12,7 @@ const summarize = (profile: StyleProfile, sampleCount: number, trainedAt: number
 
 export function VoiceProfileCard() {
   const { profile, trainedAt, sampleCount, train, cancel, clear, isTraining, error } = useStyleTraining();
+  const aiGate = useAiGate();
 
   return (
     <div className="flex flex-col gap-2 border-t border-neutral-200 pt-3 text-xs dark:border-neutral-800">
@@ -32,7 +34,7 @@ export function VoiceProfileCard() {
             Cancel
           </Button>
         ) : (
-          <Button type="button" variant="outline" size="sm" onClick={() => train()}>
+          <Button type="button" variant="outline" size="sm" disabled={aiGate.disabled} title={aiGate.title} onClick={() => train()}>
             {profile ? 'Retrain' : 'Learn my voice'}
           </Button>
         )}

@@ -33,15 +33,15 @@ graph TD
 | Triage categories, snoozed and cold flags, labels added by rules | Gmail labels under `MailFlow/` |
 | Tokens of the active account and of up to two parked accounts | `sessionStorage` (`src/lib/token-storage.ts`, `src/features/accounts/vault.ts`) |
 | Voice profile and triage settings, per account | `localStorage` through `accountScopedStorage()` in `src/features/accounts/scoped-storage.ts` |
-| Snippets, remote image choices, Groq key | `localStorage` |
+| Snippets, remote image choices | `localStorage` |
 | Snoozed records and follow-up reminders | IndexedDB `mailflow-flow` |
 | Rules, applied ledger, run history, auto-draft setting | IndexedDB `mailflow-rules` |
 | Insights scan | IndexedDB `mailflow-insights` |
 | Last 100 inbox messages for offline reading | IndexedDB `mailflow-offline` |
 | App shell and static assets | Service worker cache (`public/sw.js`), never mail |
-| Rate-limit counters, verified-token cache | Server memory, per instance |
+| Rate-limit counters, daily AI credit counters, verified-token cache | Server memory, per instance |
 
-Every IndexedDB store goes through the small typed helper in `src/lib/idb.ts`. Every feature that keeps data per account registers a cleanup with `registerAccountCleanup()` in `src/lib/account-data.ts`. Signing out of an account awaits all of them before the page reloads, and a startup sweep retries any cleanup that did not finish. The demo keeps its databases and Groq key under `-demo` names (`demoScopedKey()`), and Exit demo runs the demo account's cleanups and then deletes those names (`src/features/demo/exit.ts`).
+Every IndexedDB store goes through the small typed helper in `src/lib/idb.ts`. Every feature that keeps data per account registers a cleanup with `registerAccountCleanup()` in `src/lib/account-data.ts`. Signing out of an account awaits all of them before the page reloads, and a startup sweep retries any cleanup that did not finish. The demo keeps its databases under `-demo` names (`demoScopedKey()`), and Exit demo runs the demo account's cleanups and then deletes those names (`src/features/demo/exit.ts`).
 
 Exact keys and what is sent to Groq are in [docs/privacy.md](docs/privacy.md).
 
@@ -118,15 +118,23 @@ HTML bodies are sanitized with DOMPurify (`features/safe-html/sanitize.ts`) and 
 All AI routes, including `/api/chat`, are wrapped by `aiRoute()` in `src/lib/ai-route.ts`, which in order:
 
 1. rate limits by client IP,
-2. reads the visitor's `x-groq-key` header and rejects it if it is not a well-formed Groq key,
-3. identifies the caller: demo requests (`x-mailflow-demo: 1`) are checked against the demo budgets, every other request needs a Google bearer token (`tokeninfo` audience must equal the configured client id, then the Gmail profile gives the address) and is rate limited by user,
-4. picks the Groq key: the visitor's key when present, otherwise `GROQ_API_KEY`,
-5. reads the JSON body with a byte cap,
-6. hands a ready model to the handler and maps any thrown `HttpError` to a JSON error.
+2. requires `GROQ_API_KEY` in the environment and answers 503 `ai_not_configured` without it. There is no per-user key,
+3. identifies the caller: demo requests (`x-mailflow-demo: 1`) are keyed by client IP and checked against the global demo budget, every other request needs a Google bearer token (`tokeninfo` audience must equal the configured client id, then the Gmail profile gives the address) and is rate limited by user,
+4. reads the JSON body with a byte cap,
+5. reserves one daily credit for the caller (`src/lib/ai-credits.ts`), or answers 429 `{ "error": "credits_exhausted", "resetAt": "<iso>" }`,
+6. hands a ready model to the handler, adds `x-ai-credits-remaining`, `x-ai-credits-limit` and `x-ai-credits-reset` headers to the response, and maps any thrown `HttpError` to a JSON error.
 
-The client IP comes from the platform header on Vercel. Elsewhere it is read from `X-Forwarded-For`, counting `TRUSTED_PROXY_HOPS` entries from the right. Without that variable the server cannot tell clients apart, so every request shares one aggregate per-IP bucket, while the per-user and global demo limits still apply.
+`GET /api/ai/credits` returns the same numbers without reserving a credit.
 
-Demo requests that use the server key get a budget per client IP and one global budget for all demo visitors together (`DEMO_LIMITS` in `src/lib/ai-route.ts`), smaller body and output caps, and can be switched off with `MAILFLOW_DEMO_AI=off`. A demo visitor who sends their own key is not counted against those budgets.
+The client IP comes from the platform header on Vercel. Elsewhere it is read from `X-Forwarded-For`, counting `TRUSTED_PROXY_HOPS` entries from the right. Without that variable the server cannot tell clients apart, so every request shares one aggregate per-IP bucket and all demo visitors share one credit allowance, while the per-user and global demo limits still apply.
+
+### Daily credits
+
+Each caller gets `AI_DAILY_CREDITS` credits (default 5, validated with zod) per UTC day. The counter is keyed by the verified Google address, or by `demo:<client ip>`. It is a map in server memory, using the same pattern as the rate limiters: entries from earlier days are swept when the day changes and the map is capped, so memory stays bounded. On serverless hosts counts are per instance and reset on a cold start, so the limit is best effort.
+
+One user-initiated request costs one credit and a whole assistant turn, with its tool steps, costs one. The credit is reserved before Groq is called and refunded once if the upstream call fails (5xx, network, timeout or provider rate limit, or an error in the chat stream). Invalid requests are not refunded. Background code never calls AI: inbox sorting, reply drafts from automations and smart replies each start from an explicit user action, and automation drafts are limited to the credits left.
+
+On the client, `aiFetch` in `src/lib/ai-client.ts` adds the identity headers and feeds every response's credit headers to one store (`src/lib/ai-credits-store.ts`). The assistant header meter, the disabled state and tooltip of every AI button (`useAiGate()`) and the composer message all read that store. Malformed headers are ignored. The demo AI can be switched off with `MAILFLOW_DEMO_AI=off`, and demo requests get smaller body and output caps (`DEMO_LIMITS`).
 
 Email content is untrusted in every prompt. Handlers validate input with zod or the assistant's `chat-request` parser, strip control and hidden characters, cap every field, escape `<` and `>` in JSON placed inside prompt tags, and discard model output that refers to ids the client never sent. The assistant can only open or reply to email ids that were in the request context. Rule parsing and search translation return output validated against a zod schema, never raw model text, and rules can only use a fixed list of actions that excludes sending, forwarding and deleting.
 
@@ -135,8 +143,8 @@ Email content is untrusted in every prompt. Handlers validate input with zod or 
 There is no server job runner. Everything below runs in an open tab and stops when the app is closed.
 
 - `useFlowBackground` checks for due snoozes and reminders every 60 seconds and when the tab becomes visible.
-- Auto-triage runs from the open inbox when it is turned on.
-- The automations runner applies rules to the inbox mail loaded in the tab when the app loads, after each inbox sync, every 3 minutes and when the tab becomes visible. A Web Lock keeps two tabs from running at the same time, the applied ledger keeps a message from being handled twice by the same rule, and each run is capped (`RUN_LIMITS` in `features/rules/runner.ts`).
+- Sorting the inbox runs only when the user presses Sort inbox, and stops when credits run out.
+- The automations runner applies rules to the inbox mail loaded in the tab when the app loads, after each inbox sync, every 3 minutes and when the tab becomes visible. These scheduled runs skip rules that draft replies; drafts are written only by Run now or Apply on a rule, within the credits left. A Web Lock keeps two tabs from running at the same time, the applied ledger keeps a message from being handled twice by the same rule, and each run is capped (`RUN_LIMITS` in `features/rules/runner.ts`).
 
 ## Tests, CI, deploy
 

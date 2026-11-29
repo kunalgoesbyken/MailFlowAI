@@ -16,7 +16,7 @@ import {
   openCompose,
   openDemo,
   openPalette,
-  openSettings,
+  openLabelDialog,
   openThread,
   rectOf,
   setAppTheme,
@@ -43,7 +43,7 @@ async function sweepEveryView(page: Page, label: string): Promise<void> {
   await page.keyboard.press('Escape');
   await openAssistant(page);
   await expectCleanLayout(page, `${label} assistant`, SCOPES.assistant);
-  await openSettings(page);
+  await openLabelDialog(page);
   await expectCleanLayout(page, `${label} settings`, SCOPES.modal);
   await page.keyboard.press('Escape');
   await closeAssistant(page);

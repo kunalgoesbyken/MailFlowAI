@@ -2,6 +2,7 @@ import { useState, type RefObject } from 'react';
 import { Loader2, Undo2, WandSparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { useAiGate } from '@/lib/ai-credits-store';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { VOICE_LIMITS } from '../limits';
 import type { ImproveAction } from '../tones';
@@ -23,6 +24,7 @@ export function ImproveMenu({ bodyRef, body, setBody }: ImproveMenuProps) {
   const [open, setOpen] = useState(false);
   const [language, setLanguage] = useState('');
   const { improve, cancel, isImproving, error, canUndo, revert } = useImprove({ bodyRef, body, setBody });
+  const aiGate = useAiGate();
 
   const apply = (action: ImproveAction): void => {
     setOpen(false);
@@ -39,7 +41,7 @@ export function ImproveMenu({ bodyRef, body, setBody }: ImproveMenuProps) {
       ) : (
         <Popover open={open} onOpenChange={setOpen}>
           <PopoverTrigger asChild>
-            <Button type="button" variant="ghost" size="sm">
+            <Button type="button" variant="ghost" size="sm" disabled={aiGate.disabled} title={aiGate.title}>
               <WandSparkles />
               Improve
             </Button>

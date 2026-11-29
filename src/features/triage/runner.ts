@@ -1,3 +1,5 @@
+import { describeAiError } from '@/lib/ai-error-message';
+import { isCreditsExhausted } from '@/lib/ai-client';
 import type { TriageCategory, TriageEmailInput } from './categories';
 import type { TriageResult } from './schemas';
 import type { TriageProgress } from './store';
@@ -71,6 +73,10 @@ export const runTriage = async (deps: RunnerDeps, signal: AbortSignal): Promise<
       await sleep(RUN_PACE.intervalMs, signal);
     } catch (error) {
       if (signal.aborted) return;
+      if (isCreditsExhausted(error)) {
+        deps.report({ status: 'paused', message: describeAiError(error) });
+        return;
+      }
       failures += 1;
       if (failures >= RUN_PACE.maxFailures) {
         deps.report({

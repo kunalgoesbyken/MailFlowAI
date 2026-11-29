@@ -1,9 +1,9 @@
 import { useState, useCallback, useEffect, type KeyboardEvent, type PointerEvent } from 'react';
-import { KeyRound, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useIsSignedIn } from '@/features/auth/useIsSignedIn';
 import { AssistantChat } from './AssistantChat';
-import { GroqKeyDialog } from './GroqKeyDialog';
+import { AiCreditsMeter } from './AiCreditsMeter';
 
 type CopilotSidebarProps = {
   isOpen: boolean;
@@ -23,8 +23,6 @@ const KEY_DELTAS: Record<string, number> = { ArrowLeft: KEYBOARD_STEP, ArrowRigh
 export function CopilotSidebar({ isOpen, onClose, width, onWidthChange }: CopilotSidebarProps) {
   const isSignedIn = useIsSignedIn();
   const [isResizing, setIsResizing] = useState(false);
-  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
-  const openSettings = useCallback(() => setIsSettingsOpen(true), []);
 
   const startResize = useCallback((event: PointerEvent) => {
     event.preventDefault();
@@ -77,26 +75,22 @@ export function CopilotSidebar({ isOpen, onClose, width, onWidthChange }: Copilo
       />
 
       <div className="flex shrink-0 items-center justify-between border-b border-neutral-200 px-4 py-2 dark:border-neutral-800">
-        <h2 className="text-sm font-medium">Assistant</h2>
-        <div className="flex items-center">
-          <Button variant="ghost" size="icon" onClick={openSettings} aria-label="Assistant settings">
-            <KeyRound />
-          </Button>
-          <Button variant="ghost" size="icon" onClick={onClose} aria-label="Close assistant">
-            <X />
-          </Button>
+        <div className="min-w-0">
+          <h2 className="text-sm font-medium">Assistant</h2>
+          {isSignedIn && <AiCreditsMeter />}
         </div>
+        <Button variant="ghost" size="icon" onClick={onClose} aria-label="Close assistant">
+          <X />
+        </Button>
       </div>
 
       <div className="min-h-0 flex-1">
         {isSignedIn ? (
-          <AssistantChat onOpenSettings={openSettings} />
+          <AssistantChat />
         ) : (
           <p className="p-6 text-center text-sm text-neutral-500">Sign in with Google to use the assistant.</p>
         )}
       </div>
-
-      <GroqKeyDialog open={isSettingsOpen} onOpenChange={setIsSettingsOpen} />
     </aside>
   );
 }

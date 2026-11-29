@@ -5,13 +5,14 @@ import { selectCandidates } from './selectors';
 import { createRunnerDeps, labelService } from './session';
 import { useTriageStore } from './store';
 
-export const useAutoTriage = (): { resume: () => void; stop: () => void } => {
+type TriageRun = { run: () => void; stop: () => void; pending: number };
+
+export const useTriageRun = (): TriageRun => {
   const inbox = useAppStore((state) => state.emails.inbox);
   const isAuthenticated = useAppStore((state) => state.isAuthenticated);
   const userEmail = useAppStore((state) => state.user?.emailAddress);
   const mode = useTriageStore((state) => state.mode);
   const hydrated = useTriageStore((state) => state.hydrated);
-  const status = useTriageStore((state) => state.status);
   const labelIndex = useTriageStore((state) => state.labelIndex);
   const attempted = useTriageStore((state) => state.attempted);
   const controller = useRef<AbortController | null>(null);
@@ -21,7 +22,7 @@ export const useAutoTriage = (): { resume: () => void; stop: () => void } => {
     controller.current = null;
   }, []);
 
-  const resume = useCallback((): void => {
+  const run = useCallback((): void => {
     cancel();
     const current = new AbortController();
     controller.current = current;
@@ -58,14 +59,10 @@ export const useAutoTriage = (): { resume: () => void; stop: () => void } => {
   const pending = useMemo(() => selectCandidates(inbox, labelIndex, attempted).length, [inbox, labelIndex, attempted]);
 
   useEffect(() => {
-    if (canReadLabels && mode === 'on' && status === 'idle' && pending > 0) resume();
-  }, [canReadLabels, mode, status, pending, resume]);
-
-  useEffect(() => {
     if (mode === 'on') return;
     cancel();
     useTriageStore.getState().setProgress({ status: 'idle', message: null });
   }, [mode, cancel]);
 
-  return { resume, stop };
+  return { run, stop, pending };
 };

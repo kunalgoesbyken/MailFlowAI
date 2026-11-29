@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Loader2, Newspaper } from 'lucide-react';
 import { useAppStore } from '@/store';
 import { formatFullDate } from '@/lib/utils';
+import { useAiGate } from '@/lib/ai-credits-store';
 import type { Email } from '@/types/email';
 import { Button } from '@/components/ui/button';
 import {
@@ -42,6 +43,7 @@ export function DigestDialog() {
   const lastDigestAt = useTriageStore((s) => s.lastDigestAt);
   const markDigest = useTriageStore((s) => s.markDigest);
   const setActiveTab = useTriageStore((s) => s.setActiveTab);
+  const aiGate = useAiGate();
 
   const generate = async (): Promise<void> => {
     const startedAt = Date.now();
@@ -84,7 +86,7 @@ export function DigestDialog() {
 
   return (
     <>
-      <Button variant="ghost" size="sm" onClick={() => handleOpenChange(true)}>
+      <Button variant="ghost" size="sm" disabled={aiGate.disabled} title={aiGate.title} onClick={() => handleOpenChange(true)}>
         <Newspaper />
         Digest
       </Button>
@@ -144,7 +146,7 @@ export function DigestDialog() {
 
           {(state.status === 'ready' || state.status === 'error') && (
             <div className="flex justify-end">
-              <Button variant="outline" size="sm" onClick={() => void generate()}>
+              <Button variant="outline" size="sm" disabled={aiGate.disabled} title={aiGate.title} onClick={() => void generate()}>
                 Refresh
               </Button>
             </div>

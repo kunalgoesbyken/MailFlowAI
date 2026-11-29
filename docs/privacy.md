@@ -7,7 +7,7 @@ MailFlowAI has no database and no analytics. This page lists what is kept where 
 - Your mail stays in Gmail. MailFlowAI keeps no copy on any server. The only copies are in your own browser: the last 100 inbox messages for offline reading, and message metadata for Insights.
 - Small bits of state live in Gmail labels and in your browser.
 - When you use an AI feature, the text it needs is sent through the MailFlowAI server to Groq. Nothing else is.
-- The server keeps nothing between requests except short-lived rate-limit counters in memory.
+- The server keeps nothing between requests except short-lived rate-limit counters and daily AI credit counters in memory.
 
 ## Where things are stored
 
@@ -15,7 +15,6 @@ MailFlowAI has no database and no analytics. This page lists what is kept where 
 | :-- | :-- | :-- |
 | Google access and refresh tokens | Browser `sessionStorage` (`gmail_access_token`, `gmail_refresh_token`, `gmail_token_timestamp`) | The active account. Cleared when the tab or browser session ends. |
 | Other signed-in accounts | Browser `sessionStorage` (`mailflow_parked_accounts`, `mailflow_active_account`) | Address and tokens of up to two more accounts, so you can switch without signing in again. Cleared like the tokens above. |
-| Groq API key you pasted | Browser `localStorage` (`mailflow_groq_key`) | Sent to the MailFlowAI server in the `x-groq-key` header on AI requests, used for that request only, never stored server side. |
 | Writing style profile | Browser `localStorage` (`mailflow-voice-profile:<account>`) | Summary of habits such as greeting and sign-off, one per account. Not the raw samples. |
 | Snippets | Browser `localStorage` (`mailflow-snippets:<account>`) | Your trigger and text pairs, stored per account. |
 | Triage settings | Browser `localStorage` (`mailflow-triage:<account>`) | On or off, and when you last opened the digest, one per account. |
@@ -31,14 +30,14 @@ MailFlowAI has no database and no analytics. This page lists what is kept where 
 | Labels added by automations | Gmail labels you name, created under `MailFlow/` | Visible in Gmail. |
 | Reply drafts from automations | Gmail drafts | Saved, never sent. Undo in the run history deletes them. |
 
-The demo keeps its own copies: IndexedDB databases and the Groq key get a `-demo` suffix, and per-account entries use the demo address. Exit demo deletes all of them.
+The demo keeps its own copies: IndexedDB databases get a `-demo` suffix, and per-account entries use the demo address. Exit demo deletes all of them.
 
 Because the browser holds snoozes, reminders and rules, clearing site data or switching browsers loses them. Snoozed mail is still in Gmail under `MailFlow/Snoozed`, but it will not come back on its own without the stored record.
 
 ## What the MailFlowAI server sees
 
 - **Sign-in:** the authorization code and, later, the refresh token pass through `/api/auth/token` so the client secret stays on the server. They are forwarded to Google and not stored or logged.
-- **AI requests:** your Google access token is sent to prove who you are. The server asks Google's `tokeninfo` and Gmail profile endpoints to check it and to read your address, caches the result in memory for up to 5 minutes, and uses the address only as a rate-limit key.
+- **AI requests:** your Google access token is sent to prove who you are. The server asks Google's `tokeninfo` and Gmail profile endpoints to check it and to read your address, caches the result in memory for up to 5 minutes, and uses the address only as a rate-limit and credit-counter key.
 - **Assistant mailbox tools:** when the assistant searches or reads mail, the server calls the Gmail API with your access token on your behalf, so those messages pass through the server on their way to the model.
 - **Unsubscribe:** the server posts to the unsubscribe URL taken from a message header. It does not send mail content.
 - **Logs:** the AI and unsubscribe route handlers log only an error name, not request bodies, mail content or keys. Your hosting platform may keep its own request logs.
@@ -62,13 +61,19 @@ Only when you use the matching feature, and only these fields:
 | Search with AI | Your description, up to 300 characters, today's date, and the names of your labels (up to 200). |
 | Insights weekly digest | Aggregate numbers only (message counts, unread backlog, median reply time, busiest hour, newsletter read share) and up to 12 top senders, each as a display name or domain cut to 40 characters with its count and read share. No addresses, subjects or bodies. |
 
-What Groq does with that data is governed by Groq's terms and your account settings there. Read [Groq's privacy policy](https://groq.com/privacy-policy) and check your data controls in the Groq console. With the server's key, requests are made under the operator's Groq account. With your own key, they are made under yours.
+What Groq does with that data is governed by Groq's terms and your account settings there. Read [Groq's privacy policy](https://groq.com/privacy-policy) and check your data controls in the Groq console. Every request is made under the operator's Groq account and key, never under a key of yours. You do not enter a Groq key anywhere in the app.
 
 The cleanup scan itself (sender grouping, unsubscribe parsing), rule matching and the Insights statistics run in your browser and send nothing to Groq.
 
+## AI credits
+
+AI is limited to a small number of credits per person per UTC day (`AI_DAILY_CREDITS`, 5 by default). A user-initiated AI request costs one credit, and a whole assistant turn, including its tool calls, costs one. A request that fails because the AI provider failed is refunded. Nothing calls AI in the background: sorting the inbox, automation drafts and smart replies wait for a button press.
+
+The server counts credits in memory under your verified Google address (the same address used as a rate-limit key), or under the client IP for demo visitors who have no Google account. The count is not saved anywhere else. On serverless hosts it is per instance and starts over on a cold start, so it is a best-effort limit, not an exact ledger. The app reads your remaining credits and the reset time from response headers and keeps them only in memory.
+
 ## Demo mode
 
-`/app?demo=1` uses a built-in sample mailbox held in memory. No Google account is involved. If you use the demo assistant, your messages and the sample mail it reads go to Groq like any other AI request, under the operator's key or yours.
+`/app?demo=1` uses a built-in sample mailbox held in memory. No Google account is involved. If you use the demo assistant, your messages and the sample mail it reads go to Groq like any other AI request, under the operator's key. Demo visitors get the same daily credits, counted by client IP.
 
 ## Revoking and deleting
 

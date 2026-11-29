@@ -9,6 +9,11 @@ export const DEMO_HEADER = 'x-mailflow-demo';
 export const UNDO_WINDOW_MS = 10_000;
 export const SEND_SETTLE_TIMEOUT = UNDO_WINDOW_MS + 8_000;
 export const FIXED_NOW = new Date('2026-11-25T09:00:00Z');
+export const GROQ_KEY_HEADER = 'x-groq-key';
+export const CREDITS_PATH = '/api/ai/credits';
+export const CREDITS_LIMIT = 5;
+export const CREDITS_EXHAUSTED = 'credits_exhausted';
+const HOUR_MS = 60 * 60 * 1000;
 
 const DESKTOP_MIN_WIDTH = 1024;
 
@@ -59,6 +64,23 @@ export const recordAiCall = (calls: AiCall[], request: Request): AiCall => {
 
 const AI_OFF = { error: 'AI is off in end-to-end tests' };
 
+export const resetIn = (hours: number): string => new Date(Date.now() + hours * HOUR_MS).toISOString();
+
+export const creditsHeaders = (remaining: number | string, reset: string = resetIn(6)): Record<string, string> => ({
+  'x-ai-credits-remaining': String(remaining),
+  'x-ai-credits-limit': String(CREDITS_LIMIT),
+  'x-ai-credits-reset': reset,
+});
+
+export const creditsExhaustedResponse = (reset: string = resetIn(6)) => ({
+  status: 429,
+  headers: creditsHeaders(0, reset),
+  json: { error: CREDITS_EXHAUSTED, resetAt: reset },
+});
+
+export const localTime = (page: Page, iso: string): Promise<string> =>
+  page.evaluate((value) => new Intl.DateTimeFormat(undefined, { timeStyle: 'short' }).format(new Date(value)), iso);
+
 export const test = base.extend<Fixtures>({
   consoleGuard: [
     async ({ page }, use) => {
@@ -83,6 +105,15 @@ export const test = base.extend<Fixtures>({
       const calls: AiCall[] = [];
       await page.route('**/api/ai/**', async (route) => {
         const call = recordAiCall(calls, route.request());
+        if (call.path === CREDITS_PATH) {
+          const reset = resetIn(6);
+          await route.fulfill({
+            status: 200,
+            headers: creditsHeaders(CREDITS_LIMIT, reset),
+            json: { limit: CREDITS_LIMIT, remaining: CREDITS_LIMIT, resetAt: reset },
+          });
+          return;
+        }
         if (call.path === '/api/ai/smart-replies') {
           await route.fulfill({ status: 200, json: { replies: [] } });
           return;
@@ -94,6 +125,10 @@ export const test = base.extend<Fixtures>({
         await route.fulfill({ status: 503, json: AI_OFF });
       });
       await use(calls);
+      expect(
+        calls.filter((call) => GROQ_KEY_HEADER in call.headers),
+        'no AI request may carry a Groq key'
+      ).toEqual([]);
     },
     { auto: true },
   ],
@@ -271,10 +306,10 @@ export const toolChunks = (toolName: string, input: unknown, output: unknown = {
   ...closing,
 ];
 
-export const fulfillStream = (route: Route, body: string): Promise<void> =>
+export const fulfillStream = (route: Route, body: string, headers: Record<string, string> = {}): Promise<void> =>
   route.fulfill({
     status: 200,
-    headers: { 'content-type': 'text/event-stream', 'x-vercel-ai-ui-message-stream': 'v1' },
+    headers: { 'content-type': 'text/event-stream', 'x-vercel-ai-ui-message-stream': 'v1', ...headers },
     body,
   });
 

@@ -10,7 +10,7 @@ cp .env.example .env.local
 npm run dev
 ```
 
-Open http://localhost:3000/app?demo=1. The demo mailbox needs no Google account, and the assistant needs a free Groq key (put it in `.env.local` as `GROQ_API_KEY`, or paste it in the assistant settings). To test real Gmail sign-in, follow [docs/self-hosting.md](docs/self-hosting.md).
+Open http://localhost:3000/app?demo=1. The demo mailbox needs no Google account, and the assistant needs a free Groq key in `.env.local` as `GROQ_API_KEY`. To test real Gmail sign-in, follow [docs/self-hosting.md](docs/self-hosting.md).
 
 Node 22 or newer is recommended.
 

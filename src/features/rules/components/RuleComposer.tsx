@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
+import { useAiGate } from '@/lib/ai-credits-store';
 import { parseRuleText } from '../api';
 import { clearRuleSeed, peekRuleSeed } from '../composer-seed';
 import type { StoredRule } from '../db';
@@ -31,6 +32,7 @@ export function RuleComposer({ editing, onDone }: RuleComposerProps) {
   const [pending, setPending] = useState<Pending | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const aiGate = useAiGate();
   const inputId = editing ? `rule-text-${editing.id}` : 'rule-text';
 
   useEffect(() => {
@@ -116,7 +118,7 @@ export function RuleComposer({ editing, onDone }: RuleComposerProps) {
             Cancel
           </Button>
         )}
-        <Button size="sm" className="ml-auto" disabled={busy || !text.trim()} onClick={() => void read()}>
+        <Button size="sm" className="ml-auto" disabled={busy || !text.trim() || aiGate.disabled} title={aiGate.title} onClick={() => void read()}>
           {busy && !pending ? 'Reading rule...' : editing ? 'Read changes' : 'Create rule'}
         </Button>
       </div>

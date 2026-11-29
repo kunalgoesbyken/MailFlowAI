@@ -1,25 +1,27 @@
 import { getValidAccessToken } from '@/services/auth';
-import { GROQ_KEY_HEADER } from '@/lib/groq';
-import { demoHeaders, demoScopedKey, isDemoMode } from '@/features/demo/is-demo';
+import { AI_ERROR } from '@/lib/ai-errors';
+import { recordAiCredits } from '@/lib/ai-credits-store';
+import { demoHeaders, isDemoMode } from '@/features/demo/is-demo';
 
-const GROQ_KEY_STORAGE = 'mailflow_groq_key';
+const CREDITS_PATH = '/api/ai/credits';
 
-export const getGroqKey = (): string | null =>
-  typeof window === 'undefined' ? null : localStorage.getItem(demoScopedKey(GROQ_KEY_STORAGE));
+const identityHeaders = async (): Promise<Record<string, string>> =>
+  isDemoMode() ? demoHeaders() : { Authorization: `Bearer ${await getValidAccessToken()}` };
 
-export const setGroqKey = (key: string | null): void => {
-  const storageKey = demoScopedKey(GROQ_KEY_STORAGE);
-  if (key) localStorage.setItem(storageKey, key);
-  else localStorage.removeItem(storageKey);
+export const aiFetch: typeof fetch = async (input, init) => {
+  const headers = new Headers(init?.headers);
+  for (const [name, value] of Object.entries(await identityHeaders())) headers.set(name, value);
+  const response = await fetch(input, { ...init, headers });
+  recordAiCredits(response.headers);
+  return response;
 };
 
-export const aiHeaders = async (): Promise<Record<string, string>> => {
-  const headers: Record<string, string> = isDemoMode()
-    ? demoHeaders()
-    : { Authorization: `Bearer ${await getValidAccessToken()}` };
-  const key = getGroqKey();
-  if (key) headers[GROQ_KEY_HEADER] = key;
-  return headers;
+export const refreshAiCredits = async (): Promise<void> => {
+  try {
+    await aiFetch(CREDITS_PATH);
+  } catch {
+    return;
+  }
 };
 
 export class AiError extends Error {
@@ -31,10 +33,13 @@ export class AiError extends Error {
   }
 }
 
+export const isCreditsExhausted = (error: unknown): boolean =>
+  error instanceof AiError && error.message === AI_ERROR.creditsExhausted;
+
 export const aiPost = async <T>(path: string, body: unknown, signal?: AbortSignal): Promise<T> => {
-  const res = await fetch(path, {
+  const res = await aiFetch(path, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...(await aiHeaders()) },
+    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
     signal,
   });

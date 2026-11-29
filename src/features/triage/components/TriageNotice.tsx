@@ -8,8 +8,8 @@ export function TriageNotice() {
   return (
     <div className="flex flex-wrap items-center gap-3 border-b border-neutral-200 bg-accent-50 px-4 py-2.5 text-sm dark:border-neutral-800 dark:bg-accent-600/10">
       <p className="min-w-0 flex-1 basis-80">
-        <span className="font-medium">Sort your inbox with AI.</span> Each new email is classified into{' '}
-        {CATEGORY_NAME_LIST}. The category is saved as a Gmail label named{' '}
+        <span className="font-medium">Sort your inbox with AI.</span> When you press Sort inbox, each unsorted email is
+        classified into {CATEGORY_NAME_LIST}, and each batch uses one AI credit. The category is saved as a Gmail label named{' '}
         <code>{LABEL_PREFIX}&lt;Category&gt;</code>, which MailFlowAI creates in your Gmail and adds to your messages.
         The sender, subject and a short snippet are sent to the AI model. Nothing is stored on our servers, and you can
         turn this off at any time.

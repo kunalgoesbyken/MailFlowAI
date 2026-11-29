@@ -14,7 +14,7 @@ import {
   openCompose,
   openDemo,
   openPalette,
-  openSettings,
+  openLabelDialog,
   openThread,
   probe,
   settle,
@@ -64,7 +64,7 @@ for (const theme of THEMES) {
       await composeDialog(page).getByRole('button', { name: 'Close', exact: true }).click();
       await openAssistant(page);
       await expectReadable(page, `${theme} assistant`, 'aside[aria-label="Assistant"]');
-      await openSettings(page);
+      await openLabelDialog(page);
       await expectReadable(page, `${theme} settings`, '[role="dialog"][data-state="open"]');
       await page.keyboard.press('Escape');
       await openPalette(page);

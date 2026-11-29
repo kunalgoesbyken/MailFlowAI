@@ -5,6 +5,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Textarea } from '@/components/ui/textarea';
 import type { Email } from '@/types/email';
 import { cn } from '@/lib/utils';
+import { useAiGate } from '@/lib/ai-credits-store';
 import { VOICE_LIMITS } from '../limits';
 import { DEFAULT_TONE, TONES, TONE_IDS, type ToneId } from '../tones';
 import { useDraftReply } from '../useDraftReply';
@@ -19,6 +20,7 @@ export function ReplyWithAI({ thread }: ReplyWithAIProps) {
   const [intent, setIntent] = useState('');
   const [tone, setTone] = useState<ToneId>(DEFAULT_TONE);
   const { draft, cancel, isDrafting, error } = useDraftReply(thread);
+  const aiGate = useAiGate();
 
   const submit = async (): Promise<void> => {
     if (await draft({ intent, tone })) setOpen(false);
@@ -27,7 +29,7 @@ export function ReplyWithAI({ thread }: ReplyWithAIProps) {
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <Button variant="outline" disabled={!thread?.length}>
+        <Button variant="outline" disabled={!thread?.length || aiGate.disabled} title={aiGate.title}>
           <Sparkles />
           Reply with AI
         </Button>

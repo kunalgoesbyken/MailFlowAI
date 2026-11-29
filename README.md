@@ -1,6 +1,6 @@
 # MailFlowAI
 
-A free, open-source Gmail client with an AI assistant. It has no database: your mail stays in Gmail, small bits of state live in Gmail labels and your browser, and the AI is Groq, using either the server's key or your own.
+A free, open-source Gmail client with an AI assistant. It has no database: your mail stays in Gmail, small bits of state live in Gmail labels and your browser, and the AI is Groq, run on the server's key with a small daily allowance of AI credits per user.
 
 - Live: https://ai-mail-app-pearl.vercel.app/
 - Demo with a sample mailbox, no sign-in: https://ai-mail-app-pearl.vercel.app/app?demo=1
@@ -11,7 +11,7 @@ A free, open-source Gmail client with an AI assistant. It has no database: your 
 
 - Gmail only. There is no Outlook or IMAP support.
 - Signing in with your own Google account on a self-hosted copy works, but Google treats the `gmail.modify` scope as restricted. Until the app passes Google's verification, the consent screen shows an "unverified app" warning and is limited to 100 test users. See [docs/self-hosting.md](docs/self-hosting.md).
-- There is no server-side job runner. Snooze wake-ups, follow-up reminders, auto-triage and automations only run while MailFlow is open in a browser tab.
+- There is no server-side job runner. Snooze wake-ups, follow-up reminders and automation rules only run while MailFlow is open in a browser tab. Anything that uses AI waits for a button press.
 - Unit tests cover the pure logic and the server guards. Playwright specs in `e2e/` drive the demo mailbox. There are no published AI quality scores (see [Evals](#evals)).
 
 ## Features
@@ -21,12 +21,13 @@ A free, open-source Gmail client with an AI assistant. It has no database: your 
 - Chat sidebar built on the Vercel AI SDK, streaming from Groq `openai/gpt-oss-120b`.
 - Reads your mailbox on request: search with Gmail syntax, read an email, read a thread. Summarizes threads and finds mail that needs a reply.
 - Acts in the UI: opens an email, switches views, prefills a new message or a reply. It never sends on its own, you review every draft.
+- Shows how many AI credits are left today in the panel header.
 - Treats all email content as untrusted data, validates every email id it is given, and caps request sizes, tool steps and output length.
 
 ### Triage
 
 - Sorts inbox mail into seven categories (needs reply, FYI, newsletter, receipt, promo, social, calendar). Each category is a Gmail label named `MailFlow/<category>`, so it is visible in Gmail itself.
-- Auto-triage is opt-in and runs in batches while the app is open.
+- Sorting is opt-in. When it is on, a Sort inbox button sorts unsorted mail in batches, and each batch uses one AI credit.
 - Digest: an overview of what arrived since you last looked and what is waiting for your reply.
 
 ### Automations
@@ -35,7 +36,7 @@ A free, open-source Gmail client with an AI assistant. It has no database: your 
 - Conditions: sender, recipient, subject or body text, mailing list, triage category, older than N days. Actions: add a label, archive, mark read, star, snooze, save a reply draft. Rules can never send, forward or delete mail.
 - Matching is plain code, not AI. "Test rule" shows which loaded emails would match and what would happen.
 - Rules run on the inbox mail loaded in the tab when the app opens, after each sync and every few minutes, at most once per email per rule, with a cap on actions per run. A run history lets you undo each action, including labels, archive, snooze and saved drafts.
-- Optional auto-draft: for emails triage marks as needing a reply, save a Gmail draft in your voice, a few per run. Drafts are never sent automatically.
+- Optional auto-draft: for emails triage marks as needing a reply, save a Gmail draft in your voice, a few per run when you press Run now. Drafts are never sent automatically.
 
 ### Cleanup
 
@@ -47,7 +48,7 @@ A free, open-source Gmail client with an AI assistant. It has no database: your 
 ### Voice
 
 - Learns your writing style from your recent sent mail and stores the profile in your browser.
-- Drafts replies in your voice (shorter, friendlier or more formal on request), suggests smart reply chips, and improves text you wrote: shorter, longer, fix grammar, translate.
+- Drafts replies in your voice (shorter, friendlier or more formal on request), suggests smart reply chips when you ask for them, and improves text you wrote: shorter, longer, fix grammar, translate.
 
 ### Search, labels and accounts
 
@@ -83,7 +84,7 @@ A free, open-source Gmail client with an AI assistant. It has no database: your 
 ### Privacy
 
 - No database, no analytics, no accounts of ours. See [docs/privacy.md](docs/privacy.md) for exactly what is stored where and what is sent to Groq.
-- Bring your own Groq key: it is kept in your browser and sent with each AI request so the server never needs its own.
+- No key to paste: AI runs on the server's Groq key. Each user gets `AI_DAILY_CREDITS` credits per UTC day (default 5), one per AI request or assistant turn, counted in server memory (best effort on serverless hosts). Nothing calls AI in the background.
 
 ## How it compares
 
