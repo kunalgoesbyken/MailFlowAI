@@ -1,14 +1,16 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { useAppStore } from '@/store';
+import { repliedThreadIds, splitByStructure } from './classify';
 import { runTriage } from './runner';
 import { selectCandidates } from './selectors';
 import { createRunnerDeps, labelService } from './session';
 import { useTriageStore } from './store';
 
-type TriageRun = { run: () => void; stop: () => void; pending: number };
+type TriageRun = { run: () => void; stop: () => void; pending: number; aiPending: number };
 
 export const useTriageRun = (): TriageRun => {
   const inbox = useAppStore((state) => state.emails.inbox);
+  const sent = useAppStore((state) => state.emails.sent);
   const isAuthenticated = useAppStore((state) => state.isAuthenticated);
   const userEmail = useAppStore((state) => state.user?.emailAddress);
   const mode = useTriageStore((state) => state.mode);
@@ -56,7 +58,10 @@ export const useTriageRun = (): TriageRun => {
     });
   }, [canReadLabels, userEmail]);
 
-  const pending = useMemo(() => selectCandidates(inbox, labelIndex, attempted).length, [inbox, labelIndex, attempted]);
+  const { pending, aiPending } = useMemo(() => {
+    const candidates = selectCandidates(inbox, labelIndex, attempted);
+    return { pending: candidates.length, aiPending: splitByStructure(candidates, repliedThreadIds(sent)).needsAi.length };
+  }, [inbox, sent, labelIndex, attempted]);
 
   useEffect(() => {
     if (mode === 'on') return;
@@ -64,5 +69,5 @@ export const useTriageRun = (): TriageRun => {
     useTriageStore.getState().setProgress({ status: 'idle', message: null });
   }, [mode, cancel]);
 
-  return { run, stop, pending };
+  return { run, stop, pending, aiPending };
 };

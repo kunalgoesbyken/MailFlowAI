@@ -7,11 +7,7 @@ import {
   type DigestEmailInput,
 } from './categories';
 
-export const TRIAGE_MODEL_OPTIONS = {
-  temperature: 0,
-  maxOutputTokens: 4096,
-  providerOptions: { groq: { reasoningEffort: 'low' } },
-} as const;
+export const TRIAGE_TEMPERATURE = 0;
 
 export const parseEmails = (raw: unknown, max: number): DigestEmailInput[] => {
   if (!Array.isArray(raw) || raw.length === 0) {

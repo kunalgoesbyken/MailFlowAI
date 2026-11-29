@@ -22,6 +22,8 @@ export type Email = {
   isUnread: boolean;
   labels: string[];
   hasListUnsubscribe?: boolean;
+  isBulk?: boolean;
+  hasCalendarPart?: boolean;
   cc?: EmailAddress[];
   bcc?: EmailAddress[];
 };

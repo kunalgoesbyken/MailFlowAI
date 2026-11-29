@@ -1,20 +1,29 @@
 import type { Page, Route } from '@playwright/test';
-import { emailRows, expect, isDesktop, loadAllPages, mockAi, openEmail, test, type AiCall } from '../fixtures';
+import { creditsExhaustedResponse, emailRows, expect, isDesktop, loadAllPages, mockAi, openEmail, test, type AiCall } from '../fixtures';
 
 const TRIAGE_PATH = '/api/ai/triage';
+const RUN_HEADER = 'x-ai-run';
 const SERVER_BATCH_LIMIT = 25;
+const GMAIL_SORTED_ID = /^demo-(oakline|margins|mosaic|linkhub|forum)/;
+const PROMOTIONS_IN_DEMO = 7;
+const SOCIAL_IN_DEMO = 3;
 const MAX_NOTICE_HEIGHT_PX = { desktop: 56, small: 112 };
 
 type TriageBody = { emails: { id: string }[] };
 
-const batchSizes = (calls: AiCall[]): number[] =>
-  calls.filter((call) => call.path === TRIAGE_PATH).map((call) => (call.body as TriageBody).emails.length);
+const triageCalls = (calls: AiCall[]): AiCall[] => calls.filter((call) => call.path === TRIAGE_PATH);
+
+const batchSizes = (calls: AiCall[]): number[] => triageCalls(calls).map((call) => (call.body as TriageBody).emails.length);
+
+const sentIds = (calls: AiCall[]): string[] => triageCalls(calls).flatMap((call) => (call.body as TriageBody).emails.map(({ id }) => id));
 
 const classifyAsFyi = (route: Route, call: AiCall): Promise<void> =>
   route.fulfill({ json: { results: (call.body as TriageBody).emails.map(({ id }) => ({ id, category: 'fyi' })) } });
 
 const notice = (page: Page) => page.locator('#main-content').getByText('Sort your inbox with AI?');
 const sortButton = (page: Page) => page.getByRole('button', { name: /^Sort inbox/ });
+const tab = (page: Page, name: string) => page.getByRole('tab', { name: new RegExp(`^${name}`) });
+const progressText = (page: Page, text: string | RegExp) => page.locator('#main-content').getByRole('status').filter({ hasText: text });
 const progress = (page: Page) => page.locator('#main-content').getByRole('status').filter({ hasText: /Sorting \d+\/\d+/ });
 
 const unsortedCount = async (page: Page): Promise<number> => {
@@ -60,19 +69,54 @@ test.describe('triage consent', () => {
 });
 
 test.describe('sorting the inbox', () => {
-  test('a normal page costs one credit per request of at most the server limit', async ({ demoPage: page, aiCalls }) => {
+  test('one run costs one credit however many requests it takes, and each request holds at most the server limit', async ({ demoPage: page, aiCalls }) => {
     await mockAi(page, aiCalls, TRIAGE_PATH, classifyAsFyi);
     await turnOn(page);
+    await loadAllPages(page);
     const sort = sortButton(page);
-    await expect(sort).toContainText(`1 credit per ${SERVER_BATCH_LIMIT} emails`);
+    await expect(sort).toContainText('1 credit');
     const unsorted = await unsortedCount(page);
-    expect(unsorted).toBeGreaterThan(SERVER_BATCH_LIMIT);
     await sort.click();
-    await expect.poll(() => batchSizes(aiCalls).reduce((sum, size) => sum + size, 0), { timeout: 30_000 }).toBe(unsorted);
+    await expect(sortButton(page)).toHaveCount(0, { timeout: 60_000 });
     const sizes = batchSizes(aiCalls);
+    const sent = sentIds(aiCalls).length;
+    expect(sent).toBeLessThan(unsorted);
+    expect(sent).toBeGreaterThan(SERVER_BATCH_LIMIT);
     expect(sizes[0]).toBe(SERVER_BATCH_LIMIT);
     expect(Math.max(...sizes)).toBeLessThanOrEqual(SERVER_BATCH_LIMIT);
-    expect(sizes).toHaveLength(Math.ceil(unsorted / SERVER_BATCH_LIMIT));
+    expect(sizes).toHaveLength(Math.ceil(sent / SERVER_BATCH_LIMIT));
+    const runs = triageCalls(aiCalls).map((call) => call.headers[RUN_HEADER]);
+    expect(runs.length).toBeGreaterThan(1);
+    expect(new Set(runs).size).toBe(1);
+    expect(runs[0]).toMatch(/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/);
+  });
+
+  test('mail Gmail already filed as Promotions, Social or Forums is labeled without the AI', async ({ demoPage: page, aiCalls }) => {
+    await mockAi(page, aiCalls, TRIAGE_PATH, classifyAsFyi);
+    await turnOn(page);
+    await loadAllPages(page);
+    await sortButton(page).click();
+    await expect(sortButton(page)).toHaveCount(0, { timeout: 60_000 });
+    expect(sentIds(aiCalls).filter((id) => GMAIL_SORTED_ID.test(id))).toEqual([]);
+    await expect(tab(page, 'Promo')).toContainText(String(PROMOTIONS_IN_DEMO));
+    await expect(tab(page, 'Social')).toContainText(String(SOCIAL_IN_DEMO));
+  });
+
+  test('the Gmail-sorted mail is labeled even when the AI has no credits left, and the run pauses', async ({ demoPage: page, aiCalls }) => {
+    await mockAi(page, aiCalls, TRIAGE_PATH, (route) => route.fulfill(creditsExhaustedResponse()));
+    await turnOn(page);
+    await loadAllPages(page);
+    await sortButton(page).click();
+    await expect(progressText(page, 'Daily AI credits used')).toBeVisible({ timeout: 30_000 });
+    await expect(tab(page, 'Promo')).toContainText(String(PROMOTIONS_IN_DEMO));
+    expect(triageCalls(aiCalls)).toHaveLength(1);
+  });
+
+  test('a busy AI is reported as busy and the run retries by itself', async ({ demoPage: page, aiCalls }) => {
+    await mockAi(page, aiCalls, TRIAGE_PATH, (route) => route.fulfill({ status: 429, json: { error: 'ai_busy' } }));
+    await turnOn(page);
+    await sortButton(page).click();
+    await expect(progressText(page, 'AI is busy, waiting to retry')).toBeVisible({ timeout: 15_000 });
   });
 
   test('sorting only starts on the button, and every email is sent once', async ({ demoPage: page, aiCalls }) => {
@@ -84,7 +128,7 @@ test.describe('sorting the inbox', () => {
     await loadAllPages(page);
     await sortButton(page).click();
     await expect(sortButton(page)).toHaveCount(0, { timeout: 60_000 });
-    const ids = aiCalls.filter((call) => call.path === TRIAGE_PATH).flatMap((call) => (call.body as TriageBody).emails.map(({ id }) => id));
+    const ids = sentIds(aiCalls);
     expect(new Set(ids).size).toBe(ids.length);
     expect(Math.max(...batchSizes(aiCalls))).toBeLessThanOrEqual(SERVER_BATCH_LIMIT);
   });

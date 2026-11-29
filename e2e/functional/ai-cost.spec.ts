@@ -2,10 +2,13 @@ import type { Page } from '@playwright/test';
 import {
   CREDITS_LIMIT,
   assistantPanel,
+  closeComposer,
+  composer,
   creditsHeaders,
   expect,
   fulfillStream,
   goTo,
+  mockAi,
   mockChat,
   openEmail,
   resetIn,
@@ -61,14 +64,32 @@ test.describe('AI buttons show what they cost', () => {
     await expect(page.getByRole('button', { name: /^Write weekly digest/ })).toContainText('1 credit', { timeout: 15_000 });
   });
 
-  test('the inbox digest and sorting say how many emails one credit covers', async ({ demoPage: page }) => {
+  test('the inbox digest and a whole sorting run cost one credit each', async ({ demoPage: page }) => {
     await expect(page.getByRole('button', { name: /^Digest/ })).toContainText('1 credit');
     await page.getByRole('button', { name: 'Turn on' }).click();
-    await expect(page.getByRole('button', { name: /^Sort inbox/ })).toContainText('1 credit per 25 emails');
+    const sort = page.getByRole('button', { name: /^Sort inbox/ });
+    await expect(sort).toContainText('1 credit');
+    await expect(sort).not.toContainText('per');
   });
 
   test('suggest replies and reply with AI', async ({ demoPage: page }) => {
     await openEmail(page, 'Saturday hike?');
     await expect(page.getByRole('button', { name: /^Reply with AI/ })).toContainText('1 credit');
+  });
+});
+
+test.describe('answers already paid for are reused', () => {
+  const DRAFT = 'Friday works for me, see you at the ridge.';
+
+  test('drafting the same reply again in the same thread does not ask the AI again', async ({ demoPage: page, aiCalls }) => {
+    await mockAi(page, aiCalls, '/api/ai/draft', (route) => route.fulfill({ json: { draft: DRAFT } }));
+    await openEmail(page, 'Saturday hike?');
+    for (let attempt = 0; attempt < 2; attempt++) {
+      await page.locator('#main-content').getByRole('button', { name: 'Reply with AI' }).click();
+      await page.getByRole('button', { name: 'Draft reply' }).click();
+      await expect(composer(page).getByPlaceholder('Write your message')).toHaveValue(DRAFT);
+      await closeComposer(page);
+    }
+    expect(aiCalls.filter((call) => call.path === '/api/ai/draft')).toHaveLength(1);
   });
 });

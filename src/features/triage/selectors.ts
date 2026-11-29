@@ -1,3 +1,4 @@
+import { clean } from '@/lib/prompt';
 import { senderWithAddress } from '@/lib/sender';
 import type { Email } from '@/types/email';
 import { TRIAGE_LIMITS, type DigestEmailInput, type TriageCategory, type TriageEmailInput } from './categories';
@@ -35,9 +36,9 @@ export const filterByTab = (emails: Email[], tab: TriageTab, index: LabelIndex):
 
 export const toTriageInput = (email: Email): TriageEmailInput => ({
   id: email.id,
-  from: senderWithAddress(email.from),
-  subject: email.subject,
-  snippet: email.snippet,
+  from: clean(senderWithAddress(email.from), TRIAGE_LIMITS.maxFromChars),
+  subject: clean(email.subject, TRIAGE_LIMITS.maxSubjectChars),
+  snippet: clean(email.snippet, TRIAGE_LIMITS.maxSnippetChars),
 });
 
 export const buildDigestInput = (
