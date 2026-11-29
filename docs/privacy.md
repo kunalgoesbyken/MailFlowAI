@@ -50,12 +50,12 @@ Only when you use the matching feature, and only these fields:
 
 | Feature | Sent to Groq |
 | :-- | :-- |
-| Assistant chat | Your messages, a small context block (current view, up to 10 recent emails with id, subject, sender, date, a 200 character snippet), and anything the assistant reads with its tools: search results, email bodies truncated to 3000 characters, thread messages truncated to 1200 characters each. |
-| Triage and digest | For each email: id, sender, subject, a snippet of up to 240 characters. Batches of up to 25 (triage) or 40 (digest). |
-| Cold outreach check | Sender, subject and a snippet of up to 300 characters for the emails you ask it to check, at most 20 per request. |
-| Draft reply, smart replies | Up to 8 (draft) or 3 (smart replies) recent thread messages, each up to 1500 characters, plus your style profile. |
+| Assistant chat | Your messages, a small context block (current view, up to 6 recent emails with id, subject, sender, date, a 120 character snippet), and anything the assistant reads with its tools: search results, email bodies truncated to 3000 characters, thread messages truncated to 1200 characters each. |
+| Triage and digest | For each email: a position number instead of its Gmail id, the sender cut to 80 characters, the subject cut to 120 and a snippet of up to 120 characters (the digest adds the category and whether the email is new). Batches of up to 25 (triage) or 40 (digest). Mail that Gmail has already filed under Promotions, Social or Forums, mailing lists outside Gmail's tabs and calendar invitations are sorted in your browser from Gmail labels and headers and are not sent. |
+| Cold outreach check | A position number, the sender cut to 100 characters, the subject cut to 120 and a snippet of up to 150 characters for the emails you ask it to check, at most 20 per request. |
+| Draft reply, smart replies | Up to 5 (draft) or 2 (smart replies) recent thread messages, plus your style profile. The newest message is cut to 1500 (draft) or 800 (smart replies) characters and older ones to 500. |
 | Improve text | The text you selected, up to 8000 characters, and the target language for translation. |
-| Learn my style | Up to 20 of your recent sent messages, each cut to 500 characters. |
+| Learn my style | Up to 12 of your recent sent messages, each cut to 350 characters. |
 | Create a rule | The rule text you typed, up to 500 characters. |
 | Automations that draft replies, auto-draft | The same as draft reply above, plus the rule's instruction for the reply, up to 300 characters. |
 | Search with AI | Your description, up to 300 characters, today's date, and the names of your labels (up to 200). |
@@ -67,7 +67,7 @@ The cleanup scan itself (sender grouping, unsubscribe parsing), rule matching an
 
 ## AI credits
 
-AI is limited to a small number of credits per person per UTC day (`AI_DAILY_CREDITS`, 5 by default). A user-initiated AI request costs one credit, and a whole assistant turn, including its tool calls, costs one. A request that fails because the AI provider failed is refunded. Nothing calls AI in the background: sorting the inbox, automation drafts and smart replies wait for a button press.
+AI is limited to a small number of credits per person per UTC day (`AI_DAILY_CREDITS`, 5 by default). A user-initiated AI action costs one credit: a whole assistant turn, including its tool calls, costs one, and a sorting run or a cold email check costs one however many batches of emails it needs. The browser tags the batches of one action with a random run id so the server charges them once. Sorting the inbox first labels mail that Gmail has already sorted, mailing lists and calendar invitations on your device, so a run where no email needs the AI costs nothing. Drafts, smart replies and digests you already generated in this tab are reused instead of asking the AI again. A request that fails because the AI provider failed or was busy is refunded, and you see "AI is busy, try again in a minute." Nothing calls AI in the background: sorting the inbox, automation drafts and smart replies wait for a button press.
 
 The server counts credits in memory under your verified Google address (the same address used as a rate-limit key), or under the client IP for demo visitors who have no Google account. The count is not saved anywhere else. On serverless hosts it is per instance and starts over on a cold start, so it is a best-effort limit, not an exact ledger. The app reads your remaining credits and the reset time from response headers and keeps them only in memory.
 

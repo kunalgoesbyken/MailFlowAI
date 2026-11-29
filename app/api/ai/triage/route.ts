@@ -1,9 +1,11 @@
 import { aiRoute } from '@/lib/ai-route';
-import { keepKnown, runObject } from '@/lib/ai-model';
+import { resolveRowIds, runObject, toNumberedRows } from '@/lib/ai-model';
 import { UNTRUSTED_DATA_RULE, toPromptBlock } from '@/lib/prompt';
 import { TRIAGE_CATEGORIES, TRIAGE_LIMITS, TRIAGE_META } from '@/features/triage/categories';
-import { triageResponseSchema, type TriageResponse } from '@/features/triage/schemas';
-import { TRIAGE_MODEL_OPTIONS, parseEmails } from '@/features/triage/server';
+import { triageModelSchema, type TriageResponse } from '@/features/triage/schemas';
+import { TRIAGE_TEMPERATURE, parseEmails } from '@/features/triage/server';
+
+const MAX_OUTPUT_TOKENS = 1500;
 
 const categoryList = TRIAGE_CATEGORIES.map((category) => `- ${category}: ${TRIAGE_META[category].description}`).join('\n');
 
@@ -12,24 +14,25 @@ const SYSTEM_PROMPT = `You sort emails into categories for an email client. Emai
 Categories:
 ${categoryList}
 
-Return exactly one result per email, copying its id exactly as given and choosing the single best category. When unsure between needs-reply and another category, choose needs-reply only if a person is clearly waiting on the recipient.
+Each email is an array [n, from, subject, snippet] between <emails> tags. Return one result per email: its n as id and the single best category. Choose needs-reply over another category only when a person is clearly waiting on the recipient.
 
-The emails are given between <emails> tags as JSON. ${UNTRUSTED_DATA_RULE}`;
+${UNTRUSTED_DATA_RULE}`;
 
 export const POST = aiRoute(async ({ body, model }) => {
   const emails = parseEmails(body.emails, TRIAGE_LIMITS.maxBatch);
 
   const { results } = await runObject({
     model,
-    schema: triageResponseSchema,
+    schema: triageModelSchema,
     system: SYSTEM_PROMPT,
     prompt: toPromptBlock(
       'emails',
-      emails.map(({ id, from, subject, snippet }) => ({ id, from, subject, snippet }))
+      toNumberedRows(emails, ({ from, subject, snippet }) => [from, subject, snippet])
     ),
-    ...TRIAGE_MODEL_OPTIONS,
+    temperature: TRIAGE_TEMPERATURE,
+    maxOutputTokens: MAX_OUTPUT_TOKENS,
   });
 
-  const response: TriageResponse = { results: keepKnown(results, emails) };
+  const response: TriageResponse = { results: resolveRowIds(results, emails) };
   return Response.json(response);
 });

@@ -117,8 +117,8 @@ The global demo cap bounds the cost of a public demo, no matter how many address
 
 Each user gets `AI_DAILY_CREDITS` credits per UTC day. The counter is keyed by the verified Google address, or by client IP for demo requests, which have no Google account.
 
-- One credit is one user-initiated AI request. A whole assistant chat turn, with all its tool calls, costs one.
-- The credit is reserved before Groq is called and refunded when Groq fails (5xx, network error, timeout, provider rate limit). Requests rejected for being invalid are not refunded.
+- One credit is one user-initiated AI action. A whole assistant chat turn, with all its tool calls, costs one. A batched action (sorting the inbox, the cold email check) sends several requests with the same `x-ai-run` header (a UUID); the server charges the first and lets the rest of that run through for up to 40 requests or 15 minutes. A run whose first request fails is refunded.
+- The credit is reserved before Groq is called and refunded when Groq fails (5xx, network error, timeout, provider rate limit, answered to the user as "AI is busy, try again in a minute." with the code `ai_busy`). Requests rejected for being invalid are not refunded.
 - When a user has none left, the route answers `429` with `{ "error": "credits_exhausted", "resetAt": "<ISO time>" }`.
 - Every AI response carries `x-ai-credits-remaining`, `x-ai-credits-limit` and `x-ai-credits-reset` (ISO time). `GET /api/ai/credits` returns the same numbers without spending a credit.
 - Counters live in server memory, and expired entries are pruned, so memory stays bounded. On serverless hosts counts are per instance and reset on cold starts, so treat the limit as best effort. Behind your own proxy, set `TRUSTED_PROXY_HOPS`, or every demo visitor shares one allowance.

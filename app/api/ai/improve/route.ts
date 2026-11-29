@@ -5,11 +5,15 @@ import { improveOutputSchema, improveRequestSchema } from '@/features/voice/sche
 import { stripUnsafe } from '@/features/voice/text';
 import { buildImprovePrompt } from '@/features/voice/server/prompts';
 
+const OUTPUT_HEADROOM_TOKENS = 400;
+const MAX_OUTPUT_TOKENS = 4000;
+
 export const POST = aiRoute(async ({ body, model }) => {
   const request = parseBody(improveRequestSchema, body);
   const { text } = await runObject({
     model,
     schema: improveOutputSchema,
+    maxOutputTokens: Math.min(MAX_OUTPUT_TOKENS, request.text.length + OUTPUT_HEADROOM_TOKENS),
     temperature: 0.2,
     ...buildImprovePrompt(request),
   });

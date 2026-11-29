@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { aiPost } from '@/lib/ai-client';
+import { createSessionCache } from '@/lib/session-cache';
 import { useAppStore } from '@/store';
 import type { Email } from '@/types/email';
 import { VOICE_LIMITS } from './limits';
@@ -9,16 +10,7 @@ import { useVoiceProfile } from './store';
 import { expectsReply, pickReply, toThreadPayload } from './thread';
 import { useAiTask } from './useAiTask';
 
-const cache = new Map<string, string[]>();
-
-const remember = (key: string, replies: string[]): void => {
-  cache.delete(key);
-  cache.set(key, replies);
-  for (const oldest of cache.keys()) {
-    if (cache.size <= VOICE_LIMITS.smartReplyCacheSize) break;
-    cache.delete(oldest);
-  }
-};
+const cache = createSessionCache<string[]>(VOICE_LIMITS.smartReplyCacheSize);
 
 export const useSmartReplies = (thread: Email[] | null) => {
   const user = useAppStore((state) => state.user);
@@ -35,7 +27,7 @@ export const useSmartReplies = (thread: Email[] | null) => {
     const result = await aiPost(
       '/api/ai/smart-replies',
       {
-        threadNewestFirst: toThreadPayload(thread, user?.emailAddress, VOICE_LIMITS.smartReplyMessages),
+        threadNewestFirst: toThreadPayload(thread, user?.emailAddress, VOICE_LIMITS.smartReplyMessages, VOICE_LIMITS.smartReplyMessageChars),
         style: profile,
       },
       signal,
@@ -58,7 +50,7 @@ export const useSmartReplies = (thread: Email[] | null) => {
     if (!lastId) return;
     const result = await run();
     if (!result) return;
-    remember(lastId, result);
+    cache.set(lastId, result);
     setReplies(result);
   };
 

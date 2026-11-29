@@ -20,6 +20,8 @@ const requestSchema = z.object({
   categories: z.boolean().default(true),
 });
 
+const MAX_OUTPUT_TOKENS = 600;
+
 const SYSTEM_PROMPT = `You turn a person's description of the emails they want into structured mail search filters.
 
 The description can be in any language. Fill only the filters the description asks for and leave every other filter empty, false, 0 or "any". Resolve relative dates such as "last month", "this week" or "since Monday" against the date in <today>; "last month" means from the first day of the previous month up to the first day of the current month. Only use label names that appear in <labels>. Copy words, names and addresses in the language and script the person wrote them; do not translate them.
@@ -43,6 +45,7 @@ export const POST = aiRoute(async ({ body, model }) => {
     system: SYSTEM_PROMPT,
     prompt: [toPromptBlock('today', today), toPromptBlock('labels', labels), toPromptBlock('request', text)].join('\n'),
     temperature: 0,
+    maxOutputTokens: MAX_OUTPUT_TOKENS,
   });
 
   const response: SearchTranslation = { filters: normalizeFilters({ ...EMPTY_FILTERS, ...raw }, labels) };

@@ -1,11 +1,13 @@
 export const VOICE_LIMITS = {
   sentFetchCount: 30,
-  maxSamples: 20,
-  sampleChars: 500,
+  maxSamples: 12,
+  sampleChars: 350,
   minSampleChars: 20,
-  threadMessages: 8,
-  smartReplyMessages: 3,
+  threadMessages: 5,
+  smartReplyMessages: 2,
   messageChars: 1500,
+  smartReplyMessageChars: 800,
+  olderMessageChars: 500,
   fieldChars: 200,
   nameChars: 100,
   profilePhrases: 6,
@@ -17,4 +19,5 @@ export const VOICE_LIMITS = {
   smartReplies: 3,
   smartReplyChars: 100,
   smartReplyCacheSize: 50,
+  draftCacheSize: 20,
 } as const;
