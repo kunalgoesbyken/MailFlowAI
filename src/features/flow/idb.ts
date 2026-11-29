@@ -1,3 +1,4 @@
+import type { z } from 'zod';
 import { isDemoMode } from '@/features/demo/is-demo';
 import { registerAccountCleanup } from '@/lib/account-data';
 import { belongsTo, openIdb } from '@/lib/idb';
@@ -31,10 +32,14 @@ const openMemory = (): Promise<MemoryStores> => {
 const memoryStore = async (store: StoreName): Promise<Map<string, unknown>> =>
   (await openMemory()).get(store) ?? new Map();
 
-export const idbGetAll = async <T>(store: StoreName): Promise<T[]> => {
-  if (isDemoMode()) return [...(await memoryStore(store)).values()] as T[];
-  return db.read<T[]>(store, (s) => s.getAll());
-};
+const readAll = async (store: StoreName): Promise<unknown[]> =>
+  isDemoMode() ? [...(await memoryStore(store)).values()] : db.read<unknown[]>(store, (s) => s.getAll());
+
+export const idbGetAll = async <T>(store: StoreName, schema: z.ZodType<T>): Promise<T[]> =>
+  (await readAll(store)).flatMap((record) => {
+    const parsed = schema.safeParse(record);
+    return parsed.success ? [parsed.data] : [];
+  });
 
 export const idbPut = async <T extends object>(store: StoreName, value: T): Promise<void> => {
   if (isDemoMode()) {

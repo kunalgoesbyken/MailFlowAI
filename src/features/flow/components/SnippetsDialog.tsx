@@ -115,7 +115,7 @@ export function SnippetsDialog() {
           <DialogTitle>Snippets</DialogTitle>
           <DialogDescription>
             Type a trigger such as {TRIGGER_PREFIX}thanks and press Space or Enter in the composer to expand it. Snippets are saved in this
-            browser only.
+            browser for the signed-in account only and are removed when you sign out of it.
           </DialogDescription>
         </DialogHeader>
         {isOpen && <SnippetsBody />}

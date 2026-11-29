@@ -74,7 +74,7 @@ function HistoryList() {
     setUndoing(entry.id);
     try {
       await undoHistoryEntry(entry);
-      toast.success(entry.draftId ? 'Undone. The reply draft was deleted from Gmail Drafts.' : 'Undone');
+      toast.success(entry.draftId ? 'Undone. The reply draft is no longer in Gmail Drafts.' : 'Undone');
     } catch (error) {
       toast.error(errorMessage(error));
     } finally {

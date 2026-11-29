@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { registerAccountCleanup } from '@/lib/account-data';
 import { belongsTo, openIdb } from '@/lib/idb';
-import { ruleSchema, type Rule } from './schema';
+import { ruleSchema } from './schema';
 
 const ACCOUNT_INDEX = 'account';
 
@@ -14,37 +14,6 @@ const STORES = {
 
 type StoreName = (typeof STORES)[keyof typeof STORES]['name'];
 
-export type StoredRule = {
-  id: string;
-  account: string;
-  text: string;
-  rule: Rule;
-  enabled: boolean;
-  enabledAt: number | null;
-  createdAt: number;
-};
-
-export type LedgerEntry = { key: string; account: string; ruleId: string; messageId: string; sentAt: number; at: number };
-
-export type HistoryEntry = {
-  id: string;
-  account: string;
-  at: number;
-  messageId: string;
-  subject: string;
-  from: string;
-  ruleNames: string[];
-  added: string[];
-  removed: string[];
-  addedNames: string[];
-  snoozedUntil: number | null;
-  draftId: string | null;
-  error: string | null;
-  undoneAt: number | null;
-};
-
-export type RuleSettings = { account: string; autoDraft: boolean; autoDraftEnabledAt: number | null };
-
 const storedRuleSchema = z.object({
   id: z.string(),
   account: z.string(),
@@ -55,33 +24,68 @@ const storedRuleSchema = z.object({
   createdAt: z.number(),
 });
 
+const ledgerEntrySchema = z.object({
+  key: z.string(),
+  account: z.string(),
+  ruleId: z.string(),
+  messageId: z.string(),
+  sentAt: z.number(),
+  at: z.number(),
+});
+
+const historyEntrySchema = z.object({
+  id: z.string(),
+  account: z.string(),
+  at: z.number(),
+  messageId: z.string(),
+  subject: z.string(),
+  from: z.string(),
+  ruleNames: z.array(z.string()),
+  added: z.array(z.string()),
+  removed: z.array(z.string()),
+  addedNames: z.array(z.string()),
+  snoozedUntil: z.number().nullable(),
+  draftId: z.string().nullable(),
+  error: z.string().nullable(),
+  undoneAt: z.number().nullable(),
+});
+
+const ruleSettingsSchema = z.object({
+  account: z.string(),
+  autoDraft: z.boolean(),
+  autoDraftEnabledAt: z.number().nullable(),
+});
+
+export type StoredRule = z.infer<typeof storedRuleSchema>;
+export type LedgerEntry = z.infer<typeof ledgerEntrySchema>;
+export type HistoryEntry = z.infer<typeof historyEntrySchema>;
+export type RuleSettings = z.infer<typeof ruleSettingsSchema>;
+
 const db = openIdb(
   'mailflow-rules',
   1,
   Object.values(STORES).map((store) => ({ ...store, indexes: store.keyPath === ACCOUNT_INDEX ? [] : [ACCOUNT_INDEX] }))
 );
 
-const listByAccount = <T>(store: StoreName, account: string): Promise<T[]> =>
-  db.read<T[]>(store, (objectStore) => objectStore.index(ACCOUNT_INDEX).getAll(account));
+const listByAccount = async <T>(store: StoreName, schema: z.ZodType<T>, account: string): Promise<T[]> => {
+  const records = await db.read<unknown[]>(store, (objectStore) => objectStore.index(ACCOUNT_INDEX).getAll(account));
+  return records.flatMap((record) => {
+    const parsed = schema.safeParse(record);
+    return parsed.success ? [parsed.data] : [];
+  });
+};
 
 export const ledgerKey = (account: string, ruleId: string, messageId: string): string =>
   JSON.stringify([account, ruleId, messageId]);
 
-export const listRules = async (account: string): Promise<StoredRule[]> => {
-  const records = await listByAccount<unknown>(STORES.rules.name, account);
-  const rules: StoredRule[] = [];
-  for (const record of records) {
-    const parsed = storedRuleSchema.safeParse(record);
-    if (parsed.success) rules.push(parsed.data);
-  }
-  return rules.sort((a, b) => a.createdAt - b.createdAt);
-};
+export const listRules = async (account: string): Promise<StoredRule[]> =>
+  (await listByAccount(STORES.rules.name, storedRuleSchema, account)).sort((a, b) => a.createdAt - b.createdAt);
 
 export const saveRule = (rule: StoredRule): Promise<void> => db.write(STORES.rules.name, (store) => store.put(rule));
 
 export const deleteRule = (id: string): Promise<void> => db.write(STORES.rules.name, (store) => store.delete(id));
 
-export const listLedger = (account: string): Promise<LedgerEntry[]> => listByAccount<LedgerEntry>(STORES.ledger.name, account);
+export const listLedger = (account: string): Promise<LedgerEntry[]> => listByAccount(STORES.ledger.name, ledgerEntrySchema, account);
 
 export const addLedger = (entries: LedgerEntry[]): Promise<void> =>
   db.write(STORES.ledger.name, (store) => entries.forEach((entry) => store.put(entry)));
@@ -90,7 +94,7 @@ export const deleteLedger = (keys: string[]): Promise<void> =>
   db.write(STORES.ledger.name, (store) => keys.forEach((key) => store.delete(key)));
 
 export const listHistory = async (account: string): Promise<HistoryEntry[]> =>
-  (await listByAccount<HistoryEntry>(STORES.history.name, account)).sort((a, b) => b.at - a.at);
+  (await listByAccount(STORES.history.name, historyEntrySchema, account)).sort((a, b) => b.at - a.at);
 
 export const putHistory = (entries: HistoryEntry[]): Promise<void> =>
   db.write(STORES.history.name, (store) => entries.forEach((entry) => store.put(entry)));
@@ -99,8 +103,8 @@ export const deleteHistory = (ids: string[]): Promise<void> =>
   db.write(STORES.history.name, (store) => ids.forEach((id) => store.delete(id)));
 
 export const loadSettings = async (account: string): Promise<RuleSettings> => {
-  const stored = await db.read<RuleSettings | undefined>(STORES.settings.name, (store) => store.get(account));
-  return stored ?? { account, autoDraft: false, autoDraftEnabledAt: null };
+  const parsed = ruleSettingsSchema.safeParse(await db.read<unknown>(STORES.settings.name, (store) => store.get(account)));
+  return parsed.success ? parsed.data : { account, autoDraft: false, autoDraftEnabledAt: null };
 };
 
 export const saveSettings = (settings: RuleSettings): Promise<void> =>

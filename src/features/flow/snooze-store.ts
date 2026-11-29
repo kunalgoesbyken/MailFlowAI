@@ -1,16 +1,19 @@
+import { z } from 'zod';
 import { STORES, idbDelete, idbGetAll, idbPut } from './idb';
 
-export type SnoozedRecord = {
-  id: string;
-  account: string;
-  threadId: string;
-  subject: string;
-  from: string;
-  wakeAt: number;
-};
+const snoozedRecordSchema = z.object({
+  id: z.string(),
+  account: z.string(),
+  threadId: z.string(),
+  subject: z.string(),
+  from: z.string(),
+  wakeAt: z.number(),
+});
+
+export type SnoozedRecord = z.infer<typeof snoozedRecordSchema>;
 
 export const listSnoozed = async (account: string): Promise<SnoozedRecord[]> => {
-  const records = await idbGetAll<SnoozedRecord>(STORES.snoozed.name);
+  const records = await idbGetAll(STORES.snoozed.name, snoozedRecordSchema);
   return records.filter((record) => record.account === account).sort((a, b) => a.wakeAt - b.wakeAt);
 };
 

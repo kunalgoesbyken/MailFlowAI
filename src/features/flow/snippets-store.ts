@@ -1,7 +1,13 @@
+import { z } from 'zod';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import { accountScopedStorage, rehydrateOnAccountChange } from '@/features/accounts/scoped-storage';
 import { demoScopedKey } from '@/features/demo/is-demo';
 import { normalizeTrigger, type Snippet, type SnippetDraft } from './snippets';
+
+const STORAGE_KEY = demoScopedKey('mailflow-snippets');
+
+const storedSnippetsSchema = z.array(z.object({ id: z.string(), trigger: z.string(), body: z.string() }));
 
 type SnippetsState = {
   snippets: Snippet[];
@@ -31,6 +37,16 @@ export const useSnippetsStore = create<SnippetsState>()(
 
       removeSnippet: (id) => set((state) => ({ snippets: state.snippets.filter((snippet) => snippet.id !== id) })),
     }),
-    { name: demoScopedKey('mailflow-snippets'), partialize: (state) => ({ snippets: state.snippets }) }
+    {
+      name: STORAGE_KEY,
+      storage: accountScopedStorage(STORAGE_KEY),
+      partialize: (state) => ({ snippets: state.snippets }),
+      merge: (persisted, current) => {
+        const parsed = storedSnippetsSchema.safeParse((persisted as { snippets?: unknown } | undefined)?.snippets);
+        return { ...current, snippets: parsed.success ? parsed.data : [] };
+      },
+    }
   )
 );
+
+rehydrateOnAccountChange(() => useSnippetsStore.persist.rehydrate());
