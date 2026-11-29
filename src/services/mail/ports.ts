@@ -17,7 +17,7 @@ import type {
   SentMessage,
 } from './types';
 
-export type SearchPage = Page<Email> & { ignored: SearchField[] };
+type SearchPage = Page<Email> & { ignored: SearchField[] };
 
 export type MailReader = {
   profile(): Promise<AccountProfile>;
@@ -47,15 +47,10 @@ export type LabelStore = {
   counts(labelId: string, signal?: AbortSignal): Promise<LabelCounts | null>;
 };
 
-export type ChangeFeed = {
-  poll(since: string | null): Promise<{ next: string; changed: boolean }>;
-};
-
 export type MailProvider = {
   id: ProviderId;
   capabilities: ProviderCapabilities;
   reader: MailReader;
   writer: MailWriter;
   labels: LabelStore;
-  changes?: ChangeFeed;
 };

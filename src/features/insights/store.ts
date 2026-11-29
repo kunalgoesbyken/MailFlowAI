@@ -7,7 +7,7 @@ import { SNAPSHOT_VERSION, readSnapshot, writeSnapshot } from './cache';
 import { computeInsights } from './compute';
 import { requestDigest } from './digest';
 import { DEFAULT_SAMPLE_SIZE, FETCH_CONCURRENCY } from './limits';
-import { toRecord } from './parse';
+import { toMailboxCounts, toRecord } from './parse';
 import { openInsightsSource } from './source';
 import type { InsightsSnapshot, MessageRecord, ScanProgress } from './types';
 
@@ -106,7 +106,7 @@ export const startScan = async (): Promise<void> => {
 
   try {
     const source = await openInsightsSource();
-    const counts = await source.getCounts(signal);
+    const sourceCounts = await source.getCounts(signal);
 
     progress.phase = 'listing';
     progress.total = sampleSize;
@@ -151,7 +151,7 @@ export const startScan = async (): Promise<void> => {
       requested: sampleSize,
       complete,
       failed: progress.failed,
-      counts,
+      counts: toMailboxCounts(sourceCounts, records),
       records,
       digest: useInsightsStore.getState().snapshot?.digest ?? null,
     };

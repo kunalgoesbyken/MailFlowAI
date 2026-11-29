@@ -33,7 +33,7 @@ export const searchFiltersShape = z.object({
   before: z.string().describe('End date as YYYY-MM-DD, exclusive (the day after the last day wanted). Empty if none.'),
   status: z.array(z.enum(STATUSES)).describe('Read, unread, starred or important filters. Empty if none.'),
   folder: z.enum(FOLDERS).describe('Where to look. "any" means the normal mailbox without spam and trash.'),
-  category: z.enum(CATEGORIES).describe('Gmail inbox tab. "any" if not mentioned.'),
+  category: z.enum(CATEGORIES).describe('Inbox category such as promotions or social. "any" if not mentioned.'),
   largerThanMb: z.number().describe('Minimum message size in megabytes. 0 if not mentioned.'),
 });
 

@@ -1,13 +1,12 @@
 import { create } from 'zustand';
 import { toast } from 'sonner';
 import type { Email } from '@/types/email';
-import { getProviderId } from '@/features/flow/account';
+import { getCapabilities } from '@/features/flow/mail-service';
 import { DEFAULT_MIME_TYPE, cleanFilename } from '@/services/gmail/mime';
-import { capabilitiesOf } from '@/services/mail/registry';
 import { formatBytes } from './limits';
 import type { ComposeAttachment } from './types';
 
-export const maxSendBytes = (): number => capabilitiesOf(getProviderId()).maxSendBytes;
+export const maxSendBytes = (): number => getCapabilities().maxSendBytes;
 
 type ComposeAttachmentsState = {
   items: ComposeAttachment[];

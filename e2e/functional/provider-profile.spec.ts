@@ -80,12 +80,15 @@ const mockFilters = (page: Page, aiCalls: Parameters<typeof mockAi>[1]) =>
     })
   );
 
-const runAiSearch = async (page: Page): Promise<void> => {
+const draftAiSearch = async (page: Page): Promise<void> => {
   await page.getByRole('button', { name: 'Search with AI' }).click();
   await aiSearchBox(page).fill('mail from Hannah with attachments in promotions');
   await aiSearchBox(page).press('Enter');
-  const run = page.getByRole('button', { name: 'Search', exact: true });
-  if (await run.isVisible()) await run.click();
+};
+
+const runAiSearch = async (page: Page): Promise<void> => {
+  await draftAiSearch(page);
+  await page.getByRole('form', { name: 'Review the search' }).getByRole('button', { name: 'Search', exact: true }).click();
 };
 
 test.describe('reduced provider profile: supported actions keep working', () => {
@@ -231,7 +234,8 @@ test.describe('switching back to the default profile', () => {
     await composer(page).getByRole('button', { name: 'Close', exact: true }).click();
 
     await mockFilters(page, aiCalls);
-    await runAiSearch(page);
+    await draftAiSearch(page);
+    await expect(page.getByRole('form', { name: 'Review the Gmail search' })).toBeVisible();
     await expect(gmailQueryBox(page)).toBeVisible();
     await expect(page.getByText(/Not applied/)).toHaveCount(0);
   });

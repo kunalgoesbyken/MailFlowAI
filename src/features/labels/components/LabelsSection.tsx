@@ -172,8 +172,8 @@ export function LabelsSection() {
         title={nameDialog?.mode === 'rename' ? 'Rename label' : 'New label'}
         description={
           nameDialog?.mode === 'rename'
-            ? 'Renames the label in Gmail. Nested labels move with it.'
-            : 'Creates the label in Gmail. Use a slash, like Clients/Acme, to nest it.'
+            ? 'Renames the label. Nested labels move with it.'
+            : 'Creates the label. Use a slash, like Clients/Acme, to nest it.'
         }
         initialName={nameDialog?.mode === 'rename' ? nameDialog.label.name : ''}
         submitLabel={nameDialog?.mode === 'rename' ? 'Rename' : 'Create'}

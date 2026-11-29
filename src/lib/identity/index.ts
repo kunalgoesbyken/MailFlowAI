@@ -2,7 +2,7 @@ import { HttpError } from '@/lib/http-error';
 import { DEFAULT_PROVIDER_ID, isProviderId, type ProviderId } from '@/services/mail/provider-id';
 import { verifyGoogleIdentity } from './google';
 import { PROVIDER_HEADER } from './provider-header';
-import type { IdentityVerifier, VerifiedIdentity } from './types';
+import type { AuthenticatedIdentity, IdentityVerifier } from './types';
 
 const VERIFIERS: Record<ProviderId, IdentityVerifier> = { gmail: verifyGoogleIdentity };
 
@@ -13,4 +13,7 @@ const readProvider = (req: Request): ProviderId => {
   return value;
 };
 
-export const authenticateRequest = (req: Request): Promise<VerifiedIdentity> => VERIFIERS[readProvider(req)](req);
+export const authenticateRequest = async (req: Request): Promise<AuthenticatedIdentity> => {
+  const provider = readProvider(req);
+  return { ...(await VERIFIERS[provider](req)), provider };
+};

@@ -81,7 +81,7 @@ function InsightsBody({ insights }: { insights: Insights }) {
       <dl className="m-0 grid grid-cols-2 gap-3 @2xl:grid-cols-3 @4xl:grid-cols-5">
         <StatTile label="Received" value={formatCount(insights.received)} note="in the scan" />
         <StatTile label="Sent" value={formatCount(insights.sent)} note="in the scan" />
-        <StatTile label="Unread in inbox" value={formatCount(insights.inboxUnread)} note="Gmail count" />
+        <StatTile label="Unread in inbox" value={formatCount(insights.inboxUnread)} note="Mailbox count" />
         <StatTile
           label="Median reply time"
           value={insights.medianReplyMs === null ? 'None yet' : formatDuration(insights.medianReplyMs)}

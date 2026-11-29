@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { registerCommands } from '@/features/flow/commands';
 import { getProviderId } from '@/features/flow/account';
+import { useProviderCapabilities } from '@/features/mail/useProviderCapabilities';
 import { SEARCH_LIMITS } from '@/services/mail/search/filters';
 import { notAppliedText, toFilterChips } from '../filter-chips';
 import { nativeQueryOf } from '../native-query';
@@ -82,7 +83,8 @@ function NativeDraftBar({ draft, nativeQuery }: { draft: SearchDraft; nativeQuer
 }
 
 function DraftBar({ draft }: { draft: SearchDraft }) {
-  const nativeQuery = nativeQueryOf(getProviderId(), draft.filters);
+  const { nativeSearch } = useProviderCapabilities();
+  const nativeQuery = nativeSearch ? nativeQueryOf(getProviderId(), draft.filters) : null;
   return nativeQuery === null ? <ChipsDraftBar draft={draft} /> : <NativeDraftBar draft={draft} nativeQuery={nativeQuery} />;
 }
 
@@ -94,6 +96,7 @@ export function SearchModeBar() {
   const isSearchMode = useAppStore((state) => state.search.isSearchMode);
   const resultCount = useAppStore((state) => state.search.results.length);
   const clearSearch = useAppStore((state) => state.clearSearch);
+  const { nativeSearch } = useProviderCapabilities();
 
   useEffect(
     () =>
@@ -121,7 +124,7 @@ export function SearchModeBar() {
     return (
       <div className={BAR_CLASS} role="status">
         <Loader2 className="h-4 w-4 animate-spin text-neutral-400" />
-        <span className="min-w-0 flex-1 truncate">Building a Gmail search for &ldquo;{translating}&rdquo;</span>
+        <span className="min-w-0 flex-1 truncate">Building a {nativeSearch ? 'Gmail ' : ''}search for &ldquo;{translating}&rdquo;</span>
         <Button variant="ghost" size="sm" onClick={cancelTranslation}>
           Cancel
         </Button>
@@ -149,7 +152,7 @@ export function SearchModeBar() {
         <span className="text-neutral-500">
           {' '}
           &middot; {resultCount === 1 ? '1 message' : `${resultCount} messages`}
-          {active?.nextPageToken ? ' loaded, more in Gmail' : ''}
+          {active?.nextPageToken ? ` loaded, more ${nativeSearch ? 'in Gmail' : 'available'}` : ''}
           {active?.ignored.length ? ` · ${notAppliedText(active.ignored)}` : ''}
         </span>
       </span>

@@ -1,9 +1,11 @@
 import { chunk } from '@/lib/chunk';
 import { createGmailService } from '@/services/gmail';
 import { gmailClient } from '@/services/gmail/client';
+import { isNotFound } from '@/services/gmail/errors';
 import type { GmailLabel } from '@/services/gmail/labels';
 import type { LabelStore, MailProvider, MailReader, MailWriter } from '../ports';
 import type { LabelRef, ModifyOutcome, Page, Scope } from '../types';
+import { MessageGoneError } from '../errors';
 import { GMAIL_CAPABILITIES } from './capabilities';
 import { fetchMessageMeta } from './meta';
 import { compileGmail } from './search';
@@ -43,7 +45,12 @@ export const createGmailProvider = (token: string): MailProvider => {
     meta: (id, signal) => fetchMessageMeta(client, id, signal),
 
     async get(id) {
-      return gmail.parseMessage(await gmail.getMessage(id));
+      try {
+        return gmail.parseMessage(await gmail.getMessage(id));
+      } catch (error) {
+        if (isNotFound(error)) throw new MessageGoneError(error instanceof Error ? error.message : 'Message not found');
+        throw error;
+      }
     },
 
     thread: (threadId) => gmail.getThread(threadId),

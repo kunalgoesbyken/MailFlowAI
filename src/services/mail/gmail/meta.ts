@@ -18,7 +18,7 @@ const META_HEADERS = [
   'Precedence',
 ] as const;
 
-export const toMessageMeta = (message: GmailMessage): MessageMeta => {
+const toMessageMeta = (message: GmailMessage): MessageMeta => {
   const header = (name: (typeof META_HEADERS)[number]): string | undefined => headerValue(message, name);
 
   return {

@@ -2,11 +2,9 @@ import { toast } from 'sonner';
 import { z } from 'zod';
 import { useAppStore } from '@/store';
 import { aiPost } from '@/lib/ai-client';
-import { getProviderId } from '@/features/flow/account';
-import { getMailProvider } from '@/features/flow/mail-service';
+import { getCapabilities, getMailProvider } from '@/features/flow/mail-service';
 import { appendPage } from '@/store/folder-pages';
 import type { Email, FolderPage, ViewType } from '@/types/email';
-import { capabilitiesOf } from '@/services/mail/registry';
 import { EMPTY_FILTERS, hasFilters } from '@/services/mail/search/empty-filters';
 import {
   SEARCH_LIMITS,
@@ -20,7 +18,8 @@ import { activeLabelId, isSameScope, useSearchStore, type ActiveSearch, type Sea
 
 const RESULT_PAGE_SIZE = 50;
 const LIST_VIEWS: ViewType[] = ['inbox', 'sent'];
-const AI_UNAVAILABLE = 'AI search is unavailable right now, so this ran as a plain Gmail search.';
+const aiUnavailable = (nativeSearch: boolean): string =>
+  `AI search is unavailable right now, so this ran as a plain ${nativeSearch ? 'Gmail ' : ''}search.`;
 
 let latestRun = 0;
 let latestTranslation = 0;
@@ -131,7 +130,7 @@ export const runFilters = (filters: SearchFilters, title: string): Promise<void>
 
 export const runQuery = (query: string): Promise<void> => {
   const text = query.trim();
-  if (capabilitiesOf(getProviderId()).nativeSearch) return runScope({ kind: 'query', query: text });
+  if (getCapabilities().nativeSearch) return runScope({ kind: 'query', query: text });
   return runFilters(wordsFilters(text), text);
 };
 
@@ -160,7 +159,7 @@ export const translateSearch = async (rawText: string, labels: string[]): Promis
   search.setDraft(null);
 
   const knownLabels = labels.slice(0, SEARCH_LIMITS.maxLabels);
-  const { searchFields, categories } = capabilitiesOf(getProviderId());
+  const { searchFields, categories, nativeSearch } = getCapabilities();
 
   try {
     const result = await aiPost<unknown>('/api/ai/search', {
@@ -176,7 +175,7 @@ export const translateSearch = async (rawText: string, labels: string[]): Promis
     useSearchStore.getState().setDraft({ text, filters: isFallback ? wordsFilters(text) : filters, isFallback });
   } catch {
     if (translation !== latestTranslation) return;
-    toast.info(AI_UNAVAILABLE);
+    toast.info(aiUnavailable(nativeSearch));
     await runQuery(text);
   } finally {
     if (translation === latestTranslation) useSearchStore.getState().setTranslating(null);

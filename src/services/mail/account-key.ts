@@ -5,7 +5,7 @@ const SEPARATOR = ':';
 
 export type AccountKey = `${ProviderId}${typeof SEPARATOR}${string}`;
 
-export type ParsedAccountKey = { provider: ProviderId; address: string };
+type ParsedAccountKey = { provider: ProviderId; address: string };
 
 export const toAccountKey = (provider: ProviderId, address: string): AccountKey =>
   `${provider}${SEPARATOR}${normalizeAccount(address)}`;

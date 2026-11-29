@@ -1,6 +1,7 @@
 import { useCallback, useMemo } from 'react';
 import { toast } from 'sonner';
 import { plural } from '@/lib/plural';
+import { useProviderCapabilities } from '@/features/mail/useProviderCapabilities';
 import { BULK_ACTIONS, type BulkActionKind } from './actions';
 import { buildColdRows, type ColdRow } from './cold';
 import { analyzeCold, askAiAboutBorderline, planColdLabel } from './cold-actions';
@@ -50,6 +51,7 @@ const planForSenders = (messages: ScannedMessage[], kind: BulkActionKind, keys: 
 export const useCleanup = () => {
   const state = useCleanupStore();
   const { patch } = state;
+  const { categories } = useProviderCapabilities();
 
   const activeMessages = useMemo(() => state.messages.filter(isInInbox), [state.messages]);
   const allSenders = useMemo(() => groupBySender(activeMessages), [activeMessages]);
@@ -66,10 +68,11 @@ export const useCleanup = () => {
             messages: activeMessages,
             knownCorrespondents: state.knownCorrespondents,
             coldLabelId: state.coldLabelId,
+            categories,
             verdicts: state.verdicts,
           })
         : [],
-    [activeMessages, state.knownCorrespondents, state.coldLabelId, state.verdicts]
+    [activeMessages, state.knownCorrespondents, state.coldLabelId, categories, state.verdicts]
   );
 
   const selectedSenderStats = useMemo(

@@ -1,3 +1,4 @@
+import type { LabelCounts } from '@/services/mail/types';
 import type { SUGGESTION_KINDS } from './limits';
 
 export type MessageRecord = {
@@ -10,6 +11,11 @@ export type MessageRecord = {
   newsletter: boolean;
   senderEmail: string;
   senderName: string;
+};
+
+export type SourceCounts = {
+  mailboxTotal: number;
+  inbox: LabelCounts | null;
 };
 
 export type MailboxCounts = {

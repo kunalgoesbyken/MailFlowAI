@@ -2,7 +2,7 @@ import type { MessageMeta } from '@/services/mail/types';
 import { SYSTEM_LABEL } from '@/services/mail/system-labels';
 import { parseAddress } from '@/services/gmail/address';
 import { UNKNOWN_SENDER } from './limits';
-import type { MessageRecord } from './types';
+import type { MailboxCounts, MessageRecord, SourceCounts } from './types';
 
 const GMAIL_CHAT_LABEL = 'CHAT';
 const SKIPPED_LABELS: string[] = [SYSTEM_LABEL.draft, GMAIL_CHAT_LABEL];
@@ -25,5 +25,14 @@ export const toRecord = (meta: MessageMeta): MessageRecord | null => {
     newsletter: Boolean(meta.listUnsubscribe || meta.listId),
     senderEmail,
     senderName: from.name || senderEmail,
+  };
+};
+
+export const toMailboxCounts = ({ mailboxTotal, inbox }: SourceCounts, records: MessageRecord[]): MailboxCounts => {
+  const inInbox = records.filter((record) => record.inInbox);
+  return {
+    mailboxTotal: mailboxTotal || records.length,
+    inboxTotal: inbox?.total ?? inInbox.length,
+    inboxUnread: inbox?.unread ?? inInbox.filter((record) => record.unread).length,
   };
 };

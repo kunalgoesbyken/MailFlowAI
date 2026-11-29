@@ -1,7 +1,7 @@
 import { useAppStore } from '@/store';
 import { withEmailFirst, withoutEmail } from '@/store/folder-pages';
 import type { Email } from '@/types/email';
-import { isNotFound } from '@/services/gmail/errors';
+import { isMessageGone } from '@/services/mail/errors';
 import type { MailProvider } from '@/services/mail/ports';
 import { SYSTEM_LABEL } from '@/services/mail/system-labels';
 import { getAccount, requireAccount } from './account';
@@ -28,7 +28,7 @@ const messageGone = async (reader: MailProvider['reader'], id: string): Promise<
     await reader.get(id);
     return false;
   } catch (error) {
-    if (isNotFound(error)) return true;
+    if (isMessageGone(error)) return true;
     throw error;
   }
 };

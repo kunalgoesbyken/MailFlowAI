@@ -9,6 +9,7 @@ import { AI_MODEL } from '@/lib/groq';
 import { AI_ERROR } from '@/lib/ai-errors';
 import { createCreditLedger, creditHeaders, readDailyCredits, type CreditReservation } from '@/lib/ai-credits';
 import { isDemoRequest } from '@/features/demo/is-demo';
+import type { ProviderId } from '@/services/mail/provider-id';
 
 const RATE_WINDOW_MS = 60_000;
 
@@ -44,7 +45,7 @@ const capOutputTokens: LanguageModelMiddleware = {
 
 export type AiCaller =
   | { kind: 'demo'; client: string }
-  | { kind: 'user'; subject: string; accessToken: string };
+  | { kind: 'user'; subject: string; accessToken: string; provider: ProviderId };
 
 type AiRequest = {
   caller: AiCaller;
@@ -61,9 +62,9 @@ const requireApiKey = (): string => {
 
 const identifyCaller = async (req: Request): Promise<AiCaller> => {
   if (isDemoRequest(req)) return { kind: 'demo', client: getClientIp(req) ?? UNIDENTIFIED_DEMO_CLIENT };
-  const { subject, accessToken } = await authenticateRequest(req);
+  const { subject, accessToken, provider } = await authenticateRequest(req);
   checkUserLimit(subject);
-  return { kind: 'user', subject, accessToken };
+  return { kind: 'user', subject, accessToken, provider };
 };
 
 const authorizeCaller = (caller: AiCaller): void => {

@@ -2,7 +2,7 @@ import { toast } from 'sonner';
 import type { Command } from '@/features/flow/commands';
 import { getSelectedEmail } from '@/features/flow/selection';
 import { filterByLabel } from '@/features/search/run';
-import { changeLabels } from '@/features/bulk/ops';
+import { addLabel } from './actions';
 import { isEditableLabel, useLabelsStore, type MailLabel } from './store';
 
 const loadLabels = async (): Promise<MailLabel[]> => {
@@ -37,7 +37,7 @@ export const applyLabelCommands = async (): Promise<Command[] | void> => {
     title: label.name,
     group: 'Apply label',
     run: async () => {
-      await changeLabels([email], { add: [label.id], remove: [] });
+      await addLabel([email], label.id);
       toast.success(`Labelled ${label.name}`);
     },
   }));

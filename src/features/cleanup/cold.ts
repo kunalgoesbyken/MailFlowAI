@@ -33,12 +33,14 @@ export type ColdRowsInput = {
   messages: ScannedMessage[];
   knownCorrespondents: ReadonlySet<string>;
   coldLabelId: string | null;
+  categories: boolean;
   verdicts: ReadonlyMap<string, ColdVerdict>;
 };
 
 type ColdContext = {
   senderCounts: ReadonlyMap<string, number>;
   knownCorrespondents: ReadonlySet<string>;
+  categories: boolean;
 };
 
 const SALES_PHRASES = [...new Set(Object.values(SALES_PHRASES_BY_LANGUAGE).flat().map(foldIgnoringAccents))];
@@ -88,7 +90,7 @@ const scoreColdEmail = (message: ScannedMessage, context: ColdContext): ColdScor
     ['fakeReply', flag(isFakeReply(message))],
     ['automatedSender', flag(AUTOMATED_MAILBOXES.has(mailboxName(message.senderKey)))],
     ['automatedHeaders', flag(message.isAutomated)],
-    ['automatedCategory', flag(message.labelIds.some((id) => AUTOMATED_CATEGORY_LABELS.includes(id)))],
+    ['automatedCategory', flag(context.categories && message.labelIds.some((id) => AUTOMATED_CATEGORY_LABELS.includes(id)))],
   ];
 
   let score = 0;
@@ -102,8 +104,8 @@ const scoreColdEmail = (message: ScannedMessage, context: ColdContext): ColdScor
   return { score, level: levelFor(score), signals, known: false };
 };
 
-export const buildColdRows = ({ messages, knownCorrespondents, coldLabelId, verdicts }: ColdRowsInput): ColdRow[] => {
-  const context: ColdContext = { senderCounts: countSenders(messages), knownCorrespondents };
+export const buildColdRows = ({ messages, knownCorrespondents, coldLabelId, categories, verdicts }: ColdRowsInput): ColdRow[] => {
+  const context: ColdContext = { senderCounts: countSenders(messages), knownCorrespondents, categories };
   const rows: ColdRow[] = [];
   for (const message of messages) {
     if (coldLabelId && message.labelIds.includes(coldLabelId)) continue;

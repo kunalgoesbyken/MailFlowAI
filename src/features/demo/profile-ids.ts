@@ -1,4 +1,4 @@
-export const DEMO_PROFILE_IDS = ['gmail', 'imap'] as const;
+const DEMO_PROFILE_IDS = ['gmail', 'imap'] as const;
 
 export type DemoProfileId = (typeof DEMO_PROFILE_IDS)[number];
 
