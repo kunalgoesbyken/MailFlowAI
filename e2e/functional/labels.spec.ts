@@ -142,8 +142,9 @@ test.describe('renaming and deleting', () => {
   test('a deleted label that was applied to a message no longer shows on it', async ({ demoPage: page }) => {
     await openEmail(page, 'Saturday hike?');
     await applyFromHeader(page, 'Clients');
-    await expect(page.getByRole('list', { name: 'Labels on this message' })).toContainText('Clients');
+    await expect(toast(page, 'Labelled 1 message "Clients"')).toBeVisible();
     await page.keyboard.press('Escape');
+    await expect(page.getByRole('list', { name: 'Labels on this message' })).toContainText('Clients');
     await openLabelMenu(page, 'Clients');
     await page.getByRole('menuitem', { name: 'Delete' }).click();
     await page.getByRole('dialog', { name: 'Delete label “Clients”?' }).getByRole('button', { name: 'Delete label' }).click();

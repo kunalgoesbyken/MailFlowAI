@@ -7,11 +7,9 @@ const latestTime = (emails: Email[]): number | null => {
   return times.length ? Math.max(...times) : null;
 };
 
-export const getThreadStatus = (thread: Email[], account: string): ThreadStatus => {
+export const getThreadStatus = (thread: Email[], account: string, watchedSince: number): Exclude<ThreadStatus, 'unknown'> => {
   const isMine = (email: Email) => email.from.email.toLowerCase() === account;
-  const lastMine = latestTime(thread.filter(isMine));
-  if (lastMine === null) return 'unknown';
-
+  const awaitingAfter = latestTime(thread.filter(isMine)) ?? watchedSince;
   const lastOther = latestTime(thread.filter((email) => !isMine(email)));
-  return lastOther !== null && lastOther > lastMine ? 'replied' : 'waiting';
+  return lastOther !== null && lastOther > awaitingAfter ? 'replied' : 'waiting';
 };

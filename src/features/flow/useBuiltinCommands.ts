@@ -2,7 +2,9 @@ import { useEffect, useRef } from 'react';
 import { useTheme } from 'next-themes';
 import { toast } from 'sonner';
 import { useAppStore } from '@/store';
-import type { ViewType } from '@/types/email';
+import type { Email, ViewType } from '@/types/email';
+import { normalizeAccount } from '@/lib/account-data';
+import { getAccount } from './account';
 import { registerCommands } from './commands';
 import { useFlowStore } from './flow-store';
 import { trackReply } from './reminders';
@@ -26,9 +28,12 @@ const withSelected = (action: (emailId: string) => void, closeAfter = false) => 
 
 const goTo = (view: ViewType) => () => useAppStore.getState().setCurrentView(view);
 
+const otherParticipant = (email: Email, account: string | null): string | undefined =>
+  [email.from, ...email.to].map((person) => person.email).find((address) => address && normalizeAccount(address) !== account);
+
 const followUpSelected = async () => {
   const email = getSelectedEmail();
-  const recipient = email?.to[0]?.email;
+  const recipient = email ? otherParticipant(email, getAccount()) : undefined;
   if (!email || !recipient) {
     toast.info('This conversation has no recipient to wait on');
     return;

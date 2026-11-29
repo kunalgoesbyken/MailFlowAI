@@ -1,14 +1,12 @@
 import { toast } from 'sonner';
 import { useAppStore } from '@/store';
+import { withoutEmail } from '@/store/folder-pages';
 import { createGmailApiError, logError } from '@/lib/errors';
-import type { Email } from '@/types/email';
 import { getMailService } from '@/features/flow/mail-service';
 import { findEmail } from '@/features/flow/selection';
 import { errorDetails } from './mailbox';
 
 const STARRED = 'STARRED';
-
-const withoutEmail = (list: Email[], emailId: string): Email[] => list.filter((email) => email.id !== emailId);
 
 export const starEmail = async (emailId: string): Promise<void> => {
   const labels = findEmail(emailId)?.labels ?? [];

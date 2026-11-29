@@ -46,3 +46,11 @@ export const rehydrateOnAccountChange = (rehydrate: () => unknown): void => {
     if (state.user?.emailAddress !== previous.user?.emailAddress) void rehydrate();
   });
 };
+
+export const rehydrateOnStorageChange = (name: string, rehydrate: () => unknown): void => {
+  if (typeof window === 'undefined') return;
+  window.addEventListener('storage', (event) => {
+    const account = getAccount();
+    if (account && event.key === scopedKey(name, account)) void rehydrate();
+  });
+};

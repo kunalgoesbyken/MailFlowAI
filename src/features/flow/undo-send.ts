@@ -18,7 +18,7 @@ export type SendOptions = {
   remindInDays: number | null;
 };
 
-export type SendResult = {
+type SendResult = {
   id: string;
   threadId: string;
 };

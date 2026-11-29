@@ -1,4 +1,5 @@
 import { useAppStore } from '@/store';
+import { withEmailFirst, withoutEmail } from '@/store/folder-pages';
 import type { Email } from '@/types/email';
 import type { GmailService } from '@/services/gmail';
 import { isNotFound } from '@/services/gmail/errors';
@@ -12,12 +13,12 @@ let wakeInFlight: Promise<number> | null = null;
 
 const dropFromInbox = (emailId: string) => {
   const { emails, setEmails } = useAppStore.getState();
-  setEmails('inbox', emails.inbox.filter((email) => email.id !== emailId));
+  setEmails('inbox', withoutEmail(emails.inbox, emailId));
 };
 
 const addToInbox = (email: Email) => {
   const { emails, setEmails } = useAppStore.getState();
-  setEmails('inbox', [email, ...emails.inbox.filter((existing) => existing.id !== email.id)]);
+  setEmails('inbox', withEmailFirst(emails.inbox, email));
 };
 
 export const snoozeEmail = async (email: Email, wakeAt: Date): Promise<SnoozedRecord> => {

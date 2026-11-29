@@ -18,6 +18,8 @@ import {
   toast,
 } from '../fixtures';
 
+const MINUTE_MS = 60_000;
+const PAST_THREE_DAYS_MS = (3 * 24 * 60 + 5) * MINUTE_MS;
 const OSKAR_SUBJECT = 'Re: Invoice #4471 has the wrong VAT number';
 const waitingList = (page: Page) => page.getByRole('region', { name: 'Waiting on reply' });
 const entry = (page: Page, subject: string) => waitingList(page).getByRole('listitem').filter({ hasText: subject });
@@ -93,7 +95,7 @@ test.describe('waiting on reply', () => {
     await page.clock.fastForward(UNDO_WINDOW_MS + 1_000);
     await goTo(page, 'inbox');
     await goTo(page, 'waiting');
-    await expect(entry(page, 'Talk slot yes')).toContainText('Reminds in a day');
+    await expect(entry(page, 'Talk slot yes')).toContainText('Reminds tomorrow');
   });
 
   test('an undone send leaves no reminder behind and restores the picker choice', async ({ page }) => {
@@ -116,7 +118,7 @@ test.describe('waiting on reply', () => {
     await goTo(page, 'sent');
     await openEmail(page, 'dinner thursday?');
     await runCommand(page, 'Follow up if no reply');
-    await page.clock.fastForward('72:05:00');
+    await page.clock.fastForward(PAST_THREE_DAYS_MS);
     await goTo(page, 'waiting');
     await expect(entry(page, 'dinner thursday?')).toContainText('Follow-up due');
     if (isDesktop(page)) await expect(navButton(page, 'waiting')).toContainText('2');

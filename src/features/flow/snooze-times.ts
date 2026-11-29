@@ -16,7 +16,7 @@ const MS_PER_HOUR = 60 * 60 * 1000;
 type IntlWeekInfo = { weekend: number[] };
 type LocaleWithWeekInfo = Intl.Locale & { getWeekInfo?: () => IntlWeekInfo; weekInfo?: IntlWeekInfo };
 
-export const localeWeekend = (locale: string = Intl.DateTimeFormat().resolvedOptions().locale): number[] => {
+const localeWeekend = (locale: string = Intl.DateTimeFormat().resolvedOptions().locale): number[] => {
   try {
     const intlLocale = new Intl.Locale(locale) as LocaleWithWeekInfo;
     const info = intlLocale.getWeekInfo?.() ?? intlLocale.weekInfo;

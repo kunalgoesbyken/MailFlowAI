@@ -9,7 +9,7 @@ const LENGTH_PENALTY = 0.01;
 
 const isVisible = (char: string) => char.trim() !== '';
 
-export const fuzzyScore = (query: string, text: string): number | null => {
+const fuzzyScore = (query: string, text: string): number | null => {
   const needle = [...foldText(query)].filter(isVisible);
   if (needle.length === 0) return 0;
 

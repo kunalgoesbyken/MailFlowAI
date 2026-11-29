@@ -17,11 +17,13 @@ type EmailRowProps = {
 const SNIPPET_CHARS = 90;
 const ABOVE_ROW = 'relative z-10';
 
+const isFollowUpClick = (event: MouseEvent): boolean => event.detail > 1;
+
 export const EmailRow = memo(function EmailRow({ email, isSelected }: EmailRowProps) {
   const isStarred = email.labels.includes('STARRED');
   const stopAnd = (action: () => void) => (event: MouseEvent) => {
     event.stopPropagation();
-    action();
+    if (!isFollowUpClick(event)) action();
   };
 
   return (
@@ -56,7 +58,9 @@ export const EmailRow = memo(function EmailRow({ email, isSelected }: EmailRowPr
 
       <button
         type="button"
-        onClick={() => selectEmail(email)}
+        onClick={(event) => {
+          if (!isFollowUpClick(event)) void selectEmail(email);
+        }}
         aria-current={isSelected ? 'true' : undefined}
         className="flex min-w-0 flex-1 items-center gap-3 text-left after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-accent-500"
       >

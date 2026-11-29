@@ -55,9 +55,6 @@ export const useLabelsStore = create<LabelsState>((set) => ({
   },
 }));
 
-export const labelName = (id: string): string | undefined =>
-  useLabelsStore.getState().labels.find((label) => label.id === id)?.name;
-
 useAppStore.subscribe((state, previous) => {
   if (state.user?.emailAddress !== previous.user?.emailAddress) useLabelsStore.getState().reset();
 });

@@ -17,7 +17,7 @@ const publish = () => {
   listeners.forEach((listener) => listener());
 };
 
-export const registerCommand = (command: Command): (() => void) => {
+const registerCommand = (command: Command): (() => void) => {
   registry.set(command.id, command);
   publish();
   return () => {
