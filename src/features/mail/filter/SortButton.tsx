@@ -25,7 +25,7 @@ export function SortButton({ sortOrder, onSortChange }: SortButtonProps) {
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button variant="outline" size="icon" aria-label="Sort">
-          <ArrowUpDown />
+          <ArrowUpDown aria-hidden />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">

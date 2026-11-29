@@ -18,6 +18,7 @@ import {
   sidebar,
   sidebarNav,
   tabWalk,
+  themeToggle,
   threadHeading,
   toastRegion,
   type FocusState,
@@ -65,7 +66,7 @@ test.describe('tab order per view', () => {
       await resetFocus(page);
       const walk = await tabWalk(page);
       expect(walk.wrapped, `${view}: Tab never wrapped after ${walk.stops.length} stops (focus trap)`).toBe(true);
-      expect(walk.stops.some((stop) => stop.desc.includes('Toggle theme')), `${view}: header controls are reachable`).toBe(true);
+      expect(walk.stops.some((stop) => /Switch to (light|dark) theme/.test(stop.desc)), `${view}: header controls are reachable`).toBe(true);
       expect(walk.stops.some((stop) => stop.desc.includes('Commands')), `${view}: sidebar controls are reachable`).toBe(true);
       expectGoodStops(walk.stops, view);
     });
@@ -154,7 +155,7 @@ test.describe('keyboard-only walkthrough', () => {
 test.describe('dialogs', () => {
   test('command palette traps focus and Escape restores it', async ({ page }) => {
     await openDemo(page);
-    await expectFocusReturns(page, page.getByRole('button', { name: 'Toggle theme' }), () => page.keyboard.press('Control+k'), paletteDialog(page), 'palette');
+    await expectFocusReturns(page, themeToggle(page), () => page.keyboard.press('Control+k'), paletteDialog(page), 'palette');
   });
 
   test('assistant settings traps focus and Escape restores it', async ({ page }) => {
@@ -166,7 +167,7 @@ test.describe('dialogs', () => {
 
   test('keyboard shortcuts help traps focus and Escape restores it', async ({ page }) => {
     await openDemo(page);
-    const trigger = page.getByRole('button', { name: 'Toggle theme' });
+    const trigger = themeToggle(page);
     await expectFocusReturns(page, trigger, () => page.keyboard.press('?'), page.getByRole('dialog', { name: 'Keyboard shortcuts' }), 'shortcuts');
   });
 

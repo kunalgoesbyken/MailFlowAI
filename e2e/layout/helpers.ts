@@ -4,6 +4,10 @@ export const DEMO_PATH = '/app?demo=1';
 export const LIVE_PATH = '/app?demo=0';
 export const GMAIL_API = 'https://www.googleapis.com/gmail/v1/users/me/';
 export const DESKTOP_MIN_WIDTH = 1024;
+export const RAIL_MIN_WIDTH = 768;
+export const RAIL_WIDTH_PX = 72;
+export const SIDEBAR_WIDTH_PX = 256;
+export const GUTTER_PX = 16;
 export const FIXED_NOW = new Date('2026-06-15T10:00:00Z');
 export const AA_TEXT = 4.5;
 export const AA_LARGE_TEXT = 3;
@@ -38,6 +42,7 @@ export const BASE_USE = { serviceWorkers: 'block' as const, locale: 'en-US', tim
 export const TOUCH_USE = { ...BASE_USE, hasTouch: true, isMobile: true };
 
 export const isDesktopWidth = (page: Page): boolean => (page.viewportSize()?.width ?? 0) >= DESKTOP_MIN_WIDTH;
+export const hasSidebar = (page: Page): boolean => (page.viewportSize()?.width ?? 0) >= RAIL_MIN_WIDTH;
 export const targetMinimum = (page: Page): number => (isDesktopWidth(page) ? POINTER_TARGET_PX : TOUCH_TARGET_PX);
 
 export type Rect = { x: number; y: number; width: number; height: number; right: number; bottom: number };
@@ -750,7 +755,8 @@ export const emailRows = (page: Page): Locator => page.locator('#main-content').
 export const mainRegion = (page: Page): Locator => page.locator('#main-content');
 export const sidebar = (page: Page): Locator => page.locator('aside').filter({ has: page.locator('nav') });
 export const sidebarNav = (page: Page): Locator => sidebar(page).locator('nav');
-export const tabBar = (page: Page): Locator => page.getByRole('navigation', { name: 'Mailboxes' });
+export const menuButton = (page: Page): Locator => page.getByRole('button', { name: 'Main menu' });
+export const themeToggle = (page: Page): Locator => page.getByRole('button', { name: /^Switch to (light|dark) theme$/ });
 export const assistantPanel = (page: Page): Locator => page.getByRole('complementary', { name: 'Assistant' });
 export const composeDialog = (page: Page): Locator => page.getByRole('dialog', { name: 'Compose email' });
 export const paletteDialog = (page: Page): Locator => page.getByRole('dialog', { name: 'Command palette' });
@@ -801,7 +807,7 @@ export async function openLiveMailbox(page: Page, mailbox: MockMailbox, options:
 
 export async function setAppTheme(page: Page, theme: Theme): Promise<void> {
   const isDark = () => page.evaluate(() => document.documentElement.classList.contains('dark'));
-  if ((await isDark()) !== (theme === 'dark')) await page.getByRole('button', { name: 'Toggle theme' }).click();
+  if ((await isDark()) !== (theme === 'dark')) await themeToggle(page).click();
   await expect.poll(isDark).toBe(theme === 'dark');
   await settle(page);
 }
@@ -810,14 +816,14 @@ export type ViewName = 'inbox' | 'sent' | 'cleanup' | 'waiting' | 'snoozed' | 'i
 
 export const ALL_VIEWS: ViewName[] = ['inbox', 'sent', 'cleanup', 'waiting', 'snoozed', 'insights', 'automations'];
 
-const VIEW_NAV: Record<ViewName, { sidebar: RegExp; tab: RegExp | null; command: string }> = {
-  inbox: { sidebar: /^Inbox/, tab: /^Inbox/, command: 'Go to Inbox' },
-  sent: { sidebar: /^Sent/, tab: /^Sent/, command: 'Go to Sent' },
-  cleanup: { sidebar: /^Cleanup/, tab: /^Cleanup/, command: 'Go to Cleanup' },
-  waiting: { sidebar: /^Waiting on reply/, tab: /^Waiting/, command: 'Go to Waiting on reply' },
-  snoozed: { sidebar: /^Snoozed/, tab: /^Snoozed/, command: 'Go to Snoozed' },
-  insights: { sidebar: /^Insights/, tab: null, command: 'Go to Insights' },
-  automations: { sidebar: /^Automations/, tab: null, command: 'Go to Automations' },
+const VIEW_NAV: Record<ViewName, RegExp> = {
+  inbox: /^Inbox/,
+  sent: /^Sent/,
+  cleanup: /^Cleanup/,
+  waiting: /^Waiting on reply/,
+  snoozed: /^Snoozed/,
+  insights: /^Insights/,
+  automations: /^Automations/,
 };
 
 export const viewReady = (page: Page, view: ViewName): Locator => {
@@ -842,11 +848,14 @@ export async function runCommand(page: Page, title: string): Promise<void> {
   await expect(paletteDialog(page)).toBeHidden();
 }
 
+export async function openNavDrawer(page: Page): Promise<void> {
+  if (!(await sidebar(page).isVisible())) await menuButton(page).click();
+  await expect(sidebar(page)).toBeVisible();
+}
+
 export async function gotoView(page: Page, view: ViewName): Promise<void> {
-  const nav = VIEW_NAV[view];
-  if (isDesktopWidth(page)) await sidebarNav(page).getByRole('button', { name: nav.sidebar }).click();
-  else if (nav.tab) await tabBar(page).getByRole('button', { name: nav.tab }).click();
-  else await runCommand(page, nav.command);
+  if (!hasSidebar(page)) await openNavDrawer(page);
+  await sidebarNav(page).getByRole('button', { name: VIEW_NAV[view] }).click();
   await expect(viewReady(page, view)).toBeVisible();
   await settle(page);
 }
@@ -858,7 +867,7 @@ export async function openPalette(page: Page): Promise<void> {
 }
 
 export async function openCompose(page: Page): Promise<Locator> {
-  const trigger = isDesktopWidth(page)
+  const trigger = hasSidebar(page)
     ? page.locator('aside').getByRole('button', { name: /^Compose/ })
     : page.getByRole('button', { name: 'Compose', exact: true });
   await trigger.click();

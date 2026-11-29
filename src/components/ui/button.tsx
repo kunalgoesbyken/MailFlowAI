@@ -5,20 +5,20 @@ import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "@/lib/utils"
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
+  "inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full text-sm font-medium disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-[18px] [&_svg]:shrink-0",
   {
     variants: {
       variant: {
         default: "bg-accent-600 text-on-accent hover:bg-accent-700",
-        destructive: "bg-error text-on-accent hover:bg-error/90",
-        outline:
-          "border border-neutral-200 hover:bg-neutral-100 dark:border-neutral-800 dark:hover:bg-neutral-800",
-        ghost: "text-neutral-600 hover:bg-neutral-100 dark:text-neutral-400 dark:hover:bg-neutral-800",
+        tonal: "bg-selected text-neutral-900 hover:bg-selected/70 dark:text-neutral-100",
+        outline: "border border-outline text-accent-600 hover:bg-hover",
+        ghost: "text-neutral-600 hover:bg-hover dark:text-neutral-500",
+        destructive: "bg-error text-on-error hover:bg-error/90",
       },
       size: {
-        default: "h-9 px-4 pointer-coarse:h-11",
+        default: "h-10 px-6 pointer-coarse:h-11",
         sm: "h-8 px-3 text-xs pointer-coarse:h-11",
-        icon: "h-8 w-8 pointer-coarse:h-11 pointer-coarse:w-11",
+        icon: "size-10 pointer-coarse:size-11 [&_svg]:size-5",
       },
     },
     defaultVariants: {

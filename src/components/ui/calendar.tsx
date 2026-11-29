@@ -27,7 +27,7 @@ function Calendar({
     <DayPicker
       showOutsideDays={showOutsideDays}
       className={cn(
-        "bg-surface-raised group/calendar p-4 [--cell-size:2rem] [[data-slot=card-content]_&]:bg-transparent [[data-slot=popover-content]_&]:bg-transparent rounded-2xl",
+        "bg-surface-raised group/calendar p-4 [--cell-size:2rem] [[data-slot=card-content]_&]:bg-transparent [[data-slot=popover-content]_&]:bg-transparent rounded-lg",
         String.raw`rtl:**:[.rdp-button_next>svg]:rotate-180`,
         String.raw`rtl:**:[.rdp-button_previous>svg]:rotate-180`,
         className
@@ -100,16 +100,16 @@ function Calendar({
           defaultClassNames.day
         ),
         range_start: cn(
-          "bg-accent text-on-accent rounded-md",
+          "bg-accent-600 text-on-accent rounded-md",
           defaultClassNames.range_start
         ),
-        range_middle: cn("bg-accent/80 dark:bg-accent/60 text-on-accent", defaultClassNames.range_middle),
+        range_middle: cn("bg-accent-600/80 dark:bg-accent-600/60 text-on-accent", defaultClassNames.range_middle),
         range_end: cn(
-          "bg-accent text-on-accent rounded-md",
+          "bg-accent-600 text-on-accent rounded-md",
           defaultClassNames.range_end
         ),
         today: cn(
-          "bg-neutral-100 dark:bg-neutral-800 text-neutral-900 dark:text-neutral-50 rounded-md font-semibold [&[data-selected=true]]:bg-accent [&[data-selected=true]]:text-on-accent",
+          "bg-neutral-100 dark:bg-neutral-800 text-neutral-900 dark:text-neutral-50 rounded-md font-semibold [&[data-selected=true]]:bg-accent-600 [&[data-selected=true]]:text-on-accent",
           defaultClassNames.today
         ),
         outside: cn(
@@ -203,7 +203,7 @@ function CalendarDayButton({
         "flex aspect-square h-auto w-full min-w-[--cell-size] flex-col gap-1 font-normal leading-none",
         "text-neutral-900 dark:text-neutral-100 hover:bg-neutral-100 dark:hover:bg-neutral-800",
         "data-[selected-single=true]:bg-accent-600 data-[selected-single=true]:text-on-accent",
-        "data-[range-middle=true]:bg-accent/80 dark:data-[range-middle=true]:bg-accent/60 data-[range-middle=true]:text-on-accent data-[range-middle=true]:hover:bg-accent dark:data-[range-middle=true]:hover:bg-accent/70",
+        "data-[range-middle=true]:bg-accent-600/80 dark:data-[range-middle=true]:bg-accent-600/60 data-[range-middle=true]:text-on-accent data-[range-middle=true]:hover:bg-accent-600 dark:data-[range-middle=true]:hover:bg-accent-600/70",
         "data-[range-start=true]:bg-accent-600 data-[range-start=true]:text-on-accent",
         "data-[range-end=true]:bg-accent-600 data-[range-end=true]:text-on-accent",
         "group-data-[focused=true]/day:relative group-data-[focused=true]/day:z-10 group-data-[focused=true]/day:ring-2 group-data-[focused=true]/day:ring-accent-500/50",

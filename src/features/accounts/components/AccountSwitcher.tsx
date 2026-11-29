@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Check, ChevronsUpDown, LogOut, UserPlus } from 'lucide-react';
+import { Check, LogOut, UserPlus } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAppStore } from '@/store';
 import { normalizeAccount } from '@/lib/account-data';
@@ -34,6 +34,8 @@ const attempt = async (action: () => void | Promise<void>, pending?: string): Pr
     toast.error(error instanceof Error ? error.message : 'That did not work', { id: toastId });
   }
 };
+
+const initialOf = (account: string): string => Array.from(account)[0]?.toLocaleUpperCase() ?? '';
 
 const switchTo = (email: string): Promise<void> => attempt(() => switchAccount(email), `Opening ${email}`);
 const signOut = (email: string): Promise<void> => attempt(() => signOutAccount(email), `Signing out of ${email}`);
@@ -73,11 +75,9 @@ export function AccountSwitcher() {
 
   if (!isAuthenticated) {
     return (
-      <div className="border-t border-neutral-200 pt-3 dark:border-neutral-800">
-        <Button variant="outline" className="w-full" onClick={signIn}>
-          Sign in with Google
-        </Button>
-      </div>
+      <Button variant="outline" onClick={signIn}>
+        Sign in with Google
+      </Button>
     );
   }
 
@@ -90,65 +90,63 @@ export function AccountSwitcher() {
   };
 
   return (
-    <div className="border-t border-neutral-200 pt-3 dark:border-neutral-800">
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <button
-            type="button"
-            disabled={busy}
-            className="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-sm text-neutral-700 hover:bg-neutral-100 disabled:opacity-50 dark:text-neutral-300 dark:hover:bg-neutral-900"
-            aria-label={`Account: ${current}. Switch, add or sign out`}
-          >
-            <span className="min-w-0 flex-1 truncate">{current}</span>
-            {parked.length > 0 && <span className="text-xs tabular-nums text-neutral-500">+{parked.length}</span>}
-            <ChevronsUpDown className="h-3.5 w-3.5 shrink-0 text-neutral-500" />
-          </button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="start" side="top" className="w-64">
-          <DropdownMenuLabel className="text-xs font-normal text-neutral-500">Signed in to this tab</DropdownMenuLabel>
-          <DropdownMenuItem disabled className="opacity-100 data-[disabled]:opacity-100">
-            <Check className="h-4 w-4" />
-            <span className="truncate">{current}</span>
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <button
+          type="button"
+          disabled={busy}
+          className="flex size-10 shrink-0 items-center justify-center rounded-full hover:bg-hover disabled:opacity-50 pointer-coarse:size-11"
+          aria-label={`Account: ${current}. Switch, add or sign out`}
+        >
+          <span aria-hidden className="flex size-8 items-center justify-center rounded-full bg-accent-600 text-sm font-medium text-on-accent">
+            {initialOf(current)}
+          </span>
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-64">
+        <DropdownMenuLabel className="text-xs font-normal text-neutral-500">Signed in to this tab</DropdownMenuLabel>
+        <DropdownMenuItem disabled className="opacity-100 data-[disabled]:opacity-100">
+          <Check className="h-4 w-4" />
+          <span className="truncate">{current}</span>
+        </DropdownMenuItem>
+        {parked.map((email) => (
+          <DropdownMenuItem key={email} onSelect={run(() => switchTo(email))}>
+            <span className="w-4" />
+            <span className="truncate">{email}</span>
           </DropdownMenuItem>
-          {parked.map((email) => (
-            <DropdownMenuItem key={email} onSelect={run(() => switchTo(email))}>
-              <span className="w-4" />
-              <span className="truncate">{email}</span>
-            </DropdownMenuItem>
-          ))}
-          <DropdownMenuSeparator />
-          {canAdd ? (
-            <DropdownMenuItem onSelect={() => void attempt(startAddAccount)}>
-              <UserPlus className="h-4 w-4" />
-              Add another account
-            </DropdownMenuItem>
-          ) : (
-            <p className="px-2 py-1.5 text-xs text-neutral-500">Up to {MAX_ACCOUNTS} accounts at a time</p>
-          )}
-          <DropdownMenuSeparator />
-          <DropdownMenuItem onSelect={run(() => signOut(current))}>
+        ))}
+        <DropdownMenuSeparator />
+        {canAdd ? (
+          <DropdownMenuItem onSelect={() => void attempt(startAddAccount)}>
+            <UserPlus className="h-4 w-4" />
+            Add another account
+          </DropdownMenuItem>
+        ) : (
+          <p className="px-4 py-2 text-xs text-neutral-600 dark:text-neutral-500">Up to {MAX_ACCOUNTS} accounts at a time</p>
+        )}
+        <DropdownMenuSeparator />
+        <DropdownMenuItem onSelect={run(() => signOut(current))}>
+          <LogOut className="h-4 w-4" />
+          <span className="truncate">Sign out of {current}</span>
+        </DropdownMenuItem>
+        {parked.map((email) => (
+          <DropdownMenuItem key={`sign-out:${email}`} onSelect={run(() => signOut(email))}>
             <LogOut className="h-4 w-4" />
-            <span className="truncate">Sign out of {current}</span>
+            <span className="truncate">Sign out of {email}</span>
           </DropdownMenuItem>
-          {parked.map((email) => (
-            <DropdownMenuItem key={`sign-out:${email}`} onSelect={run(() => signOut(email))}>
-              <LogOut className="h-4 w-4" />
-              <span className="truncate">Sign out of {email}</span>
-            </DropdownMenuItem>
-          ))}
-          {parked.length > 0 && (
-            <DropdownMenuItem onSelect={() => void attempt(signOutAll)}>
-              <LogOut className="h-4 w-4" />
-              Sign out of all accounts
-            </DropdownMenuItem>
-          )}
-          <DropdownMenuSeparator />
-          <p className="px-2 py-1.5 text-xs leading-snug text-neutral-500">
-            Accounts stay signed in until you close this tab. Snoozes, reminders and auto-sort only run for the account
-            that is open.
-          </p>
-        </DropdownMenuContent>
-      </DropdownMenu>
-    </div>
+        ))}
+        {parked.length > 0 && (
+          <DropdownMenuItem onSelect={() => void attempt(signOutAll)}>
+            <LogOut className="h-4 w-4" />
+            Sign out of all accounts
+          </DropdownMenuItem>
+        )}
+        <DropdownMenuSeparator />
+        <p className="px-4 py-2 text-xs leading-snug text-neutral-600 dark:text-neutral-500">
+          Accounts stay signed in until you close this tab. Snoozes, reminders and auto-sort only run for the account
+          that is open.
+        </p>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }

@@ -10,15 +10,17 @@ import {
   openCompose,
   openDemo,
   rectOf,
+  GUTTER_PX,
+  RAIL_WIDTH_PX,
+  SIDEBAR_WIDTH_PX,
+  menuButton,
   sidebar,
   sidebarNav,
   sweepSize,
-  tabBar,
 } from './helpers';
 
 test.use(BASE_USE);
 
-const SIDEBAR_WIDTH_PX = 224;
 const COMPOSE_FLOAT_WIDTH_PX = 560;
 const COMPOSE_EDGE_GAP_PX = 16;
 const MIN_MAIN_WIDTH_PX = 400;
@@ -26,43 +28,48 @@ const MIN_SUBJECT_WIDTH_PX = 120;
 
 const senderColumnWidth = (page: Page) => emailRows(page).first().locator(':scope > span').first().evaluate((el) => el.getBoundingClientRect().width);
 
-test('the sidebar and the tab bar swap exactly at 1024px', async ({ page }) => {
-  await openDemo(page, { size: sweepSize(1023) });
-  await expect(sidebarNav(page)).toBeHidden();
-  await expect(tabBar(page)).toBeVisible();
-  expect((await rectOf(tabBar(page))).height, 'tab bar height at 1023px').toBeGreaterThanOrEqual(56);
-  expect((await rectOf(tabBar(page))).width, 'tab bar spans the main column at 1023px').toBeCloseTo((await rectOf(mainRegion(page))).width, 0);
+test('the sidebar is a drawer below 768px, a 72px rail up to 1023px and 256px from 1024px', async ({ page }) => {
+  await openDemo(page, { size: sweepSize(767) });
+  await expect(sidebar(page)).toBeHidden();
+  await expect(menuButton(page)).toBeVisible();
+  await expectCleanLayout(page, '767px with the drawer closed');
+
+  for (const width of [768, 1023]) {
+    await page.setViewportSize(sweepSize(width));
+    await expect(sidebarNav(page)).toBeVisible();
+    const rail = await rectOf(sidebar(page));
+    expect(rail.width, `rail width at ${width}px`).toBeCloseTo(RAIL_WIDTH_PX, 0);
+    expect(rail.x, `rail is flush left at ${width}px`).toBe(0);
+    await expectCleanLayout(page, `${width}px with the rail`);
+  }
 
   await page.setViewportSize(sweepSize(1024));
   await expect(sidebarNav(page)).toBeVisible();
-  await expect(tabBar(page)).toBeHidden();
-  const rail = await rectOf(sidebar(page));
-  expect(rail.width, 'sidebar width at 1024px').toBeCloseTo(SIDEBAR_WIDTH_PX, 0);
-  expect(rail.x, 'sidebar is flush left').toBe(0);
+  const full = await rectOf(sidebar(page));
+  expect(full.width, 'sidebar width at 1024px').toBeCloseTo(SIDEBAR_WIDTH_PX, 0);
+  expect(full.x, 'sidebar is flush left').toBe(0);
   await expectCleanLayout(page, '1024px after the flip');
 
   await page.setViewportSize(sweepSize(1023));
-  await expect(sidebarNav(page)).toBeHidden();
-  await expect(tabBar(page)).toBeVisible();
+  expect((await rectOf(sidebar(page))).width, 'rail width after flipping back').toBeCloseTo(RAIL_WIDTH_PX, 0);
   await expectCleanLayout(page, '1023px after flipping back');
 });
 
-test('nothing flips between 767, 768 and 769px', async ({ page }) => {
-  const widths = [767, 768, 769];
-  const measured: { sender: number; tabBar: number; rowHeight: number }[] = [];
+test('nothing flips between 768 and 769px', async ({ page }) => {
+  const widths = [768, 769];
+  const measured: { sender: number; rail: number; rowHeight: number }[] = [];
   await openDemo(page, { size: sweepSize(widths[0]) });
   for (const width of widths) {
     await page.setViewportSize(sweepSize(width));
-    await expect(tabBar(page)).toBeVisible();
+    await expect(sidebarNav(page)).toBeVisible();
     measured.push({
       sender: await senderColumnWidth(page),
-      tabBar: (await rectOf(tabBar(page))).height,
+      rail: (await rectOf(sidebar(page))).width,
       rowHeight: (await rectOf(emailRows(page).first())).height,
     });
     await expectCleanLayout(page, `${width}px`);
   }
-  expect(measured[1], '768px matches 767px').toEqual(measured[0]);
-  expect(measured[2], '769px matches 768px').toEqual(measured[1]);
+  expect(measured[1], '769px matches 768px').toEqual(measured[0]);
 });
 
 test('the assistant opens by default only from 1024px and leaves the main column usable', async ({ page }) => {
@@ -73,7 +80,7 @@ test('the assistant opens by default only from 1024px and leaves the main column
   await expect(assistantPanel(page)).toBeVisible();
   const panel = await rectOf(assistantPanel(page));
   const main = await rectOf(mainRegion(page));
-  expect(panel.right, 'assistant sits on the right edge').toBeCloseTo(1024, 0);
+  expect(panel.right, 'assistant keeps the right gutter').toBeCloseTo(1024 - GUTTER_PX, 0);
   expect(main.right, `main column ends at ${Math.round(main.right)}px, assistant starts at ${Math.round(panel.x)}px`).toBeLessThanOrEqual(panel.x + 1);
   expect(main.width, 'main column width with sidebar and assistant open').toBeGreaterThanOrEqual(MIN_MAIN_WIDTH_PX);
   const subjectWidth = await emailRows(page).first().locator(':scope > span').nth(1).evaluate((el) => el.getBoundingClientRect().width);
@@ -104,6 +111,7 @@ test('main column, sidebar and assistant add up to the viewport at every desktop
     const rail = await rectOf(sidebar(page));
     const main = await rectOf(mainRegion(page));
     const panel = (await assistantPanel(page).isVisible()) ? (await rectOf(assistantPanel(page))).width : 0;
-    expect(Math.round(rail.width + main.width + panel), `columns at ${width}px`).toBe(width);
+    const gutters = GUTTER_PX * (panel > 0 ? 2 : 1);
+    expect(Math.round(rail.width + main.width + panel + gutters), `columns at ${width}px`).toBe(width);
   }
 });

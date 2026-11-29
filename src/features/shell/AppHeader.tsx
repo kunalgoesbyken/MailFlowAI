@@ -1,45 +1,55 @@
-import { Moon, Sun, RefreshCw, Sparkles } from 'lucide-react';
+import type { ReactNode } from 'react';
+import { CircleHelp, MessageSquareText, Moon, Sun } from 'lucide-react';
 import { useTheme } from 'next-themes';
 import { cn } from '@/lib/utils';
-import { Button } from '@/components/ui/button';
+import { useFlowStore } from '@/features/flow/flow-store';
 import { FilterBar } from '@/features/mail/filter/FilterBar';
+import { IconButton } from './IconButton';
+import { MenuButton } from './MenuButton';
+import type { NavView } from './nav';
 
 type AppHeaderProps = {
-  showFilterBar: boolean;
+  view: NavView;
+  isMobile: boolean;
   isCopilotOpen: boolean;
-  isSyncing: boolean;
+  account: ReactNode;
   onToggleCopilot: () => void;
-  onSync: () => void;
+  onToggleMenu: () => void;
 };
 
-export function AppHeader({ showFilterBar, isCopilotOpen, isSyncing, onToggleCopilot, onSync }: AppHeaderProps) {
+export function AppHeader({ view, isMobile, isCopilotOpen, account, onToggleCopilot, onToggleMenu }: AppHeaderProps) {
   const { resolvedTheme, setTheme } = useTheme();
+  const openOverlay = useFlowStore((state) => state.openOverlay);
   const isDark = resolvedTheme === 'dark';
+  const leading = isMobile && <MenuButton onClick={onToggleMenu} />;
 
   return (
-    <header className="flex flex-wrap items-center gap-2 border-b border-neutral-200 bg-surface px-3 py-2 dark:border-neutral-800">
-      {showFilterBar && (
-        <div className="order-last min-w-0 basis-full sm:order-none sm:basis-0 sm:flex-1">
-          <FilterBar />
+    <header className="flex shrink-0 items-center gap-2 px-3 py-2 md:h-16 md:px-4 md:py-0">
+      {view.showsFilterBar ? (
+        <FilterBar leading={leading} />
+      ) : (
+        <div className="flex h-12 min-w-0 flex-1 items-center gap-1">
+          {leading}
+          <span className="truncate px-2 text-lg">{view.label}</span>
         </div>
       )}
 
-      <Button variant="ghost" size="icon" onClick={onSync} disabled={isSyncing} aria-label="Refresh" className="ml-auto">
-        <RefreshCw className={cn(isSyncing && 'animate-spin')} />
-      </Button>
-      <Button
-        variant="ghost"
-        size="icon"
-        onClick={onToggleCopilot}
-        aria-label="Toggle assistant"
-        aria-pressed={isCopilotOpen}
-        className={cn(isCopilotOpen && 'bg-neutral-100 dark:bg-neutral-800')}
-      >
-        <Sparkles />
-      </Button>
-      <Button variant="ghost" size="icon" onClick={() => setTheme(isDark ? 'light' : 'dark')} aria-label={isDark ? 'Switch to light theme' : 'Switch to dark theme'}>
-        {isDark ? <Sun /> : <Moon />}
-      </Button>
+      <nav aria-label="App actions" className="flex shrink-0 items-center md:ml-auto">
+        <IconButton
+          label="Toggle assistant"
+          icon={MessageSquareText}
+          aria-pressed={isCopilotOpen}
+          onClick={onToggleCopilot}
+          className={cn(isCopilotOpen && 'bg-selected')}
+        />
+        <IconButton
+          label={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
+          icon={isDark ? Sun : Moon}
+          onClick={() => setTheme(isDark ? 'light' : 'dark')}
+        />
+        {!isMobile && <IconButton label="Keyboard shortcuts" icon={CircleHelp} onClick={() => openOverlay('help')} />}
+        {!isMobile && account}
+      </nav>
     </header>
   );
 }

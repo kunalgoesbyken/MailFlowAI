@@ -1,74 +1,116 @@
-import { PenSquare, Search } from 'lucide-react';
+import type { ReactNode } from 'react';
+import { LogOut, Search } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useAppStore } from '@/store';
-import { Button } from '@/components/ui/button';
+import type { ViewType } from '@/types/email';
 import { useFlowStore } from '@/features/flow/flow-store';
 import { getModifierKey } from '@/features/flow/shortcuts';
 import { isDemoMode } from '@/features/demo/is-demo';
-import { startCompose } from '@/features/mail/compose/start';
-import { DemoAccountPanel } from '@/features/demo/components/DemoAccountPanel';
+import { exitDemo } from '@/features/demo/exit';
 import { LabelsSection } from '@/features/labels/components/LabelsSection';
-import { AccountSwitcher } from '@/features/accounts/components/AccountSwitcher';
+import { ComposeButton } from './ComposeButton';
+import { MenuButton } from './MenuButton';
+import { NavButton } from './NavButton';
 import { NAV_VIEWS, formatBadge } from './nav';
 import { useNavBadges } from './useNavBadges';
+import type { ShellNav } from './useShellNav';
 
-const NAV_ITEM = 'flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-sm';
-const IDLE_ITEM = 'text-neutral-600 hover:bg-neutral-100 dark:text-neutral-400 dark:hover:bg-neutral-900';
+const PLACEMENT_CLASSES = {
+  inline: 'h-full',
+  overlay: 'fixed inset-y-0 left-0 z-40 w-72 bg-surface',
+  closed: 'invisible fixed inset-y-0 left-0 z-40 w-72 bg-surface',
+} as const;
 
-export function Sidebar() {
+type SidebarProps = Pick<ShellNav, 'placement' | 'isRail' | 'navRef' | 'toggleMenu' | 'closeOverlay'> & {
+  account: ReactNode;
+};
+
+function DemoFooter({ isRail }: { isRail: boolean }) {
+  const userEmail = useAppStore((state) => state.user?.emailAddress);
+
+  return (
+    <div className="flex flex-col gap-1 pt-2">
+      {userEmail && (
+        <p className={cn('truncate pl-6 pr-3 text-xs text-neutral-600 dark:text-neutral-500', isRail && 'hidden')}>{`Demo (${userEmail})`}</p>
+      )}
+      <NavButton icon={LogOut} label="Exit demo" isRail={isRail} onClick={() => void exitDemo()} />
+    </div>
+  );
+}
+
+export function Sidebar({ placement, isRail, navRef, toggleMenu, closeOverlay, account }: SidebarProps) {
   const currentView = useAppStore((state) => state.currentView);
   const setCurrentView = useAppStore((state) => state.setCurrentView);
   const isAuthenticated = useAppStore((state) => state.isAuthenticated);
   const openOverlay = useFlowStore((state) => state.openOverlay);
   const badges = useNavBadges();
 
+  const goTo = (view: ViewType): void => {
+    setCurrentView(view);
+    closeOverlay();
+  };
+
   return (
-    <aside aria-label="Mailboxes" className="hidden w-56 shrink-0 flex-col border-r border-neutral-200 bg-surface p-3 dark:border-neutral-800 lg:flex">
-      <p className="px-2 pb-3 pt-1 text-sm font-semibold">MailFlowAI</p>
+    <aside
+      ref={navRef}
+      tabIndex={-1}
+      aria-label="Mailboxes"
+      className={cn(
+        'flex shrink-0 flex-col overflow-y-auto pb-3 outline-none',
+        PLACEMENT_CLASSES[placement],
+        placement === 'inline' && 'bg-canvas',
+        placement === 'inline' && (isRail ? 'w-[72px]' : 'w-64')
+      )}
+    >
+      <div className={cn('flex h-16 shrink-0 items-center gap-1', isRail ? 'justify-center' : 'px-3')}>
+        <MenuButton onClick={toggleMenu} className="max-md:hidden" />
+        <div className={cn('min-w-0', isRail && 'hidden')}>
+          <p className="px-2 pb-3 pt-1 text-sm font-semibold">MailFlowAI</p>
+        </div>
+      </div>
 
-      <Button onClick={startCompose} className="mb-3 justify-start">
-        <PenSquare />
-        Compose
-        <kbd className="ml-auto text-xs opacity-70">c</kbd>
-      </Button>
+      <div className={cn('flex flex-col pb-4', isRail ? 'items-center' : 'px-3')}>
+        <ComposeButton isCompact={isRail} />
+      </div>
 
-      <nav className="flex flex-col gap-0.5">
-        {NAV_VIEWS.map(({ id, label, icon: Icon }) => {
+      <nav className={cn('flex flex-col', isRail && 'items-center gap-1')}>
+        {NAV_VIEWS.map(({ id, label, icon }) => {
           const badge = badges[id];
           return (
-            <button
+            <NavButton
               key={id}
-              type="button"
-              onClick={() => setCurrentView(id)}
-              aria-current={currentView === id ? 'page' : undefined}
-              className={cn(NAV_ITEM, currentView === id ? 'bg-neutral-100 font-medium dark:bg-neutral-800' : IDLE_ITEM)}
-            >
-              <Icon aria-hidden className="h-4 w-4" />
-              <span className="flex-1 text-left">{label}</span>
-              {!!badge?.count && (
-                <span
-                  className={cn(
-                    'text-xs tabular-nums',
-                    badge.tone === 'attention' ? 'text-warning' : 'text-neutral-500'
-                  )}
-                >
-                  {formatBadge(badge.count)}
-                </span>
-              )}
-            </button>
+              icon={icon}
+              label={label}
+              isRail={isRail}
+              isActive={currentView === id}
+              onClick={() => goTo(id)}
+              trailing={
+                !!badge?.count && (
+                  <span className={cn('text-xs tabular-nums', badge.tone === 'attention' && 'text-warning-ink')}>{formatBadge(badge.count)}</span>
+                )
+              }
+            />
           );
         })}
       </nav>
 
-      {isAuthenticated ? <LabelsSection /> : <div className="flex-1" />}
+      {isAuthenticated && (
+        <div className={cn('flex min-h-0 flex-1 flex-col', isRail && 'hidden')}>
+          <LabelsSection />
+        </div>
+      )}
 
-      <button type="button" onClick={() => openOverlay('palette')} className={cn(NAV_ITEM, IDLE_ITEM, 'mb-3')}>
-        <Search aria-hidden className="h-4 w-4" />
-        <span className="flex-1 text-left">Commands</span>
-        <kbd className="text-xs opacity-70">{getModifierKey()} K</kbd>
-      </button>
-
-      {isDemoMode() ? <DemoAccountPanel /> : <AccountSwitcher />}
+      <div className={cn('mt-auto flex flex-col pt-3', isRail && 'items-center')}>
+        <NavButton
+          icon={Search}
+          label="Commands"
+          isRail={isRail}
+          onClick={() => openOverlay('palette')}
+          trailing={<kbd className="text-xs">{getModifierKey()} K</kbd>}
+        />
+        {isDemoMode() && <DemoFooter isRail={isRail} />}
+        {account && <div className="px-3 pt-2">{account}</div>}
+      </div>
     </aside>
   );
 }
