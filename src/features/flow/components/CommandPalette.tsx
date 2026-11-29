@@ -171,6 +171,7 @@ function PaletteBody({ onOpenEmail }: { onOpenEmail: (email: Email) => void }) {
             role="option"
             aria-selected={index === activeIndex}
             onMouseMove={() => setActive(index)}
+            onMouseDown={(event) => event.preventDefault()}
             onClick={() => void item.select()}
             className={cn(
               'flex cursor-pointer items-center gap-3 rounded-md px-3 py-2 text-sm',

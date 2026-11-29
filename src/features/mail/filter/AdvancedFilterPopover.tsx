@@ -1,51 +1,25 @@
 import { SlidersHorizontal } from 'lucide-react';
-import { useState, useRef, useEffect, useCallback, useMemo } from 'react';
-import { debounce } from '@/lib/utils';
-import { FILTER_INPUT_DEBOUNCE_MS } from './timing';
 import type { FilterState } from '@/types/email';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { SenderFilter } from './SenderFilter';
 import { DateRangeFilter } from './DateRangeFilter';
+import { useFilterText } from './useFilterText';
 
-interface AdvancedFilterPopoverProps {
+type AdvancedFilterPopoverProps = {
   filters: FilterState;
   onFiltersChange: (filters: FilterState) => void;
-}
+};
 
 export function AdvancedFilterPopover({ filters, onFiltersChange }: AdvancedFilterPopoverProps) {
-  const [senderFilter, setSenderFilter] = useState(filters.sender || '');
+  const sender = useFilterText(filters, onFiltersChange, 'sender');
 
-  const filtersRef = useRef(filters);
-  useEffect(() => {
-    filtersRef.current = filters;
-  }, [filters]);
+  const setDates = (dateFrom?: Date, dateTo?: Date) => onFiltersChange({ ...filters, dateFrom, dateTo });
 
-  useEffect(() => {
-    setSenderFilter(filters.sender || '');
-  }, [filters.sender]);
-
-  const debouncedUpdate = useMemo(
-    () => debounce((next: FilterState) => onFiltersChange(next), FILTER_INPUT_DEBOUNCE_MS),
-    [onFiltersChange]
-  );
-
-  useEffect(() => () => debouncedUpdate.cancel(), [debouncedUpdate]);
-
-  const handleSenderChange = useCallback((value: string) => {
-    setSenderFilter(value);
-    debouncedUpdate({ ...filtersRef.current, sender: value || undefined });
-  }, [debouncedUpdate]);
-
-  const setDateFilter = useCallback((dateFrom?: Date, dateTo?: Date) => {
-    onFiltersChange({ ...filtersRef.current, dateFrom, dateTo });
-  }, [onFiltersChange]);
-
-  const clearAll = useCallback(() => {
-    debouncedUpdate.cancel();
-    setSenderFilter('');
+  const clearAll = () => {
+    sender.discard();
     onFiltersChange({});
-  }, [debouncedUpdate, onFiltersChange]);
+  };
 
   const activeCount = [filters.sender, filters.dateFrom || filters.dateTo].filter(Boolean).length;
 
@@ -58,8 +32,8 @@ export function AdvancedFilterPopover({ filters, onFiltersChange }: AdvancedFilt
         </Button>
       </PopoverTrigger>
       <PopoverContent className="flex w-80 flex-col gap-4" align="end">
-        <SenderFilter value={senderFilter} onChange={handleSenderChange} />
-        <DateRangeFilter filters={filters} onDateChange={setDateFilter} />
+        <SenderFilter value={sender.value} onChange={sender.change} />
+        <DateRangeFilter filters={filters} onDateChange={setDates} />
         <button
           onClick={clearAll}
           type="button"

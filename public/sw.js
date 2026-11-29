@@ -7,6 +7,9 @@ const SHELL_ASSETS = [...SHELL_PAGES, '/manifest.webmanifest', '/icons/icon-192.
 const STATIC_PREFIX = '/_next/static/';
 const MAX_STATIC_ENTRIES = 250;
 const CURRENT_CACHES = new Set([SHELL_CACHE, STATIC_CACHE]);
+const WARM_CACHE_MESSAGE = 'warm-static-cache';
+
+let warmup = Promise.resolve();
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -22,6 +25,7 @@ self.addEventListener('activate', (event) => {
     caches
       .keys()
       .then((keys) => Promise.all(keys.filter((key) => !CURRENT_CACHES.has(key)).map((key) => caches.delete(key))))
+      .then(() => warmup)
       .then(() => self.clients.claim())
   );
 });
@@ -30,6 +34,30 @@ const trimCache = async (cache) => {
   const keys = await cache.keys();
   await Promise.all(keys.slice(0, Math.max(0, keys.length - MAX_STATIC_ENTRIES)).map((key) => cache.delete(key)));
 };
+
+const isStaticAsset = (value) => {
+  if (typeof value !== 'string' || !URL.canParse(value, self.location.origin)) return false;
+  const url = new URL(value, self.location.origin);
+  return url.origin === self.location.origin && url.pathname.startsWith(STATIC_PREFIX);
+};
+
+const cacheIfMissing = async (cache, url) => {
+  if (await cache.match(url)) return;
+  await cache.add(url).catch(() => undefined);
+};
+
+const warmStaticCache = async (urls) => {
+  const cache = await caches.open(STATIC_CACHE);
+  await Promise.all(urls.map((url) => cacheIfMissing(cache, url)));
+  await trimCache(cache);
+};
+
+self.addEventListener('message', (event) => {
+  const { type, urls } = event.data ?? {};
+  if (type !== WARM_CACHE_MESSAGE || !Array.isArray(urls)) return;
+  warmup = warmStaticCache(urls.filter(isStaticAsset)).catch(() => undefined);
+  event.waitUntil(warmup);
+});
 
 const isShellPage = (url) => SHELL_PAGES.includes(url.pathname) && !url.search;
 

@@ -17,6 +17,7 @@ const openInComposer = ({ email, options }: HeldDraft): void => {
     body: email.body,
     cc: email.cc ?? '',
     bcc: email.bcc ?? '',
+    replyTo: email.replyTo,
   });
   const flow = useFlowStore.getState();
   flow.setRemindInDays(options.remindInDays);

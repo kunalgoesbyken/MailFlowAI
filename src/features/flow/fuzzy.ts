@@ -9,7 +9,7 @@ const LENGTH_PENALTY = 0.01;
 
 const isVisible = (char: string) => char.trim() !== '';
 
-export const fuzzyScore = (query: string, text: string): number | null => {
+const fuzzyScore = (query: string, text: string): number | null => {
   const needle = [...foldText(query)].filter(isVisible);
   if (needle.length === 0) return 0;
 
@@ -24,7 +24,7 @@ export const fuzzyScore = (query: string, text: string): number | null => {
 
     streak = at === from && from > 0 ? streak + 1 : 0;
     const atBoundary = at === 0 || BOUNDARY_CHARS.includes(hay[at - 1]);
-    score += 1 + streak * CONSECUTIVE_BONUS + (atBoundary ? BOUNDARY_BONUS : 0) - (at - from) * GAP_PENALTY;
+    score += 1 + streak * CONSECUTIVE_BONUS + (atBoundary ? BOUNDARY_BONUS : (from - at) * GAP_PENALTY);
     from = at + char.length;
   }
 

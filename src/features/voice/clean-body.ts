@@ -1,6 +1,6 @@
 import type { Email } from '@/types/email';
-import { htmlToText } from './html-text';
-import { splitQuote } from './reply-compose';
+import { htmlToOwnText } from '@/lib/html-text';
+import { splitQuote } from '@/features/mail/compose/reply-compose';
 import { cleanMultiline, stripUnsafe } from './text';
 
 const QUOTE_MARKER = '>';
@@ -46,6 +46,6 @@ export const stripQuotedAndSignature = (text: string): string => {
 };
 
 export const cleanedBody = (email: Pick<Email, 'body' | 'bodyIsHtml'>, max: number): string => {
-  const plain = email.bodyIsHtml ? htmlToText(email.body) : email.body;
+  const plain = email.bodyIsHtml ? htmlToOwnText(email.body) : email.body;
   return cleanMultiline(stripQuotedAndSignature(stripUnsafe(plain)), max);
 };

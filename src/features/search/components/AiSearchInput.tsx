@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Loader2, WandSparkles } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { useLabelsStore } from '@/features/labels/store';
+import { SEARCH_INPUT_ID } from '@/features/mail/filter/SearchInput';
 import { SEARCH_LIMITS } from '../filters';
 import { translateSearch } from '../run';
 import { useSearchStore } from '../store';
@@ -33,7 +34,7 @@ export function AiSearchInput() {
       <WandSparkles className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-accent-600" />
       <Input
         ref={inputRef}
-        id="search-input"
+        id={SEARCH_INPUT_ID}
         type="text"
         value={text}
         maxLength={SEARCH_LIMITS.maxTextChars}

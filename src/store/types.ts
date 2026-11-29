@@ -1,4 +1,15 @@
-import type { Email, FilterState, Folder, FolderPage, FolderPaginationState, PaginationStatus, SortOrder, UserProfile, ViewType } from './email';
+import type {
+  Email,
+  FilterState,
+  Folder,
+  FolderPage,
+  FolderPaginationState,
+  PaginationStatus,
+  ReplyTarget,
+  SortOrder,
+  UserProfile,
+  ViewType,
+} from '@/types/email';
 
 export type SearchState = {
   results: Email[];
@@ -14,9 +25,12 @@ export type ComposeDraft = {
   cc: string;
   bcc: string;
   isAIComposed: boolean;
+  replyTo?: ReplyTarget;
 };
 
-export type AppState = {
+export type ComposeExit = { kind: 'sent' } | { kind: 'untouched' } | { kind: 'edited'; draft: ComposeDraft | null };
+
+type AppState = {
   user: UserProfile | null;
   isAuthenticated: boolean;
 
@@ -30,10 +44,11 @@ export type AppState = {
 
   search: SearchState;
   compose: ComposeDraft | null;
+  unsentDraft: ComposeDraft | null;
   sortOrder: SortOrder;
 };
 
-export type AppActions = {
+type AppActions = {
   setUser: (user: UserProfile | null) => void;
   logout: () => void;
 
@@ -55,7 +70,7 @@ export type AppActions = {
   setSortOrder: (order: SortOrder) => void;
 
   openCompose: (draft?: Partial<ComposeDraft>) => void;
-  closeCompose: () => void;
+  closeCompose: (exit: ComposeExit) => void;
 };
 
 export type AppStore = AppState & AppActions;

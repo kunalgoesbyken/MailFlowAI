@@ -1,59 +1,37 @@
 import { X, Search } from 'lucide-react';
-import { useState, useRef, useCallback, useMemo, useEffect } from 'react';
-import { debounce } from '@/lib/utils';
-import { FILTER_INPUT_DEBOUNCE_MS } from './timing';
 import type { FilterState } from '@/types/email';
 import { Input } from '@/components/ui/input';
+import { useFilterText } from './useFilterText';
 
-interface SearchInputProps {
+export const SEARCH_INPUT_ID = 'search-input';
+
+type SearchInputProps = {
   filters: FilterState;
   onFiltersChange: (filters: FilterState) => void;
-}
+};
 
 export function SearchInput({ filters, onFiltersChange }: SearchInputProps) {
-  const [searchQuery, setSearchQuery] = useState(filters.query || '');
+  const query = useFilterText(filters, onFiltersChange, 'query');
 
-  const filtersRef = useRef(filters);
-  useEffect(() => {
-    filtersRef.current = filters;
-  }, [filters]);
-
-  useEffect(() => {
-    setSearchQuery(filters.query || '');
-  }, [filters.query]);
-
-  const debouncedFilterUpdate = useMemo(
-    () => debounce((newFilters: FilterState) => onFiltersChange(newFilters), FILTER_INPUT_DEBOUNCE_MS),
-    [onFiltersChange]
-  );
-
-  useEffect(() => () => debouncedFilterUpdate.cancel(), [debouncedFilterUpdate]);
-
-  const handleChange = useCallback((value: string) => {
-    setSearchQuery(value);
-    debouncedFilterUpdate({ ...filtersRef.current, query: value || undefined });
-  }, [debouncedFilterUpdate]);
-
-  const clear = useCallback(() => {
-    setSearchQuery('');
-    debouncedFilterUpdate.cancel();
-    onFiltersChange({ ...filtersRef.current, query: undefined });
-  }, [onFiltersChange, debouncedFilterUpdate]);
+  const clear = () => {
+    query.discard();
+    onFiltersChange({ ...filters, query: undefined });
+  };
 
   return (
     <div className="relative min-w-40 flex-1">
       <Search aria-hidden className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" />
       <Input
-        id="search-input"
+        id={SEARCH_INPUT_ID}
         type="text"
-        value={searchQuery}
-        onChange={(e) => handleChange(e.target.value)}
-        onKeyDown={(e) => e.key === 'Escape' && e.currentTarget.blur()}
+        value={query.value}
+        onChange={(event) => query.change(event.target.value)}
+        onKeyDown={(event) => event.key === 'Escape' && event.currentTarget.blur()}
         placeholder="Search mail ( / )"
         aria-label="Search mail"
         className="pl-9 pr-9"
       />
-      {searchQuery && (
+      {query.value && (
         <button
           onClick={clear}
           type="button"

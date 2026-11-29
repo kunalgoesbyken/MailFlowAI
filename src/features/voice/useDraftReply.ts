@@ -2,7 +2,7 @@ import { aiPost } from '@/lib/ai-client';
 import { useAppStore } from '@/store';
 import type { Email } from '@/types/email';
 import { VOICE_LIMITS } from './limits';
-import { buildReplyCompose } from './reply-compose';
+import { buildReplyCompose } from '@/features/mail/compose/reply-compose';
 import { useVoiceProfile } from './store';
 import { pickReply, toThreadPayload } from './thread';
 import type { ToneId } from './tones';

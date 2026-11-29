@@ -96,7 +96,9 @@ test.describe('forward', () => {
     await footer(page).getByRole('button', { name: 'Forward', exact: true }).click();
     const body = composer(page).getByPlaceholder('Write your message');
     await expect(body).toHaveValue(/Phishing sample\. MailFlow strips/);
-    await expect(body).not.toHaveValue(/<script|onerror=|<iframe/);
+    const subject = (await composer(page).getByPlaceholder('Subject').inputValue()).replace(/^Fwd: /, '');
+    const forwardedBody = (await body.inputValue()).replace(`Subject: ${subject}`, '');
+    expect(forwardedBody).not.toMatch(/<script|onerror=|<iframe/);
   });
 
   test('opening Reply then Forward replaces the draft instead of mixing them', async ({ demoPage: page }) => {

@@ -5,7 +5,7 @@ const COMBINING_MARKS = /\p{M}/gu;
 
 const collator = new Intl.Collator(undefined, { sensitivity: 'base', numeric: true });
 
-export const foldForSearch = (text: string): string => text.normalize('NFKD').replace(COMBINING_MARKS, '').toLocaleLowerCase();
+const foldForSearch = (text: string): string => text.normalize('NFKD').replace(COMBINING_MARKS, '').toLocaleLowerCase();
 
 const includesFolded = (needle: string, ...haystacks: (string | undefined)[]): boolean =>
   haystacks.some((value) => !!value && foldForSearch(value).includes(needle));

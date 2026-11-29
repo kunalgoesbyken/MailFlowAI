@@ -2,6 +2,7 @@ import { toast } from 'sonner';
 import { getMailService } from './mail-service';
 import { resolveAttachments } from '@/features/attachments/fetch';
 import type { ComposeAttachment } from '@/features/attachments/types';
+import type { ReplyTarget } from '@/types/email';
 
 const SEND_HOLD_MS = 10_000;
 
@@ -12,6 +13,7 @@ export type OutgoingEmail = {
   cc?: string;
   bcc?: string;
   attachments?: ComposeAttachment[];
+  replyTo?: ReplyTarget;
 };
 
 export type SendOptions = {
@@ -57,6 +59,9 @@ const deliver = async (email: OutgoingEmail): Promise<SendResult> => {
     cc: email.cc ? [email.cc] : undefined,
     bcc: email.bcc ? [email.bcc] : undefined,
     attachments: await resolveAttachments(email.attachments ?? []),
+    threadId: email.replyTo?.threadId,
+    inReplyTo: email.replyTo?.messageId,
+    references: email.replyTo?.references,
   });
 };
 

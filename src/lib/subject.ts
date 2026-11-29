@@ -77,3 +77,6 @@ export const subjectPrefixKind = (subject: string): SubjectPrefixKind | null => 
 
 export const replySubject = (subject: string): string =>
   subjectPrefixKind(subject) === 'reply' ? subject : `Re: ${subject}`;
+
+export const forwardSubject = (subject: string): string =>
+  subjectPrefixKind(subject) === 'forward' ? subject : `Fwd: ${subject}`;

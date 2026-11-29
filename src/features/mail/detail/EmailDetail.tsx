@@ -11,7 +11,8 @@ import { archiveEmail, deleteEmail, markAsRead, starEmail } from '../actions';
 import { startForward, startReply } from '../compose/start';
 import { useThread } from './useThread';
 
-const COLLAPSE_THRESHOLD = 3;
+const SHOWN_LATEST = 2;
+const MIN_COLLAPSED = 2;
 
 export const EmailDetail = memo(function EmailDetail({ email }: { email: Email }) {
   const setSelectedEmailId = useAppStore((state) => state.setSelectedEmailId);
@@ -30,11 +31,9 @@ export const EmailDetail = memo(function EmailDetail({ email }: { email: Email }
     [thread, email]
   );
 
-  const isCollapsed = displayEmails.length > COLLAPSE_THRESHOLD && !isExpanded;
-  const visibleEmails = isCollapsed
-    ? [displayEmails[0], ...displayEmails.slice(-(COLLAPSE_THRESHOLD - 1))]
-    : displayEmails;
-  const hiddenCount = displayEmails.length - visibleEmails.length;
+  const hiddenCount = isExpanded ? 0 : displayEmails.length - 1 - SHOWN_LATEST;
+  const isCollapsed = hiddenCount >= MIN_COLLAPSED;
+  const visibleEmails = isCollapsed ? [displayEmails[0], ...displayEmails.slice(-SHOWN_LATEST)] : displayEmails;
   const lastEmail = displayEmails[displayEmails.length - 1];
 
   const thenBack = (action: (id: string) => unknown) => (id: string) => {

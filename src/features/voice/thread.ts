@@ -4,9 +4,19 @@ import { VOICE_LIMITS } from './limits';
 import type { ThreadMessage } from './schemas';
 
 const SENT_LABEL = 'SENT';
+const RECIPIENT_JOINER = ', ';
+
+const isUserAddress = (address: string, userEmail: string | undefined): boolean =>
+  !!userEmail && address.toLowerCase() === userEmail.toLowerCase();
 
 export const isFromUser = (email: Email, userEmail: string | undefined): boolean =>
-  email.labels.includes(SENT_LABEL) || (!!userEmail && email.from.email.toLowerCase() === userEmail.toLowerCase());
+  email.labels.includes(SENT_LABEL) || isUserAddress(email.from.email, userEmail);
+
+export const replyAddress = (email: Email, userEmail: string | undefined): string => {
+  if (!isFromUser(email, userEmail)) return email.from.email;
+  const others = email.to.filter((recipient) => !isUserAddress(recipient.email, userEmail));
+  return (others.length ? others : email.to).map((recipient) => recipient.email).join(RECIPIENT_JOINER);
+};
 
 const timeOf = (email: Email): number => new Date(email.date).getTime() || 0;
 
@@ -33,8 +43,8 @@ export const toThreadPayload = (thread: Email[], userEmail: string | undefined, 
 export const pickReply = (thread: Email[], userEmail: string | undefined): { email: Email; to: string } => {
   const last = thread[thread.length - 1];
   const other = [...thread].reverse().find((email) => !isFromUser(email, userEmail));
-  if (other) return { email: other, to: other.from.email };
-  return { email: last, to: last.to[0]?.email ?? '' };
+  const email = other ?? last;
+  return { email, to: replyAddress(email, userEmail) };
 };
 
 export const toStyleSamples = (sent: Email[]): string[] =>

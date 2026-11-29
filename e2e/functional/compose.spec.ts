@@ -147,10 +147,12 @@ test.describe('send with undo window', () => {
     await openClockedDemo(page);
     await openComposer(page);
     await fillComposer(page, { to: RECIPIENT, subject: 'Boundary undo', body: 'Close call' });
+    await page.clock.pauseAt(new Date((await page.evaluate(() => Date.now())) + 1_000));
     await sendComposer(page);
     await page.clock.fastForward(UNDO_WINDOW_MS - 100);
     await sendingToast(page).getByRole('button', { name: 'Undo' }).click();
     await expect(composer(page).getByPlaceholder('Subject')).toHaveValue('Boundary undo');
+    await page.clock.resume();
     await page.clock.fastForward(UNDO_WINDOW_MS);
     await composer(page).getByRole('button', { name: 'Close compose' }).click();
     await expect(await sentRows(page, 'Boundary undo')).toHaveCount(0);

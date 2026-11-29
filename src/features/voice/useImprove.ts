@@ -2,7 +2,7 @@ import { useRef, useState, type RefObject } from 'react';
 import { aiPost } from '@/lib/ai-client';
 import { VoiceError } from './errors';
 import { VOICE_LIMITS } from './limits';
-import { splitQuote } from './reply-compose';
+import { splitQuote } from '@/features/mail/compose/reply-compose';
 import type { ImproveAction } from './tones';
 import { useAiTask } from './useAiTask';
 

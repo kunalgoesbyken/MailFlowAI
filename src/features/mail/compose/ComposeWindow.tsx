@@ -3,7 +3,7 @@ import { X } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useAppStore } from '@/store';
-import type { ComposeDraft } from '@/types/store';
+import type { ComposeDraft, ComposeExit } from '@/store/types';
 import { cn } from '@/lib/utils';
 import { showSendError } from '@/lib/toast';
 import { Button } from '@/components/ui/button';
@@ -21,6 +21,13 @@ import { normalizeRecipients } from './recipients';
 
 const formValues = ({ to, subject, body, cc, bcc }: ComposeDraft): EmailForm => ({ to, subject, body, cc, bcc });
 
+const hasText = (values: EmailForm): boolean => Object.values(values).some((value) => value.trim() !== '');
+
+const closingExit = (draft: ComposeDraft, values: EmailForm, isDirty: boolean): ComposeExit => {
+  if (!isDirty) return { kind: 'untouched' };
+  return { kind: 'edited', draft: hasText(values) ? { ...draft, ...values, isAIComposed: false } : null };
+};
+
 export function ComposeWindow({ draft }: { draft: ComposeDraft }) {
   const closeCompose = useAppStore((state) => state.closeCompose);
   const restoreNonce = useFlowStore((state) => state.composeRestoreNonce);
@@ -35,14 +42,17 @@ export function ComposeWindow({ draft }: { draft: ComposeDraft }) {
     handleSubmit,
     reset,
     watch,
+    getValues,
     setValue,
     formState: { errors, isSubmitting, isDirty },
   } = useForm<EmailForm>({ resolver: zodResolver(emailSchema), defaultValues: formValues(draft) });
 
-  const close = () => {
+  const exit = (how: ComposeExit) => {
     clearComposeAttachments();
-    closeCompose();
+    closeCompose(how);
   };
+
+  const close = () => exit(closingExit(draft, getValues(), isDirty));
 
   const { to, subject, body, cc, bcc } = draft;
   useEffect(() => {
@@ -64,8 +74,9 @@ export function ComposeWindow({ draft }: { draft: ComposeDraft }) {
         cc: optionalRecipientList(data.cc),
         bcc: optionalRecipientList(data.bcc),
         attachments: getComposeAttachments(),
+        replyTo: draft.replyTo,
       });
-      close();
+      exit({ kind: 'sent' });
     } catch (error) {
       showSendError(error, submit);
     }
@@ -132,8 +143,11 @@ export function ComposeWindow({ draft }: { draft: ComposeDraft }) {
           onPaste={onPaste}
           placeholder="Write your message"
           aria-label="Message"
+          aria-invalid={!!errors.body}
+          aria-describedby={errors.body ? 'compose-body-error' : undefined}
           className="min-h-0 flex-1 resize-none rounded-none border-0 px-4 py-3"
         />
+        <FieldError id="compose-body-error" message={errors.body?.message} />
 
         <ComposeAttachmentChips />
 

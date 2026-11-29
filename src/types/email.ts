@@ -24,6 +24,8 @@ export type Email = {
   bcc?: EmailAddress[];
 };
 
+export type ReplyTarget = Pick<Email, 'threadId' | 'messageId' | 'references'>;
+
 export type EmailAttachment = {
   messageId: string;
   partId: string;
@@ -82,7 +84,7 @@ export type GmailHeader = {
   value: string;
 };
 
-export type GmailMessageBody = {
+type GmailMessageBody = {
   attachmentId?: string;
   data?: string;
   size?: number;

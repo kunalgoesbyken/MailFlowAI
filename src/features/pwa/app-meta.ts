@@ -12,3 +12,5 @@ export const APP_ICONS = {
 } as const;
 
 export const SERVICE_WORKER_URL = '/sw.js';
+export const STATIC_ASSET_PREFIX = '/_next/static/';
+export const WARM_CACHE_MESSAGE = 'warm-static-cache';

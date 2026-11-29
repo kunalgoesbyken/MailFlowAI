@@ -5,7 +5,12 @@ import { AttachmentList } from '@/features/attachments/components/AttachmentList
 
 const NAME_SEPARATOR = ', ';
 
-const recipientNames = (people: EmailAddress[]): string => people.map((person) => person.name || person.email).join(NAME_SEPARATOR);
+const hasDistinctName = ({ name, email }: EmailAddress): boolean => !!name && name.toLowerCase() !== email.toLowerCase();
+
+const addressLabel = (person: EmailAddress): string =>
+  hasDistinctName(person) ? `${person.name} <${person.email}>` : person.email;
+
+const recipientLabels = (people: EmailAddress[]): string => people.map(addressLabel).join(NAME_SEPARATOR);
 
 const isoDate = (date: Date): string | undefined => {
   const time = new Date(date).getTime();
@@ -18,14 +23,14 @@ export function EmailMessageCard({ msg }: { msg: Email }) {
       <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <div className="min-w-0">
           <p className="truncate text-sm font-medium">
-            <bdi>{msg.from.name || msg.from.email}</bdi>
-            {msg.from.name && <span className="font-normal text-neutral-500"> &lt;{msg.from.email}&gt;</span>}
+            <bdi>{hasDistinctName(msg.from) ? msg.from.name : msg.from.email}</bdi>
+            {hasDistinctName(msg.from) && <span className="font-normal text-neutral-500"> &lt;{msg.from.email}&gt;</span>}
           </p>
           <p className="truncate text-xs text-neutral-500">
-            to <bdi>{recipientNames(msg.to)}</bdi>
+            to <bdi>{recipientLabels(msg.to)}</bdi>
             {!!msg.cc?.length && (
               <>
-                , cc <bdi>{recipientNames(msg.cc)}</bdi>
+                , cc <bdi>{recipientLabels(msg.cc)}</bdi>
               </>
             )}
           </p>

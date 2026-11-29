@@ -1,4 +1,4 @@
-import { splitQuote } from '@/features/voice/reply-compose';
+import { splitQuote } from '@/features/mail/compose/reply-compose';
 
 const QUOTE_PREFIX = '>';
 const ATTRIBUTION_SUFFIX = ':';
