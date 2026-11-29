@@ -1,12 +1,6 @@
 import type { LabelChange, ModifyOutcome } from '@/services/mail/types';
 import { createProviderCleanupService } from './provider-service';
-import type {
-  ColdCandidateInput,
-  ColdVerdict,
-  ScanProgress,
-  ScanResult,
-  UnsubscribeResult,
-} from './types';
+import type { ColdCandidateInput, ColdVerdict, ScanProgress, ScanResult } from './types';
 
 type ScanOptions = {
   signal: AbortSignal;
@@ -18,7 +12,7 @@ export type CleanupService = {
   loadKnownCorrespondents(limit: number, signal?: AbortSignal): Promise<Set<string>>;
   changeLabels(ids: string[], change: LabelChange): Promise<ModifyOutcome>;
   ensureColdLabel(): Promise<string>;
-  unsubscribeOneClick(url: string): Promise<UnsubscribeResult>;
+  unsubscribeOneClick(url: string): Promise<void>;
   classifyCold(items: ColdCandidateInput[]): Promise<ColdVerdict[]>;
 };
 

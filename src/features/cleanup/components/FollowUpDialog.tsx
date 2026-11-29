@@ -32,7 +32,7 @@ export function FollowUpDialog({ followUp, count, busy, onClose, planFor }: Foll
     <Dialog open={followUp !== null} onOpenChange={(open) => !open && onClose()}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Unsubscribed from {followUp?.name}</DialogTitle>
+          <DialogTitle>Unsubscribe request sent to {followUp?.name}</DialogTitle>
           <DialogDescription>
             {count > 0
               ? `${plural(count, 'message')} from this sender ${pluralForm(count, 'is', 'are')} still in your inbox. Clear them out too?`

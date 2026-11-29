@@ -163,7 +163,7 @@ export function SenderTable({
                 <span className="hidden text-right text-xs tabular-nums text-ink-muted sm:block">{lastReceived}</span>
                 <div className="col-start-2 justify-self-start sm:col-start-auto sm:justify-self-end">
                   {unsubscribed.has(sender.key) ? (
-                    <span className="text-xs text-ink-muted">Unsubscribed</span>
+                    <span className="text-xs text-ink-muted">Request sent</span>
                   ) : action ? (
                     <Button size="sm" variant="ghost" disabled={busy} onClick={() => onUnsubscribe(sender)}>
                       {action.kind === 'page' ? <ExternalLink /> : <MailMinus />}

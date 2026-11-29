@@ -47,8 +47,6 @@ export type ScanResult = {
   coldLabelId: string | null;
 };
 
-export type UnsubscribeResult = { ok: boolean; status: number };
-
 export type ColdVerdict = { id: string; cold: boolean; reason: string };
 
 export type ColdCandidateInput = { id: string; from: string; subject: string; snippet: string };

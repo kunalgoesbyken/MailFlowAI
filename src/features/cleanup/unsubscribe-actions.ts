@@ -33,8 +33,7 @@ const unsubscribeSender = async (sender: SenderStats): Promise<boolean> => {
     return false;
   }
 
-  const result = await cleanupService.unsubscribeOneClick(action.url);
-  if (!result.ok) throw new Error(`${senderLabel(sender)} refused the request (status ${result.status})`);
+  await cleanupService.unsubscribeOneClick(action.url);
   markUnsubscribed(sender);
   return true;
 };
@@ -44,7 +43,7 @@ export const unsubscribeWithFollowUp = async (sender: SenderStats): Promise<void
   patch({ busy: true });
   try {
     if (await unsubscribeSender(sender)) {
-      toast.success(`Unsubscribed from ${senderLabel(sender)}`);
+      toast.success(`Unsubscribe request sent to ${senderLabel(sender)}`);
       patch({ followUp: { key: sender.key, name: senderLabel(sender) } });
     }
   } catch (error) {
@@ -67,7 +66,7 @@ export const planBulkUnsubscribe = (selected: SenderStats[]): Plan | null => {
   return {
     title: `Unsubscribe from ${plural(oneClick.length, 'sender')}?`,
     lines: [
-      'A one-click unsubscribe request is sent to each sender.',
+      'A one-click unsubscribe request is sent from your browser to each sender. The sender does not reply, so MailFlowAI cannot confirm it worked.',
       ...(manual > 0 ? [`${plural(manual, 'selected sender')} without one-click support will be skipped.`] : []),
     ],
     confirmLabel: 'Unsubscribe',
@@ -85,7 +84,7 @@ export const planBulkUnsubscribe = (selected: SenderStats[]): Plan | null => {
         }
       }
       patch({ busy: false });
-      if (succeeded > 0) toast.success(`Unsubscribed from ${plural(succeeded, 'sender')}`);
+      if (succeeded > 0) toast.success(`Unsubscribe request sent to ${plural(succeeded, 'sender')}`);
       if (failed.length > 0) toast.error(`Failed for ${failed.join(', ')}`);
     },
   };
