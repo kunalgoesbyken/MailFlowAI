@@ -4,6 +4,7 @@ import type { Email } from '@/types/email';
 import { isMessageGone } from '@/lib/errors';
 import { senderLabel } from '@/lib/sender';
 import type { MailProvider } from '@/services/mail/ports';
+import { sameLabelName } from '@/services/mail/label-name';
 import { SYSTEM_LABEL } from '@/services/mail/system-labels';
 import { getAccount, requireAccount } from './account';
 import { getMailProvider } from './mail-service';
@@ -11,6 +12,10 @@ import { resolveModified } from '@/services/mail/modified-id';
 import { listSnoozed, removeSnoozed, saveSnoozed, type SnoozedRecord } from './snooze-store';
 
 export const SNOOZE_LABEL = 'MailFlow/Snoozed';
+
+const UNSCHEDULED_LIMIT = 100;
+
+export type UnscheduledSnooze = { id: string; subject: string; from: string };
 
 let wakeInFlight: Promise<number> | null = null;
 
@@ -68,7 +73,7 @@ export const snoozeEmail = async (email: Email, wakeAt: Date): Promise<SnoozedRe
   return relocateSnoozed(record, movedId);
 };
 
-const returnToInbox = async (provider: MailProvider, record: SnoozedRecord, markUnread: boolean): Promise<boolean> => {
+const returnToInbox = async (provider: MailProvider, record: Pick<SnoozedRecord, 'id'>, markUnread: boolean): Promise<boolean> => {
   const { reader, writer, labels } = provider;
   const labelId = await labels.ensure(SNOOZE_LABEL);
   const outcome = await writer.modify([record.id], {
@@ -87,8 +92,19 @@ const returnToInbox = async (provider: MailProvider, record: SnoozedRecord, mark
   return true;
 };
 
-export const unsnoozeNow = async (record: SnoozedRecord): Promise<void> => {
+export const unsnoozeNow = async (record: Pick<SnoozedRecord, 'id'>): Promise<void> => {
   await returnToInbox(await getMailProvider(), record, false);
+};
+
+export const listUnscheduledSnoozed = async (scheduled: SnoozedRecord[]): Promise<UnscheduledSnooze[]> => {
+  const { reader, labels } = await getMailProvider();
+  const label = (await labels.list()).find(({ name }) => sameLabelName(name, SNOOZE_LABEL));
+  if (!label) return [];
+  const known = new Set(scheduled.map(({ id }) => id));
+  const page = await reader.list({ kind: 'label', id: label.id }, { limit: UNSCHEDULED_LIMIT });
+  return page.items
+    .filter((email) => !known.has(email.id) && !email.labels.includes(SYSTEM_LABEL.inbox))
+    .map(({ id, subject, from }) => ({ id, subject, from: senderLabel(from) }));
 };
 
 const wakeDue = async (): Promise<number> => {

@@ -10,7 +10,7 @@ import { buildNudgeDraft, countDueReminders, loadWaiting, stopWaiting, type Wait
 import { FlowRow, FlowViewShell } from './FlowViewShell';
 
 const NOTE =
-  'Reminders are saved in this browser only and are checked while MailFlow is open. A thread leaves this list when someone else replies.';
+  'Reminders are saved in this browser, backed up in your Gmail, and checked while MailFlow is open. A thread leaves this list when someone else replies.';
 
 export function WaitingView() {
   const [entries, setEntries] = useState<WaitingEntry[] | null>(null);

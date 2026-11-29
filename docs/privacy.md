@@ -5,7 +5,7 @@ MailFlowAI has no database and no analytics. This page lists what is kept where 
 ## Short version
 
 - Your mail stays in Gmail. MailFlowAI keeps no copy on any server. The only copies are in your own browser: the last 100 inbox messages for offline reading, and message metadata for Insights.
-- Small bits of state live in Gmail labels and in your browser.
+- Small bits of state live in Gmail labels and in your browser. Your rules, snoozes, reminders, snippets, writing style and triage settings are also backed up as one small hidden message in your own Gmail, so clearing browser data or switching device does not lose them.
 - When you use an AI feature, the text it needs is sent through the MailFlowAI server to Groq. Nothing else is.
 - The server keeps nothing between requests except short-lived rate-limit counters and daily AI credit counters in memory.
 
@@ -24,15 +24,27 @@ MailFlowAI has no database and no analytics. This page lists what is kept where 
 | Automation rules | Browser IndexedDB (`mailflow-rules`) | Your rules, which messages each rule already handled, the run history with message subject and sender for undo, and the auto-draft setting. Per account. |
 | Insights scan | Browser IndexedDB (`mailflow-insights`) | Per scanned message: id, thread id, date, sender address and name, and read, sent, inbox and newsletter flags. No subjects or bodies. Per account. |
 | Triage categories | Gmail labels `MailFlow/<category>` | Visible in Gmail. Delete the labels to remove them. |
-| Snoozed state | Gmail label `MailFlow/Snoozed` | Message is moved out of the inbox under this label. |
+| Snoozed state | Gmail label `MailFlow/Snoozed` | Message is moved out of the inbox under this label. Mail left under it with no saved wake time still shows in Snoozed, so it can be unsnoozed. |
 | Cold outreach flag | Gmail label `MailFlow/Cold` | Visible in Gmail. |
 | Saved inbox for offline reading | Browser IndexedDB (`mailflow-offline`) | Up to 100 recent inbox messages per account, including their bodies. |
+| Settings backup | Gmail label `MailFlow/Sync` (hidden from the Gmail label list and from MailFlowAI's label list) | One message per account, not in the inbox and not unread, holding one JSON document: automation rules, applied ledger, run history, the auto-draft setting, snoozed records (message id, thread id, subject, sender name, wake time), follow-up reminders (recipient address, subject, times), snippets, the writing style profile and triage settings. Never tokens. Updated at most once a minute and only when something changed: the new copy is inserted and the old one moved to Trash, which Gmail empties after 30 days. |
+| Sync bookkeeping | Browser `localStorage` (`mailflow-sync:<account>`) | A fingerprint of the settings last saved, when, and the id of the Gmail copy, so the app knows whether anything changed. Removed on sign-out. |
 | Labels added by automations | Gmail labels you name, created under `MailFlow/` | Visible in Gmail. |
 | Reply drafts from automations | Gmail drafts | Saved, never sent. Undo in the run history deletes them. |
 
-The demo keeps its own copies: IndexedDB databases get a `-demo` suffix, and per-account entries use the demo address. Exit demo deletes all of them.
+The demo keeps its own copies: IndexedDB databases get a `-demo` suffix, and per-account entries use the demo address. Exit demo deletes all of them. The demo's settings backup lives in the in-memory sample mailbox and is gone when the tab reloads.
 
-Because the browser holds snoozes, reminders and rules, clearing site data or switching browsers loses them. Snoozed mail is still in Gmail under `MailFlow/Snoozed`, but it will not come back on its own without the stored record.
+## Why clearing site data no longer loses your rules
+
+The browser still holds the working copy of rules, snoozes, reminders, snippets, writing style and triage settings, because that is where the app reads them. The hidden `MailFlow/Sync` message in your Gmail is the backup. When you sign in and this browser has no saved settings, or older ones, the app restores from the newest Gmail copy. If this browser has changes that the Gmail copy lacks (for example after using two devices), the two are merged: items from both are kept, and where the same item exists in both the Gmail copy wins. Deleting an item on one device while the other device has not synced can therefore bring it back, which is the safe direction.
+
+Safari clears script-written storage after 7 days without a visit and home-screen web apps can lose IndexedDB. After you sign in, MailFlowAI also asks the browser to keep its storage (`navigator.storage.persist()`, once per page load, never in the demo). The browser may refuse; the Gmail copy covers that case.
+
+Changes made while offline, or in the last minute before the tab closes, are saved to Gmail the next time the app is open and online. Settings are compared by content, so nothing is written when nothing changed. The Gmail copy is only as private as your mailbox: it contains the subjects and sender names of snoozed mail and the addresses and subjects of follow-up reminders. The OAuth scope is unchanged (`gmail.modify`); MailFlowAI can insert and trash messages but never delete them permanently.
+
+The MailFlowAI server is not involved: this sync goes from your browser straight to the Gmail API.
+
+You can also export the same document as a JSON file and import it again from Settings: Sync and backup in the command palette. Import adds the file's items to what you already have. A file only imports into the account it was exported from.
 
 ## What the MailFlowAI server sees
 
@@ -77,8 +89,8 @@ The server counts credits in memory under your verified Google address (the same
 
 ## Revoking and deleting
 
-- Sign out in the app to clear tokens from `sessionStorage` and the data this browser saved for that account: saved inbox, snoozes, reminders, rules, insights, triage and style settings, snippets, and remote image choices.
+- Sign out in the app to clear tokens from `sessionStorage` and the data this browser saved for that account: saved inbox, snoozes, reminders, rules, insights, triage and style settings, snippets, remote image choices and the sync bookkeeping. Sign-out first tries to save any change that is still waiting. It does not touch Gmail: the `MailFlow/Sync` message stays, so the next sign-in restores your settings. The mail you snoozed also stays under `MailFlow/Snoozed`.
 - Revoke access at https://myaccount.google.com/permissions.
-- Remove local data by clearing site data for the app's origin.
-- Remove labels by deleting `MailFlow/*` in Gmail settings.
+- Remove local data by clearing site data for the app's origin. Rules and snoozes come back from your Gmail copy the next time you sign in.
+- Remove labels by deleting `MailFlow/*` in Gmail settings. Deleting a label in Gmail does not delete its messages: to remove the settings backup, search Gmail for `label:MailFlow-Sync`, select everything and delete it, then empty Trash. MailFlowAI will write a new copy the next time you change a setting while signed in.
 - There is nothing to delete on the server side.

@@ -164,6 +164,13 @@ export function useBuiltinCommands(onOpenAssistant: () => void): void {
         run: () => themeRef.current.setTheme(themeRef.current.resolvedTheme === 'dark' ? 'light' : 'dark'),
       },
       { id: 'snippets', title: 'Settings: Snippets', group: 'Settings', keywords: ['templates', 'canned', 'text expander'], run: () => flow.openOverlay('snippets') },
+      {
+        id: 'sync',
+        title: 'Settings: Sync and backup',
+        group: 'Settings',
+        keywords: ['export', 'import', 'backup', 'restore', 'sync'],
+        run: () => flow.openOverlay('sync'),
+      },
       { id: 'shortcuts', title: 'Settings: Keyboard shortcuts', group: 'Settings', shortcut: SHORTCUT_KEYS.help, keywords: ['help', 'keys'], run: () => flow.openOverlay('help') },
     ];
 

@@ -30,7 +30,7 @@ export function ReminderPicker() {
 
   return (
     <DropdownMenu>
-      <Tooltip label="Reminders are kept in this browser and checked while MailFlow is open">
+      <Tooltip label="Reminders are kept in this browser, backed up in your Gmail, and checked while MailFlow is open">
         <DropdownMenuTrigger asChild>
           <Button variant="ghost" size="sm" aria-label={`Remind me if no reply: ${current.label}`} className="max-w-44 text-ink-muted">
             <span className="truncate">{current.label}</span>

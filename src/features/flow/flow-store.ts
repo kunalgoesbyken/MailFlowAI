@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 
-type Overlay = { kind: 'palette' } | { kind: 'help' } | { kind: 'snippets' } | { kind: 'snooze'; emailId: string };
+type Overlay = { kind: 'palette' } | { kind: 'help' } | { kind: 'snippets' } | { kind: 'sync' } | { kind: 'snooze'; emailId: string };
 
 type OverlayKind = Overlay['kind'];
 
