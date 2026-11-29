@@ -1,9 +1,17 @@
-import { Logo } from '@/components/Logo';
 import { Button } from '@/components/ui/button';
+import { Notice } from '@/components/ui/notice';
+import { Logo } from '@/components/Logo';
 import { signIn } from '@/features/accounts/sign-in';
 import { DEMO_ENTRY_PATH } from '@/features/demo/is-demo';
+import { SETUP_VARS } from './setup';
+import { SetupScreen } from './SetupScreen';
+import { useSetupStatus } from './useSetupStatus';
 
 export function SignInScreen() {
+  const missing = useSetupStatus();
+  if (missing.some((item) => item.blocksSignIn)) return <SetupScreen missing={missing} />;
+  const aiOff = missing.includes(SETUP_VARS.groqApiKey);
+
   return (
     <main className="flex min-h-dvh flex-col items-center justify-center gap-6 bg-canvas px-4 text-center">
       <Logo withWordmark className="text-xl" />
@@ -17,6 +25,11 @@ export function SignInScreen() {
           <a href={DEMO_ENTRY_PATH}>Try the demo</a>
         </Button>
       </div>
+      {aiOff && (
+        <Notice className="max-w-sm rounded-lg text-left">
+          AI features are off because this server has no {SETUP_VARS.groqApiKey.env}. Signing in still works.
+        </Notice>
+      )}
     </main>
   );
 }

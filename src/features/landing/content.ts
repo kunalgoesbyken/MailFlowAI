@@ -1,11 +1,11 @@
 import { DEMO_ENTRY_PATH, SIGN_IN_PATH } from '@/features/demo/is-demo';
+import { REPO_URL, repoFile } from '@/lib/links';
 import type { DemoId } from './demos';
 
 export { SCALE, SCHEMES, SHOTS, VIEWPORTS, shotOf, shotSrc } from './shots';
 export type { Device, Scheme, ShotId, ShotSpec } from './shots';
 
-export const REPO_URL = 'https://github.com/kunalgoesbyken/MailFlowAI';
-const repoFile = (path: string): string => `${REPO_URL}/blob/HEAD/${path}`;
+export { REPO_URL };
 export const DOCS_URL = `${REPO_URL}/tree/main/docs`;
 
 export type Link = { label: string; href: string };

@@ -57,6 +57,7 @@ app/                      Next.js routes
   api/ai/*                One route per AI task: triage, digest, cold, draft, smart-replies,
                           improve, style, rule, search, insights
   api/auth/token/         Code exchange and refresh, holds the client secret
+  api/setup/              Which required settings are set, as booleans only
   api/unsubscribe/        One-click unsubscribe POST with SSRF guard
 src/
   App.tsx                 Session bootstrap, then the app shell
@@ -135,7 +136,8 @@ HTML bodies are sanitized with DOMPurify (`features/safe-html/sanitize.ts`) and 
 2. Google redirects to `/auth/callback`, which posts the code to `/api/auth/token`.
 3. The route adds the client secret and exchanges the code (and later the refresh token) with Google. Nothing is stored server side.
 4. Tokens go to `sessionStorage`. `getValidAccessToken()` refreshes a token once it is 55 minutes old.
-5. Adding another account parks the current tokens in the vault and runs the same flow with Google's account chooser. Switching swaps the tokens and reloads the mailbox. At most three accounts are signed in at once.
+5. If a required setting is missing, the sign in page asks `GET /api/setup` (booleans only, never values) and shows which ones to set. If Google sends back an error, `/auth/callback` maps its code to a short screen and never prints Google's own text.
+6. Adding another account parks the current tokens in the vault and runs the same flow with Google's account chooser. Switching swaps the tokens and reloads the mailbox. At most three accounts are signed in at once.
 
 ## AI routes
 

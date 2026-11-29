@@ -9,6 +9,45 @@ MailFlowAI has no database and no analytics. This page lists what is kept where 
 - When you use an AI feature, the text it needs is sent through the MailFlowAI server to Groq. Nothing else is.
 - The server keeps nothing between requests except short-lived rate-limit counters and daily AI credit counters in memory.
 
+## Google API Services User Data Policy
+
+MailFlowAI's use and transfer of information received from Google APIs adheres to the [Google API Services User Data Policy](https://developers.google.com/terms/api-services-user-data-policy), including the [Limited Use](https://developers.google.com/terms/api-services-user-data-policy#additional_requirements_for_specific_api_scopes) requirements.
+
+In plain words, for the `gmail.modify` scope this app asks for:
+
+- Gmail data is used only for the features you see and use: reading, sorting, labeling, searching and sending mail, and the AI features you press a button for.
+- Gmail data is not sold, not used for ads, and not given to data brokers.
+- The MailFlowAI server does not store Gmail data. It is not read by people. The only copies are in your own browser.
+- Gmail data is sent to the AI provider (Groq) only to run the AI feature you asked for, as listed under [What goes to Groq](#what-goes-to-groq). It is not used to build or train a model of ours.
+
+For the Workspace version of these rules, see [Google Workspace user data and developer policy](https://developers.google.com/workspace/workspace-api-user-data-developer-policy).
+
+## What goes where
+
+```
+Your browser ---------------------------------> Gmail API
+ (tokens, offline copy,                          (reads, labels, sends, drafts)
+  rules, snoozes, settings)
+     |
+     |  access token, and only the text an AI feature needs
+     v
+MailFlowAI server ---------------------------> Groq
+ (checks the token with Google,                  (answers the AI request)
+  keeps counters in memory, stores nothing)
+     |
+     +-----------------------------------------> Google token endpoint
+                                                 (sign in and token refresh, with the client secret)
+```
+
+| Place | What it holds or sees | How long |
+| :-- | :-- | :-- |
+| Your browser | Tokens in `sessionStorage`, plus an offline copy of 100 inbox messages, rules, snoozes, settings and a style profile. See the table below. | Tokens until the tab or browser session ends. The rest until you sign out or clear site data. |
+| Gmail | Your mail, plus `MailFlow/` labels and drafts the app saves. | Until you delete them. |
+| MailFlowAI server | Passes tokens and AI text through. Keeps rate-limit and credit counters in memory. | Counters for the current period only. Nothing is saved. |
+| Groq | Only the fields in [What goes to Groq](#what-goes-to-groq), for AI features you use. | See [Groq data retention](#groq-data-retention). |
+| Google | Your sign in and the Gmail API calls. | Under Google's own policies. |
+| Your host (Vercel, Docker host) | Its own request logs, outside this app's control. | Set by the host. |
+
 ## Where things are stored
 
 | What | Where | Details |
@@ -61,9 +100,21 @@ Only when you use the matching feature, and only these fields:
 | Search with AI | Your description, up to 300 characters, today's date, and the names of your labels (up to 200). |
 | Insights weekly digest | Aggregate numbers only (message counts, unread backlog, median reply time, busiest hour, newsletter read share) and up to 12 top senders, each as a display name or domain cut to 40 characters with its count and read share. No addresses, subjects or bodies. |
 
-What Groq does with that data is governed by Groq's terms and your account settings there. Read [Groq's privacy policy](https://groq.com/privacy-policy) and check your data controls in the Groq console. Every request is made under the operator's Groq account and key, never under a key of yours. You do not enter a Groq key anywhere in the app.
+Every request is made under the operator's Groq account and key, never under a key of yours. You do not enter a Groq key anywhere in the app. What Groq keeps is in [Groq data retention](#groq-data-retention).
 
 The cleanup scan itself (sender grouping, unsubscribe parsing), rule matching and the Insights statistics run in your browser and send nothing to Groq.
+
+## Groq data retention
+
+Checked on 2026-11-30 against [Groq's data page](https://console.groq.com/docs/your-data):
+
+- By default Groq does not retain customer data for inference requests. It does always collect usage metadata, which does not contain the inputs or outputs.
+- Groq may temporarily log inputs and outputs when it troubleshoots errors that hurt reliability or investigates suspected abuse. Those logs are kept for up to 30 days, unless the law requires longer. The account owner can opt out of this in the Data Controls settings.
+- Zero Data Retention (ZDR) removes that logging too. An organization admin turns it on, for everything or per feature, at [console.groq.com/settings/data-controls](https://console.groq.com/settings/data-controls). Features that need storage, such as batch and fine-tuning, are off under ZDR. MailFlowAI uses none of them.
+- Groq stores customer data in US Google Cloud buckets.
+- The page does not say whether Groq uses customer data to train models. Read [Groq's privacy policy](https://groq.com/privacy-policy) and its terms for that.
+
+If you run your own copy, the Groq account is yours, so these settings are yours to choose. If you want the strictest setting, turn on ZDR.
 
 ## AI credits
 

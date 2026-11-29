@@ -26,8 +26,9 @@ class OAuthTokenError extends Error {
   }
 }
 
-export const isRevokedGrant = (error: unknown): boolean =>
-  error instanceof OAuthTokenError && error.code === INVALID_GRANT;
+export const tokenErrorCode = (error: unknown): string | null => (error instanceof OAuthTokenError ? error.code : null);
+
+export const isRevokedGrant = (error: unknown): boolean => tokenErrorCode(error) === INVALID_GRANT;
 
 const errorCode = (detail: string): string | null => {
   try {
