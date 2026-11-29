@@ -1,12 +1,11 @@
 import { aiPost } from '@/lib/ai-client';
-import type { GmailService } from '@/services/gmail';
+import type { MailProvider } from '@/services/mail/ports';
+import { SYSTEM_LABEL } from '@/services/mail/system-labels';
 import type { Email } from '@/types/email';
 import { VOICE_LIMITS } from '@/features/voice/limits';
 import { replySubject } from '@/lib/subject';
 import type { StyleProfile } from '@/features/voice/schemas';
 import { isFromUser, pickReply, toThreadPayload } from '@/features/voice/thread';
-
-const DRAFT_LABEL = 'DRAFT';
 
 export type DraftVoice = { style: StyleProfile | null; senderName: string | undefined };
 
@@ -14,14 +13,14 @@ const newest = (thread: Email[]): Email =>
   thread.reduce((latest, email) => (new Date(email.date).getTime() > new Date(latest.date).getTime() ? email : latest));
 
 export const createReplyDraft = async (
-  gmail: GmailService,
+  { reader, writer }: Pick<MailProvider, 'reader' | 'writer'>,
   email: Email,
   account: string,
   instruction: string,
   voice: DraftVoice
 ): Promise<string | null> => {
-  const fetched = await gmail.getThread(email.threadId).catch(() => []);
-  const thread = fetched.filter((message) => !message.labels.includes(DRAFT_LABEL));
+  const fetched = await reader.thread(email.threadId).catch(() => []);
+  const thread = fetched.filter((message) => !message.labels.includes(SYSTEM_LABEL.draft));
   const messages = thread.length > 0 ? thread : [email];
   if (isFromUser(newest(messages), account)) return null;
 
@@ -35,7 +34,7 @@ export const createReplyDraft = async (
     senderName: voice.senderName,
   });
 
-  const { id } = await gmail.createDraft({
+  const { id } = await writer.createDraft({
     to: [to],
     subject: replySubject(target.subject),
     body: draft,

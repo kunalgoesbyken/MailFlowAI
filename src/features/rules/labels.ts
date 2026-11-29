@@ -3,9 +3,6 @@ import { TRIAGE_CATEGORIES, labelNameFor } from '@/features/triage/categories';
 import { foldText } from '@/lib/text-fold';
 import { fullLabelName, type Rule } from './schema';
 
-export const INBOX_LABEL = 'INBOX';
-export const UNREAD_LABEL = 'UNREAD';
-export const STARRED_LABEL = 'STARRED';
 export const AI_DRAFT_LABEL = fullLabelName('AI draft');
 
 const RESERVED = new Set([SNOOZE_LABEL, AI_DRAFT_LABEL, ...TRIAGE_CATEGORIES.map(labelNameFor)].map(foldText));

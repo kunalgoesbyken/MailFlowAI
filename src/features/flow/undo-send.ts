@@ -1,7 +1,8 @@
 import { toast } from 'sonner';
-import { getMailService } from './mail-service';
+import { getMailProvider } from './mail-service';
 import { resolveAttachments } from '@/features/attachments/fetch';
 import type { ComposeAttachment } from '@/features/attachments/types';
+import type { SentMessage } from '@/services/mail/types';
 import type { ReplyTarget } from '@/types/email';
 
 const SEND_HOLD_MS = 10_000;
@@ -20,13 +21,8 @@ export type SendOptions = {
   remindInDays: number | null;
 };
 
-type SendResult = {
-  id: string;
-  threadId: string;
-};
-
 export type SendHandlers = {
-  onSent: (email: OutgoingEmail, options: SendOptions, result: SendResult) => void;
+  onSent: (email: OutgoingEmail, options: SendOptions, result: SentMessage) => void;
   onUndo: (email: OutgoingEmail, options: SendOptions) => void;
   onFailed: (email: OutgoingEmail, options: SendOptions, error: unknown) => void;
 };
@@ -50,9 +46,9 @@ const takePending = (id: string): PendingSend | null => {
   return entry;
 };
 
-const deliver = async (email: OutgoingEmail): Promise<SendResult> => {
-  const gmail = await getMailService();
-  return gmail.sendEmail({
+const deliver = async (email: OutgoingEmail): Promise<SentMessage> => {
+  const { writer } = await getMailProvider();
+  return writer.send({
     to: [email.to],
     subject: email.subject,
     body: email.body,
