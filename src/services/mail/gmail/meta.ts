@@ -1,8 +1,9 @@
+import type { KyInstance } from 'ky';
 import type { GmailMessage } from '@/types/email';
 import { headerValue, messageTimeMs } from '@/services/gmail/headers';
 import type { MessageMeta } from '../types';
 
-export const META_HEADERS = [
+const META_HEADERS = [
   'From',
   'To',
   'Cc',
@@ -38,4 +39,11 @@ export const toMessageMeta = (message: GmailMessage): MessageMeta => {
     autoSubmitted: header('Auto-Submitted'),
     precedence: header('Precedence'),
   };
+};
+
+export const fetchMessageMeta = async (client: KyInstance, id: string, signal?: AbortSignal): Promise<MessageMeta> => {
+  const searchParams = new URLSearchParams({ format: 'metadata' });
+  for (const header of META_HEADERS) searchParams.append('metadataHeaders', header);
+  const message = await client.get(`users/me/messages/${encodeURIComponent(id)}`, { searchParams, signal }).json<GmailMessage>();
+  return toMessageMeta(message);
 };

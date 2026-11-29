@@ -1,5 +1,6 @@
 import { toast } from 'sonner';
 import { plural } from '@/lib/plural';
+import { SYSTEM_LABEL } from '@/services/mail/system-labels';
 import { COLD_LABEL_NAME } from './actions';
 import { borderlineForAi, toColdCandidate, type ColdRow } from './cold';
 import { toastError } from './feedback';
@@ -64,7 +65,7 @@ export const planColdLabel = (rows: ColdRow[]): Plan | null => {
       try {
         const labelId = useCleanupStore.getState().coldLabelId ?? (await cleanupService.ensureColdLabel());
         patch({ coldLabelId: labelId, selectedCold: new Set() });
-        await runLabelChange(ids, { add: [labelId], remove: archive ? ['INBOX'] : [] }, 'Labelled');
+        await runLabelChange(ids, { add: [labelId], remove: archive ? [SYSTEM_LABEL.inbox] : [] }, 'Labelled');
       } catch (error) {
         toastError(error, 'Could not create the label');
       }

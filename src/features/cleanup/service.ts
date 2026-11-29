@@ -1,9 +1,8 @@
-import { createGmailCleanupService } from './gmail-service';
+import type { LabelChange, ModifyOutcome } from '@/services/mail/types';
+import { createProviderCleanupService } from './provider-service';
 import type {
-  ChangeOutcome,
   ColdCandidateInput,
   ColdVerdict,
-  LabelChange,
   ScanProgress,
   ScanResult,
   UnsubscribeResult,
@@ -17,10 +16,10 @@ type ScanOptions = {
 export type CleanupService = {
   scanInbox(limit: number, options: ScanOptions): Promise<ScanResult>;
   loadKnownCorrespondents(limit: number, signal?: AbortSignal): Promise<Set<string>>;
-  changeLabels(ids: string[], change: LabelChange): Promise<ChangeOutcome>;
+  changeLabels(ids: string[], change: LabelChange): Promise<ModifyOutcome>;
   ensureColdLabel(): Promise<string>;
   unsubscribeOneClick(url: string): Promise<UnsubscribeResult>;
   classifyCold(items: ColdCandidateInput[]): Promise<ColdVerdict[]>;
 };
 
-export const cleanupService: CleanupService = createGmailCleanupService();
+export const cleanupService: CleanupService = createProviderCleanupService();

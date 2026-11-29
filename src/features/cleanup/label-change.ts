@@ -1,10 +1,10 @@
 import { toast } from 'sonner';
 import { plural } from '@/lib/plural';
+import type { LabelChange } from '@/services/mail/types';
 import { applyChangeLocally, invertChange } from './actions';
 import { toastError } from './feedback';
 import { cleanupService } from './service';
 import { useCleanupStore } from './store';
-import type { LabelChange } from './types';
 
 const UNDO_WINDOW_MS = 10_000;
 

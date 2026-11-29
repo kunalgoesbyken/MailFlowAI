@@ -3,43 +3,45 @@ import { chunk } from '@/lib/chunk';
 import { runPool } from '@/lib/pool';
 import { getValidAccessToken } from '@/services/auth';
 import { isDemoMode } from '@/features/demo/is-demo';
-import { BATCH_MODIFY_LIMIT, createCleanupApi, type CleanupApi } from '@/services/gmail/cleanup';
+import { getMailProvider } from '@/features/flow/mail-service';
+import type { LabelStore, MailReader } from '@/services/mail/ports';
+import { SYSTEM_LABEL } from '@/services/mail/system-labels';
+import type { Scope } from '@/services/mail/types';
 import { COLD_LABEL_NAME } from './actions';
-import { RECIPIENT_HEADERS, SCAN_HEADERS, parseRecipientKeys, parseScannedMessage } from './parse-message';
+import { parseRecipientKeys, parseScannedMessage } from './parse-message';
 import { COLD_AI_LIMITS } from './limits';
 import type { CleanupService } from './service';
-import type { ChangeOutcome, ColdVerdict, ScannedMessage, UnsubscribeResult } from './types';
+import type { ColdVerdict, ScannedMessage, UnsubscribeResult } from './types';
 
 const FETCH_CONCURRENCY = 8;
+const LIST_PAGE_SIZE = 500;
+const INBOX: Scope = { kind: 'system', label: SYSTEM_LABEL.inbox };
+const SENT: Scope = { kind: 'system', label: SYSTEM_LABEL.sent };
 const DEMO_UNSUBSCRIBE_RESULT: UnsubscribeResult = { ok: true, status: 200 };
 
-const openApi = async (): Promise<CleanupApi> => {
-  return createCleanupApi(await getValidAccessToken());
-};
-
-const listIds = async (api: CleanupApi, labelId: string, limit: number, signal?: AbortSignal): Promise<string[]> => {
+const listIds = async (reader: MailReader, scope: Scope, limit: number, signal?: AbortSignal): Promise<string[]> => {
   const ids: string[] = [];
-  let pageToken: string | undefined;
+  let cursor: string | undefined;
   do {
-    const page = await api.listMessageIds(labelId, pageToken, signal);
-    ids.push(...page.ids);
-    pageToken = page.nextPageToken;
-  } while (pageToken && ids.length < limit && !signal?.aborted);
+    const page = await reader.listIds(scope, { limit: LIST_PAGE_SIZE, cursor }, signal);
+    ids.push(...page.items);
+    cursor = page.cursor ?? undefined;
+  } while (cursor && ids.length < limit && !signal?.aborted);
   return ids.slice(0, limit);
 };
 
-const findColdLabelId = async (api: CleanupApi): Promise<string | null> => {
+const findColdLabelId = async (labels: LabelStore): Promise<string | null> => {
   try {
-    return (await api.listLabels()).find((label) => label.name === COLD_LABEL_NAME)?.id ?? null;
+    return (await labels.list()).find((label) => label.name === COLD_LABEL_NAME)?.id ?? null;
   } catch {
     return null;
   }
 };
 
-export const createGmailCleanupService = (): CleanupService => ({
+export const createProviderCleanupService = (): CleanupService => ({
   async scanInbox(limit, { signal, onProgress }) {
-    const api = await openApi();
-    const ids = await listIds(api, 'INBOX', limit, signal);
+    const { reader, labels } = await getMailProvider();
+    const ids = await listIds(reader, INBOX, limit, signal);
     const progress = { done: 0, total: ids.length, failed: 0 };
     const messages: ScannedMessage[] = [];
     onProgress({ ...progress });
@@ -49,7 +51,7 @@ export const createGmailCleanupService = (): CleanupService => ({
       FETCH_CONCURRENCY,
       async (id) => {
         try {
-          messages.push(parseScannedMessage(await api.getMetadata(id, SCAN_HEADERS, signal)));
+          messages.push(parseScannedMessage(await reader.meta(id, signal)));
         } catch {
           if (!signal.aborted) progress.failed += 1;
         }
@@ -59,12 +61,12 @@ export const createGmailCleanupService = (): CleanupService => ({
       signal
     );
 
-    return { messages, failed: progress.failed, coldLabelId: await findColdLabelId(api) };
+    return { messages, failed: progress.failed, coldLabelId: await findColdLabelId(labels) };
   },
 
   async loadKnownCorrespondents(limit, signal) {
-    const api = await openApi();
-    const ids = await listIds(api, 'SENT', limit, signal);
+    const { reader } = await getMailProvider();
+    const ids = await listIds(reader, SENT, limit, signal);
     const known = new Set<string>();
 
     await runPool(
@@ -72,7 +74,7 @@ export const createGmailCleanupService = (): CleanupService => ({
       FETCH_CONCURRENCY,
       async (id) => {
         try {
-          for (const address of parseRecipientKeys(await api.getMetadata(id, RECIPIENT_HEADERS, signal))) {
+          for (const address of parseRecipientKeys(await reader.meta(id, signal))) {
             known.add(address);
           }
         } catch {
@@ -86,23 +88,13 @@ export const createGmailCleanupService = (): CleanupService => ({
   },
 
   async changeLabels(ids, change) {
-    const api = await openApi();
-    const outcome: ChangeOutcome = { done: [], failed: [] };
-
-    for (const batch of chunk(ids, BATCH_MODIFY_LIMIT)) {
-      try {
-        await api.batchModify(batch, change.add, change.remove);
-        outcome.done.push(...batch);
-      } catch {
-        outcome.failed.push(...batch);
-      }
-    }
-    return outcome;
+    const { writer } = await getMailProvider();
+    return writer.modify(ids, change);
   },
 
   async ensureColdLabel() {
-    const api = await openApi();
-    return (await findColdLabelId(api)) ?? (await api.createLabel(COLD_LABEL_NAME)).id;
+    const { labels } = await getMailProvider();
+    return (await findColdLabelId(labels)) ?? labels.ensure(COLD_LABEL_NAME);
   },
 
   async unsubscribeOneClick(url) {

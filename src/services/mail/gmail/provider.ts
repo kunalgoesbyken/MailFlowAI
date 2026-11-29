@@ -1,11 +1,11 @@
 import { chunk } from '@/lib/chunk';
 import { createGmailService } from '@/services/gmail';
-import { createCleanupApi } from '@/services/gmail/cleanup';
+import { gmailClient } from '@/services/gmail/client';
 import type { GmailLabel } from '@/services/gmail/labels';
 import type { LabelStore, MailProvider, MailReader, MailWriter } from '../ports';
 import type { LabelRef, ModifyOutcome, Page, Scope } from '../types';
 import { GMAIL_CAPABILITIES } from './capabilities';
-import { META_HEADERS, toMessageMeta } from './meta';
+import { fetchMessageMeta } from './meta';
 import { compileGmail } from './search';
 
 const labelIdsOf = (scope: Scope): string[] => {
@@ -19,7 +19,7 @@ const toLabelRef = ({ id, name, type }: GmailLabel): LabelRef => ({ id, name, sy
 
 export const createGmailProvider = (token: string): MailProvider => {
   const gmail = createGmailService(token);
-  const metadata = createCleanupApi(token);
+  const client = gmailClient(token);
 
   const reader: MailReader = {
     async profile() {
@@ -40,9 +40,7 @@ export const createGmailProvider = (token: string): MailProvider => {
       );
     },
 
-    async meta(id, signal) {
-      return toMessageMeta(await metadata.getMetadata(id, META_HEADERS, signal));
-    },
+    meta: (id, signal) => fetchMessageMeta(client, id, signal),
 
     async get(id) {
       return gmail.parseMessage(await gmail.getMessage(id));

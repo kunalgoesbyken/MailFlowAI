@@ -1,29 +1,28 @@
-import type { GmailMessage } from '@/types/email';
+import type { MessageMeta } from '@/services/mail/types';
+import { SYSTEM_LABEL } from '@/services/mail/system-labels';
 import { parseAddress } from '@/services/gmail/address';
-import { headerValue, messageTimeMs } from '@/services/gmail/headers';
 import { UNKNOWN_SENDER } from './limits';
 import type { MessageRecord } from './types';
 
-export const INSIGHT_HEADERS = ['From', 'Date', 'List-Unsubscribe', 'List-Id'] as const;
+const GMAIL_CHAT_LABEL = 'CHAT';
+const SKIPPED_LABELS: string[] = [SYSTEM_LABEL.draft, GMAIL_CHAT_LABEL];
 
-const SKIPPED_LABELS = ['DRAFT', 'CHAT'];
-
-export const toRecord = (message: GmailMessage): MessageRecord | null => {
-  const labels = message.labelIds ?? [];
+export const toRecord = (meta: MessageMeta): MessageRecord | null => {
+  const { labels } = meta;
   if (labels.some((label) => SKIPPED_LABELS.includes(label))) return null;
 
-  const from = parseAddress(headerValue(message, 'From') ?? '');
+  const from = parseAddress(meta.from);
   const email = from.email.toLowerCase();
   const senderEmail = email.includes('@') ? email : UNKNOWN_SENDER;
 
   return {
-    id: message.id,
-    threadId: message.threadId,
-    dateMs: messageTimeMs(message),
-    sent: labels.includes('SENT'),
-    inInbox: labels.includes('INBOX'),
-    unread: labels.includes('UNREAD'),
-    newsletter: Boolean(headerValue(message, 'List-Unsubscribe') || headerValue(message, 'List-Id')),
+    id: meta.id,
+    threadId: meta.threadId,
+    dateMs: meta.dateMs,
+    sent: labels.includes(SYSTEM_LABEL.sent),
+    inInbox: labels.includes(SYSTEM_LABEL.inbox),
+    unread: labels.includes(SYSTEM_LABEL.unread),
+    newsletter: Boolean(meta.listUnsubscribe || meta.listId),
     senderEmail,
     senderName: from.name || senderEmail,
   };

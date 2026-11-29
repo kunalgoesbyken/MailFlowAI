@@ -1,4 +1,5 @@
 import { foldIgnoringAccents } from '@/lib/text-fold';
+import { SYSTEM_LABEL } from '@/services/mail/system-labels';
 import { senderLabel } from '@/features/safe-html/sender-label';
 import type { ScannedMessage, SenderStats } from './types';
 
@@ -30,10 +31,10 @@ const SORTERS: Record<SenderSort, (a: SenderStats, b: SenderStats) => number> = 
   name: (a, b) => nameCollator.compare(senderLabel(a), senderLabel(b)),
 };
 
-export const isUnread = (message: ScannedMessage): boolean => message.labelIds.includes('UNREAD');
+export const isUnread = (message: ScannedMessage): boolean => message.labelIds.includes(SYSTEM_LABEL.unread);
 
 export const isInInbox = (message: ScannedMessage): boolean =>
-  message.labelIds.includes('INBOX') && !message.labelIds.includes('TRASH');
+  message.labelIds.includes(SYSTEM_LABEL.inbox) && !message.labelIds.includes(SYSTEM_LABEL.trash);
 
 export const groupBySender = (messages: ScannedMessage[]): SenderStats[] => {
   const groups = new Map<string, SenderStats>();
