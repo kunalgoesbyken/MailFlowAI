@@ -1,14 +1,14 @@
 import type { Metadata, Viewport } from 'next';
-import { Toaster } from 'sonner';
 import { ThemeProvider } from '@/components/theme-provider';
-import { AppErrorBoundary } from './AppErrorBoundary';
+import { ThemedToaster } from '@/components/ThemedToaster';
+import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { ServiceWorkerRegistrar } from '@/features/pwa/ServiceWorkerRegistrar';
-import { APP_ICONS, APP_NAME, THEME_COLOR_DARK, THEME_COLOR_LIGHT } from '@/features/pwa/app-meta';
+import { APP_DESCRIPTION, APP_ICONS, APP_NAME, THEME_COLOR_DARK, THEME_COLOR_LIGHT } from '@/features/pwa/app-meta';
 import './globals.css';
 
 export const metadata: Metadata = {
   title: APP_NAME,
-  description: 'AI-powered email client',
+  description: APP_DESCRIPTION,
   applicationName: APP_NAME,
   appleWebApp: { capable: true, title: APP_NAME, statusBarStyle: 'default' },
   icons: { icon: APP_ICONS.favicon, apple: APP_ICONS.apple },
@@ -24,20 +24,14 @@ export const viewport: Viewport = {
   ],
 };
 
-export default function RootLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning>
       <body>
         <ThemeProvider>
-          <AppErrorBoundary>
-            {children}
-          </AppErrorBoundary>
+          <ErrorBoundary>{children}</ErrorBoundary>
+          <ThemedToaster />
         </ThemeProvider>
-        <Toaster />
         <ServiceWorkerRegistrar />
       </body>
     </html>

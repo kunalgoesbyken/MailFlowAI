@@ -31,7 +31,7 @@ const memoryStorage = (): Storage => {
 };
 
 import { ACCESS_TOKEN_LIFETIME_MS, getValidAccessToken } from './auth';
-import { restoreSession } from '@/hooks/useBootstrapAuth';
+import { restoreSession } from '@/features/auth/useBootstrapAuth';
 
 const NOW = Date.UTC(2026, 10, 27, 12);
 const MINUTE = 60_000;

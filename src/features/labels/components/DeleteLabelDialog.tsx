@@ -45,7 +45,7 @@ export function DeleteLabelDialog({ label, onClose }: DeleteLabelDialogProps) {
             {children.length > 0 && ` Nested labels such as "${children[0].name}" are kept.`}
           </DialogDescription>
         </DialogHeader>
-        {error && <p role="alert" className="text-sm text-red-600 dark:text-red-400">{error}</p>}
+        {error && <p role="alert" className="text-sm text-error-ink">{error}</p>}
         <DialogFooter>
           <Button type="button" variant="ghost" onClick={close}>
             Cancel

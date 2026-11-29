@@ -53,15 +53,17 @@ app/                      Next.js routes
   api/auth/token/         Code exchange and refresh, holds the client secret
   api/unsubscribe/        One-click unsubscribe POST with SSRF guard
 src/
-  App.tsx                 Layout and view switching
-  components/             Shared UI: list, detail, compose, sidebar
-  hooks/                  Inbox bootstrap, email actions, keyboard shortcuts
+  App.tsx                 Session bootstrap, then the app shell
+  components/             Shared primitives only (ui/, error boundary, theme)
   store/useAppStore.ts    Main Zustand store
   services/gmail/         Gmail client layer, the only code that calls Gmail from the browser
   services/auth.ts        Token lifecycle
   lib/                    Server guards (chat-guard, ai-route), AI client, utilities
   features/
-    assistant/            Chat read tools, sanitizing, error mapping
+    shell/                App shell, sidebar, mobile tab bar with the More sheet, view registry (nav.ts), hotkeys
+    mail/                 Mailbox list, detail, compose, filters, folder fetching and mail actions
+    auth/                 Session bootstrap and signed-in check
+    assistant/            Chat UI, chat hook, read tools, sanitizing, error mapping
     triage/               Categories, label service, runner, digest
     cleanup/              Sender scan, bulk actions, unsubscribe, cold detection
     voice/                Style profile, drafts, smart replies, improve

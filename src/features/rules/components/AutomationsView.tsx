@@ -55,7 +55,7 @@ function AutoDraftCard() {
         text is sent to the AI model. At most {RUN_LIMITS.maxDrafts} drafts per run.
       </p>
       {enabled && triageMode !== 'on' && (
-        <p className="text-xs text-amber-700 dark:text-amber-500">
+        <p className="text-xs text-warning">
           AI sorting is off, so new emails are not marked Needs reply and no drafts are made. Turn on auto-sort in the inbox.
         </p>
       )}
@@ -96,7 +96,7 @@ function HistoryList() {
               {entry.from} · {entry.ruleNames.join(', ')} · {formatWhen(entry.at)}
             </p>
             <p className="text-neutral-600 dark:text-neutral-400">{describeEntry(entry)}</p>
-            {entry.error && <p className="text-red-600">{entry.error}</p>}
+            {entry.error && <p className="text-error-ink">{entry.error}</p>}
           </div>
           {entry.undoneAt !== null ? (
             <span className="shrink-0 text-neutral-500">Undone</span>

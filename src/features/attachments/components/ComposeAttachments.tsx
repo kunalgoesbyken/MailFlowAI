@@ -2,8 +2,7 @@ import { useCallback, useRef, useState, type ClipboardEvent, type DragEvent } fr
 import { Paperclip, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
-import { MAX_SEND_ATTACHMENT_BYTES } from '@/services/gmail/mime';
-import { addComposeFiles, useComposeAttachments } from '../compose-store';
+import { MAX_SEND_ATTACHMENT_BYTES, addComposeFiles, useComposeAttachments } from '../compose-store';
 import { fileIcon } from '../file-icon';
 import { formatBytes } from '../limits';
 
@@ -129,7 +128,7 @@ export function useAttachmentDrop() {
 
 export function DropOverlay() {
   return (
-    <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center border-2 border-dashed border-accent-500 bg-white/90 text-sm font-medium text-accent-600 dark:bg-neutral-950/90 dark:text-accent-400">
+    <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center border-2 border-dashed border-accent-500 bg-surface/90 text-sm font-medium text-accent-600 dark:text-accent-400">
       Drop files to attach
     </div>
   );

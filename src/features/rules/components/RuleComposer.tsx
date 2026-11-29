@@ -128,7 +128,7 @@ export function RuleComposer({ editing, onDone }: RuleComposerProps) {
         </p>
       )}
       {error && (
-        <p role="alert" className="text-xs text-red-600">
+        <p role="alert" className="text-xs text-error-ink">
           {error}
         </p>
       )}

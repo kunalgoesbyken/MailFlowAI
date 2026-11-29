@@ -57,7 +57,7 @@ export function ReplyWithAI({ thread }: ReplyWithAIProps) {
               className={cn(
                 'rounded-full border px-3 py-1 text-xs disabled:opacity-50',
                 tone === id
-                  ? 'border-accent-600 bg-accent-600 text-white'
+                  ? 'border-accent-600 bg-accent-600 text-on-accent'
                   : 'border-neutral-200 hover:bg-neutral-100 dark:border-neutral-800 dark:hover:bg-neutral-800'
               )}
             >
@@ -84,7 +84,7 @@ export function ReplyWithAI({ thread }: ReplyWithAIProps) {
         </div>
 
         {error && (
-          <p role="alert" className="text-xs text-error">
+          <p role="alert" className="text-xs text-error-ink">
             {error}
           </p>
         )}

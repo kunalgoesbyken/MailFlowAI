@@ -101,7 +101,7 @@ export const fallbackSuggestions = (insights: Insights): Suggestion[] => {
       suggestionFor(
         'rule',
         busiest,
-        `They sent ${formatCount(busiest.count)} emails in the sample. A Gmail filter can label or archive them as they arrive.`
+        `They sent ${formatCount(busiest.count)} emails in the scan. A Gmail filter can label or archive them as they arrive.`
       )
     );
   }
@@ -112,7 +112,7 @@ export const fallbackSuggestions = (insights: Insights): Suggestion[] => {
       suggestionFor(
         'snooze',
         null,
-        `${formatCount(insights.inboxUnread)} unread in your inbox, ${oldShare}% of the sampled ones over a month old.`
+        `${formatCount(insights.inboxUnread)} unread in your inbox, ${oldShare}% of the scanned ones over a month old.`
       )
     );
   }

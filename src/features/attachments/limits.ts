@@ -15,15 +15,19 @@ export const PREVIEWABLE_IMAGE_TYPES = new Set([
 
 export const PDF_TYPE = 'application/pdf';
 
-const UNITS = ['B', 'KB', 'MB', 'GB'];
 const UNIT_STEP = 1000;
+
+const UNIT_FORMATS = (['byte', 'kilobyte', 'megabyte', 'gigabyte'] as const).map(
+  (unit, index) =>
+    new Intl.NumberFormat(undefined, { style: 'unit', unit, unitDisplay: 'short', maximumFractionDigits: index === 0 ? 0 : 1 })
+);
 
 export const formatBytes = (bytes: number): string => {
   let value = bytes;
   let unit = 0;
-  while (value >= UNIT_STEP && unit < UNITS.length - 1) {
+  while (value >= UNIT_STEP && unit < UNIT_FORMATS.length - 1) {
     value /= UNIT_STEP;
     unit++;
   }
-  return `${unit === 0 ? value : value.toFixed(1)} ${UNITS[unit]}`;
+  return UNIT_FORMATS[unit].format(value);
 };

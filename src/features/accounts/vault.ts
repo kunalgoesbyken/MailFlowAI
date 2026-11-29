@@ -111,7 +111,7 @@ const freshen = async (account: StoredAccount): Promise<StoredAccount> => {
 
 const assertNothingUnsent = (): void => {
   if (hasPendingSends()) throw new Error('A message is still sending. Wait a few seconds, then try again.');
-  if (useAppStore.getState().compose.isOpen) throw new Error('Send or close the message you are writing first.');
+  if (useAppStore.getState().compose) throw new Error('Send or close the message you are writing first.');
 };
 
 const reloadMailbox = (): void => {

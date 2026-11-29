@@ -83,8 +83,8 @@ export function AttachmentList({ attachments }: { attachments?: EmailAttachment[
   return (
     <section aria-label="Attachments" className="mt-4">
       <p className="mb-2 flex items-center gap-1.5 text-xs font-medium text-neutral-500">
-        <Paperclip className="h-3.5 w-3.5" />
-        {attachments.length} {attachments.length === 1 ? 'attachment' : 'attachments'}
+        <Paperclip aria-hidden className="h-3.5 w-3.5" />
+        {attachments.length.toLocaleString()} {attachments.length === 1 ? 'attachment' : 'attachments'}
       </p>
       <ul className="grid gap-2 sm:grid-cols-2">
         {attachments.map((attachment) => {
@@ -103,14 +103,13 @@ export function AttachmentList({ attachments }: { attachments?: EmailAttachment[
                 onClick={() => (kind ? openPreview(attachment, kind) : download(attachment))}
                 title={attachment.filename}
               >
-                <span className="block truncate text-sm">{attachment.filename}</span>
+                <bdi className="block truncate text-sm">{attachment.filename}</bdi>
                 <span className="block text-xs text-neutral-500">{formatBytes(attachment.size)}</span>
               </button>
               {kind && (
                 <Button
                   variant="ghost"
                   size="icon"
-                 
                   aria-label={`Preview ${attachment.filename}`}
                   onClick={() => openPreview(attachment, kind)}
                 >
@@ -120,7 +119,6 @@ export function AttachmentList({ attachments }: { attachments?: EmailAttachment[
               <Button
                 variant="ghost"
                 size="icon"
-               
                 aria-label={`Download ${attachment.filename}`}
                 disabled={isDownloading}
                 onClick={() => download(attachment)}

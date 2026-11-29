@@ -44,7 +44,7 @@ export function VoiceProfileCard() {
       </div>
 
       {error && (
-        <p role="alert" className="text-error">
+        <p role="alert" className="text-error-ink">
           {error}
         </p>
       )}

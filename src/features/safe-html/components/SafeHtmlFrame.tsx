@@ -42,7 +42,7 @@ export function SafeHtmlFrame({ srcDoc, title, paper }: SafeHtmlFrameProps) {
   }, [srcDoc]);
 
   return (
-    <div className={cn(paper && 'rounded-md bg-white p-3')}>
+    <div className={cn(paper && 'rounded-md bg-paper p-3')}>
       <iframe
         ref={frameRef}
         title={title}

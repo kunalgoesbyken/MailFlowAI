@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect } from 'react';
 import { toast } from 'sonner';
-import { useEmails } from '@/hooks/useEmails';
+import { refreshFolder } from '@/features/mail/mailbox';
 import { showSendSuccess } from '@/lib/toast';
 import { useFlowStore } from './flow-store';
 import { hasWaitingRestores, restoreToComposer, restoreWaitingOnClose, type RestoreOutcome } from './compose-restore';
@@ -13,10 +13,6 @@ const RESTORE_MESSAGES: Record<RestoreOutcome, string> = {
 };
 
 export function useUndoSend() {
-  const { fetchSent } = useEmails();
-  const fetchSentRef = useRef(fetchSent);
-  fetchSentRef.current = fetchSent;
-
   const queueEmail = useCallback((email: OutgoingEmail): void => {
     const flow = useFlowStore.getState();
     const options: SendOptions = { remindInDays: flow.remindInDays };
@@ -33,7 +29,7 @@ export function useUndoSend() {
             afterDays: sentOptions.remindInDays,
           }).catch(() => toast.error('Sent, but the reminder could not be saved in this browser'));
         }
-        void fetchSentRef.current();
+        void refreshFolder('sent');
       },
       onUndo: (cancelled, cancelledOptions) => {
         toast(`Send cancelled. ${RESTORE_MESSAGES[restoreToComposer(cancelled, cancelledOptions)]}`);

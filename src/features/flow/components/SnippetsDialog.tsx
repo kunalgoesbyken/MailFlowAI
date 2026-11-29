@@ -87,7 +87,7 @@ function SnippetsBody() {
           rows={4}
         />
         {error && (
-          <p role="alert" className="text-xs text-error">
+          <p role="alert" className="text-xs text-error-ink">
             {error}
           </p>
         )}

@@ -11,14 +11,12 @@ const waiting: HeldDraft[] = [];
 
 const openInComposer = ({ email, options }: HeldDraft): void => {
   setComposeAttachments(email.attachments ?? []);
-  useAppStore.getState().setCompose({
-    isOpen: true,
+  useAppStore.getState().openCompose({
     to: email.to,
     subject: email.subject,
     body: email.body,
     cc: email.cc ?? '',
     bcc: email.bcc ?? '',
-    isAIComposed: false,
   });
   const flow = useFlowStore.getState();
   flow.setRemindInDays(options.remindInDays);
@@ -27,7 +25,7 @@ const openInComposer = ({ email, options }: HeldDraft): void => {
 
 export const restoreToComposer = (email: OutgoingEmail, options: SendOptions): RestoreOutcome => {
   const draft = { email, options };
-  if (useAppStore.getState().compose.isOpen) {
+  if (useAppStore.getState().compose) {
     waiting.push(draft);
     return 'queued';
   }
@@ -39,7 +37,7 @@ export const hasWaitingRestores = (): boolean => waiting.length > 0;
 
 export const restoreWaitingOnClose = (): (() => void) =>
   useAppStore.subscribe((state, previous) => {
-    if (!previous.compose.isOpen || state.compose.isOpen) return;
+    if (!previous.compose || state.compose) return;
     const next = waiting.shift();
     if (next) openInComposer(next);
   });

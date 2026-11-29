@@ -11,14 +11,14 @@ const LABEL_OFFSET = 8;
 const X_LABEL_BASELINE = 18;
 const X_LABEL_EVERY = 7;
 const X_LABEL_MIN_SPACING = 80;
-const UNCOVERED_LABEL_MIN_WIDTH = 96;
+const UNCOVERED_LABEL_MIN_WIDTH = 120;
 const TOOLTIP_HALF_WIDTH = 72;
 const SERIES_ORDER: SeriesKey[] = ['received', 'sent'];
 
 const describeDay = (day: DayPoint): string =>
   day.covered
     ? `${formatWeekday(day.startMs)}: ${formatCount(day.received)} received, ${formatCount(day.sent)} sent`
-    : `${formatWeekday(day.startMs)}: not in the sample`;
+    : `${formatWeekday(day.startMs)}: older than the scan`;
 
 export function VolumeLegend() {
   return (
@@ -97,7 +97,7 @@ export function VolumeChart({ days }: { days: DayPoint[] }) {
               />
               {uncoveredEnd - MARGIN.left >= UNCOVERED_LABEL_MIN_WIDTH && (
                 <text x={(MARGIN.left + uncoveredEnd) / 2} y={MARGIN.top + plotHeight / 2} textAnchor="middle" className={CHROME.tick}>
-                  Not in sample
+                  Older than the scan
                 </text>
               )}
             </g>
@@ -209,7 +209,7 @@ export function VolumeChart({ days }: { days: DayPoint[] }) {
               </p>
             ))
           ) : (
-            <p className="text-neutral-600 dark:text-neutral-300">Not in the sample</p>
+            <p className="text-neutral-600 dark:text-neutral-300">Older than the scan</p>
           )}
         </div>
       )}

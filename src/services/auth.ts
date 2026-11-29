@@ -20,9 +20,25 @@ const generateState = (): string => {
   return Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
 };
 
+const OAUTH_STATE_KEY = 'oauth_state';
+const OAUTH_TIMESTAMP_KEY = 'oauth_timestamp';
+export const OAUTH_STATE_MAX_AGE_MS = 10 * 60 * 1000;
+
+export type OAuthStateCheck = 'valid' | 'missing' | 'expired' | 'mismatch';
+
 const storeOAuthState = (state: string): void => {
-  sessionStorage.setItem('oauth_state', state);
-  sessionStorage.setItem('oauth_timestamp', Date.now().toString());
+  sessionStorage.setItem(OAUTH_STATE_KEY, state);
+  sessionStorage.setItem(OAUTH_TIMESTAMP_KEY, Date.now().toString());
+};
+
+export const consumeOAuthState = (returned: string | null, now = Date.now()): OAuthStateCheck => {
+  const stored = sessionStorage.getItem(OAUTH_STATE_KEY);
+  const storedAt = Number(sessionStorage.getItem(OAUTH_TIMESTAMP_KEY));
+  sessionStorage.removeItem(OAUTH_STATE_KEY);
+  sessionStorage.removeItem(OAUTH_TIMESTAMP_KEY);
+  if (!stored || !storedAt) return 'missing';
+  if (now - storedAt > OAUTH_STATE_MAX_AGE_MS) return 'expired';
+  return returned === stored ? 'valid' : 'mismatch';
 };
 
 const getStoredAccessToken = (): string | null => (isDemoMode() ? DEMO_TOKEN : getToken('access'));

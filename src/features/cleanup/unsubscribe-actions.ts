@@ -10,14 +10,7 @@ import { resolveUnsubscribeAction } from './unsubscribe';
 const senderLabel = (sender: SenderStats): string => sender.name || sender.email;
 
 const composeUnsubscribeMail = (target: MailtoTarget): void => {
-  useAppStore.getState().setCompose({
-    isOpen: true,
-    to: target.to,
-    subject: target.subject,
-    body: target.body,
-    cc: '',
-    isAIComposed: false,
-  });
+  useAppStore.getState().openCompose(target);
   toast.info('Review the unsubscribe email and send it');
 };
 

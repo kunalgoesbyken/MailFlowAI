@@ -52,7 +52,7 @@ export const cleanFilename = (name: string): string => {
   return cleaned || DEFAULT_FILENAME;
 };
 
-const sanitizeMimeType = (value: string): string => {
+export const sanitizeMimeType = (value: string): string => {
   const parts = value.trim().toLowerCase().split('/');
   const valid =
     parts.length === 2 && parts.every((part) => part.length > 0 && Array.from(part).every((char) => MIME_TOKEN_CHARS.has(char)));

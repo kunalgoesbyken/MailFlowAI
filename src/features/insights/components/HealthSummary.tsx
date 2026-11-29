@@ -3,9 +3,9 @@ import { cn } from '@/lib/utils';
 import { HEALTH_LABELS, overallStatus, type HealthCheck, type HealthStatus } from '../health';
 
 const STATUS_STYLE: Record<HealthStatus, { icon: LucideIcon; color: string }> = {
-  good: { icon: CheckCircle2, color: 'text-[#0aac23]' },
-  warning: { icon: AlertTriangle, color: 'text-[#fbb315]' },
-  serious: { icon: AlertOctagon, color: 'text-[#f18a59]' },
+  good: { icon: CheckCircle2, color: 'text-success' },
+  warning: { icon: AlertTriangle, color: 'text-warning' },
+  serious: { icon: AlertOctagon, color: 'text-error-ink' },
 };
 
 function StatusIcon({ status, className }: { status: HealthStatus; className?: string }) {

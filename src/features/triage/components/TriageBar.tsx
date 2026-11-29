@@ -44,7 +44,7 @@ export function TriageBar() {
   };
 
   return (
-    <div className="border-b border-neutral-200 bg-white dark:border-neutral-800 dark:bg-neutral-950">
+    <div className="border-b border-neutral-200 bg-surface dark:border-neutral-800">
       {mode === 'unset' && <TriageNotice />}
       <div className="flex items-center gap-2 px-3 py-1.5">
         <div role="tablist" aria-label="Inbox categories" className="flex min-w-0 flex-1 gap-1 overflow-x-auto">

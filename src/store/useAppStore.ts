@@ -1,18 +1,10 @@
 import { create } from 'zustand';
-import type { AppStore, ComposeState, SearchState } from '@/types/store';
-import { isFolder, type Email, type FilterState, type FolderPaginationState } from '@/types/email';
+import type { AppStore, ComposeDraft, SearchState } from '@/types/store';
+import { isFolder, type Email, type FolderPaginationState } from '@/types/email';
 
 const initialPagination = (): FolderPaginationState => ({ status: 'idle', nextPageToken: null, lastLoadedAt: null });
 
-const initialCompose: ComposeState = {
-  isOpen: false,
-  to: '',
-  subject: '',
-  body: '',
-  cc: '',
-  bcc: '',
-  isAIComposed: false,
-};
+const EMPTY_DRAFT: ComposeDraft = { to: '', subject: '', body: '', cc: '', bcc: '', isAIComposed: false };
 
 const initialSearch: SearchState = { results: [], query: '', timestamp: null, isSearchMode: false };
 
@@ -26,14 +18,13 @@ export const useAppStore = create<AppStore>()((set, get) => ({
   currentView: 'inbox',
   selectedEmailId: null,
   activeThread: null,
-  isThreadLoading: false,
 
   emails: { inbox: [], sent: [] },
   filters: { inbox: {}, sent: {} },
   pagination: { inbox: initialPagination(), sent: initialPagination() },
 
   search: initialSearch,
-  compose: initialCompose,
+  compose: null,
   sortOrder: 'newest',
 
   setUser: (user) => set({ user, isAuthenticated: user !== null }),
@@ -49,7 +40,6 @@ export const useAppStore = create<AppStore>()((set, get) => ({
   setCurrentView: (view) => set({ currentView: view, selectedEmailId: null }),
   setSelectedEmailId: (id) => set({ selectedEmailId: id }),
   setActiveThread: (thread) => set({ activeThread: thread }),
-  setIsThreadLoading: (loading) => set({ isThreadLoading: loading }),
 
   setEmails: (folder, emails) => set((state) => ({ emails: { ...state.emails, [folder]: emails } })),
 
@@ -81,11 +71,6 @@ export const useAppStore = create<AppStore>()((set, get) => ({
       },
     })),
 
-  getCurrentFilters: (): FilterState => {
-    const { currentView, filters } = get();
-    return isFolder(currentView) ? filters[currentView] : {};
-  },
-
   setFilters: (filters) =>
     set((state) =>
       isFolder(state.currentView)
@@ -100,7 +85,6 @@ export const useAppStore = create<AppStore>()((set, get) => ({
 
   setSortOrder: (order) => set({ sortOrder: order }),
 
-  setCompose: (compose) => set({ compose }),
-  openCompose: (draft) => set({ compose: { ...initialCompose, ...draft, isOpen: true } }),
-  resetCompose: () => set({ compose: initialCompose }),
+  openCompose: (draft) => set({ compose: { ...EMPTY_DRAFT, ...draft } }),
+  closeCompose: () => set({ compose: null }),
 }));
