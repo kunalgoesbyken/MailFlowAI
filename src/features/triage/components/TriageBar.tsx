@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { UnderlineTab } from '@/components/ui/underline-tab';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useAppStore } from '@/store';
 import { TRIAGE_CATEGORIES, TRIAGE_META } from '../categories';
 import { countByCategory } from '../selectors';
@@ -38,8 +38,10 @@ export function TriageBar() {
 
   if (!isVisible) return null;
 
-  const selectTab = (tab: TriageTab): void => {
-    setActiveTab(tab);
+  const selectTab = (value: string): void => {
+    const entry = tabs.find(({ tab }) => tab === value);
+    if (!entry) return;
+    setActiveTab(entry.tab);
     setSelectedEmailId(null);
   };
 
@@ -47,25 +49,26 @@ export function TriageBar() {
     <div className="border-b border-neutral-200 bg-surface dark:border-neutral-800">
       {mode === 'unset' && <TriageNotice />}
       <div className="flex items-center gap-2 pr-3">
-        <div role="tablist" aria-label="Inbox categories" className="flex min-w-0 flex-1 overflow-x-auto">
-          {tabs.map(({ tab, name, count }) => {
-            const Icon = TAB_ICONS[tab];
-            return (
-              <UnderlineTab
-                key={tab}
-                id={triageTabId(tab)}
-                aria-controls={TRIAGE_PANEL_ID}
-                selected={activeTab === tab}
-                onClick={() => selectTab(tab)}
-                className="h-12 gap-3 md:h-14 md:min-w-32"
-              >
-                <Icon className="size-5 shrink-0" aria-hidden />
-                {name}
-                {count !== null && <span className="text-xs font-normal tabular-nums text-neutral-600 dark:text-neutral-400">{count}</span>}
-              </UnderlineTab>
-            );
-          })}
-        </div>
+        <Tabs value={activeTab} onValueChange={selectTab} className="min-w-0 flex-1">
+          <TabsList aria-label="Inbox categories" className="overflow-x-auto">
+            {tabs.map(({ tab, name, count }) => {
+              const Icon = TAB_ICONS[tab];
+              return (
+                <TabsTrigger
+                  key={tab}
+                  value={tab}
+                  id={triageTabId(tab)}
+                  aria-controls={TRIAGE_PANEL_ID}
+                  className="h-12 gap-3 md:h-14 md:min-w-32"
+                >
+                  <Icon className="size-5 shrink-0" aria-hidden />
+                  {name}
+                  {count !== null && <span className="text-xs font-normal tabular-nums text-ink-muted">{count}</span>}
+                </TabsTrigger>
+              );
+            })}
+          </TabsList>
+        </Tabs>
         <TriageProgress pending={pending} onStop={stop} onRun={run} />
         <DigestDialog />
         <TriageSettings />

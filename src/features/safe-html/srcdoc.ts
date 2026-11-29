@@ -5,8 +5,8 @@ export type FrameTheme = 'light' | 'dark';
 type Palette = { text: string; muted: string; link: string; border: string; code: string };
 
 const PALETTES: Record<FrameTheme, Palette> = {
-  light: { text: '#18181b', muted: '#71717a', link: '#2563eb', border: '#d4d4d8', code: '#f4f4f5' },
-  dark: { text: '#e4e4e7', muted: '#a1a1aa', link: '#60a5fa', border: '#3f3f46', code: '#27272a' },
+  light: { text: '#1f1f1f', muted: '#4a4e51', link: '#0b57d0', border: '#dadce0', code: '#f1f3f4' },
+  dark: { text: '#e3e3e3', muted: '#c4c7c5', link: '#a8c7fa', border: '#444746', code: '#282a2c' },
 };
 
 const contentSecurityPolicy = (allowRemoteImages: boolean): string =>

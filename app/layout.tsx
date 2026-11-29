@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import { ThemeProvider } from '@/components/theme-provider';
 import { ThemedToaster } from '@/components/ThemedToaster';
+import { TooltipProvider } from '@/components/ui/tooltip';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { ServiceWorkerRegistrar } from '@/features/pwa/ServiceWorkerRegistrar';
 import { APP_DESCRIPTION, APP_ICONS, APP_NAME, THEME_COLOR_DARK, THEME_COLOR_LIGHT } from '@/features/pwa/app-meta';
@@ -29,7 +30,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en" suppressHydrationWarning>
       <body>
         <ThemeProvider>
-          <ErrorBoundary>{children}</ErrorBoundary>
+          <TooltipProvider>
+            <ErrorBoundary>{children}</ErrorBoundary>
+          </TooltipProvider>
           <ThemedToaster />
         </ThemeProvider>
         <ServiceWorkerRegistrar />

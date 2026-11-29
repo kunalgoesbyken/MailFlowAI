@@ -8,7 +8,7 @@ const WORDMARK_TAIL = 'AI';
 
 function Mark({ className }: { className?: string }) {
   return (
-    <svg viewBox="0 0 24 24" role="img" aria-label={BRAND_NAME} className={cn('size-[1.25em] shrink-0 text-accent-600 dark:text-accent-400', className)}>
+    <svg viewBox="0 0 24 24" role="img" aria-label={BRAND_NAME} className={cn('size-[1.25em] shrink-0 text-accent-600', className)}>
       <path fill="currentColor" fillRule="evenodd" d={`${TILE}${RIBBON}`} />
     </svg>
   );

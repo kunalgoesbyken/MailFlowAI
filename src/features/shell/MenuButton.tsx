@@ -1,5 +1,5 @@
 import { Menu } from 'lucide-react';
-import { IconButton } from './IconButton';
+import { IconButton } from '@/components/ui/icon-button';
 
 type MenuButtonProps = {
   onClick: () => void;
