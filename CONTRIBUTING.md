@@ -21,14 +21,11 @@ Run all of these. CI runs the same checks.
 ```bash
 npx tsc --noEmit
 npm run lint
-npm test
 ```
 
 `npm run build` is also run in CI. It is heavy, so run it locally only if your change touches build configuration.
 
-Tests are Vitest files next to the code (`something.test.ts`). They must run offline with no keys. When you fix a bug, add a test that fails without the fix, and check that it does by reverting the fix once.
-
-End-to-end specs live in `e2e/` and drive the demo mailbox with Playwright. CI runs them against `next start`. To run them locally, build once, then run `npx playwright test`. Use roles and labels (`getByRole`, `getByLabel`) in specs, and keep accessible names stable in the UI because the specs rely on them.
+Tests are end-to-end specs in `e2e/`. They drive the demo mailbox with Playwright. CI runs them against `next start`. To run them locally, build once, then run `npx playwright test`. Use roles and labels (`getByRole`, `getByLabel`) in specs, and keep accessible names stable in the UI because the specs rely on them.
 
 ## Code conventions
 

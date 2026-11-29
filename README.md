@@ -127,13 +127,11 @@ Open http://localhost:3000/app?demo=1 for the demo mailbox. To sign in with Goog
 | `npm run dev` | Next.js dev server |
 | `npm run build` / `npm start` | Production build and server |
 | `npm run lint` | ESLint |
-| `npm test` | Vitest unit tests, offline, no keys needed |
-| `npm run test:watch` | Vitest in watch mode |
 | `npx tsc --noEmit` | Type check |
 | `npm run eval` | Assistant tool-calling eval, needs a Groq key |
 | `npx playwright test` | End-to-end specs in `e2e/` against the demo mailbox, after `npm run build` |
 
-CI runs type check, lint, unit tests and a production build on every pull request, then the Playwright specs against `next start` when `playwright.config.ts` is present.
+CI runs type check, lint and a production build on every pull request, then the Playwright specs against `next start` when `playwright.config.ts` is present.
 
 ## Evals
 

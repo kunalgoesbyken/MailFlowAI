@@ -140,9 +140,8 @@ There is no server job runner. Everything below runs in an open tab and stops wh
 
 ## Tests, CI, deploy
 
-- `npm test` runs Vitest unit tests next to the code (`*.test.ts`). They cover the pure logic and the server guards, run offline and need no keys.
 - `e2e/` holds Playwright specs that drive the demo mailbox against a production server.
-- `.github/workflows/ci.yml` runs type check, lint, unit tests and `next build` with dummy environment values. A second job builds the app, installs Chromium and runs `npx playwright test` against `next start` when `playwright.config.ts` is present.
+- `.github/workflows/ci.yml` runs type check, lint and `next build` with dummy environment values. A second job builds the app, installs Chromium and runs `npx playwright test` against `next start` when `playwright.config.ts` is present.
 - Vercel needs no configuration beyond environment variables. The `Dockerfile` builds a standalone server (`NEXT_STANDALONE=1`). See [docs/self-hosting.md](docs/self-hosting.md).
 
 ## Known limitations
