@@ -82,12 +82,12 @@ export function AttachmentList({ attachments }: { attachments?: EmailAttachment[
   if (!attachments?.length) return null;
 
   return (
-    <section aria-label="Attachments" className="mt-4">
-      <p className="mb-2 flex items-center gap-1.5 text-xs font-medium text-neutral-500">
+    <section aria-label="Attachments" className="mt-4 border-t border-neutral-200 pt-3 dark:border-neutral-800">
+      <p className="mb-2 flex items-center gap-1.5 text-xs text-neutral-600 dark:text-neutral-400">
         <Paperclip aria-hidden className="h-3.5 w-3.5" />
         {plural(attachments.length, 'attachment')}
       </p>
-      <ul className="grid gap-2 sm:grid-cols-2">
+      <ul className="flex flex-wrap gap-2">
         {attachments.map((attachment) => {
           const Icon = fileIcon(attachment.mimeType);
           const kind = previewKind(attachment);
@@ -95,9 +95,9 @@ export function AttachmentList({ attachments }: { attachments?: EmailAttachment[
           return (
             <li
               key={attachment.partId}
-              className="flex min-h-11 items-center gap-2 rounded-md border border-neutral-200 px-2 py-1.5 dark:border-neutral-800"
+              className="flex min-h-11 w-full min-w-0 items-center gap-2 rounded-lg border border-neutral-300 px-3 py-1 sm:w-64 dark:border-neutral-700"
             >
-              <Icon className="h-5 w-5 shrink-0 text-neutral-500" aria-hidden />
+              <Icon className="h-5 w-5 shrink-0 text-neutral-600 dark:text-neutral-400" aria-hidden />
               <button
                 type="button"
                 className="min-w-0 flex-1 text-left"
@@ -105,7 +105,7 @@ export function AttachmentList({ attachments }: { attachments?: EmailAttachment[
                 title={attachment.filename}
               >
                 <bdi className="block truncate text-sm">{attachment.filename}</bdi>
-                <span className="block text-xs text-neutral-500">{formatBytes(attachment.size)}</span>
+                <span className="block text-xs text-neutral-600 dark:text-neutral-400">{formatBytes(attachment.size)}</span>
               </button>
               {kind && (
                 <Button
@@ -135,8 +135,8 @@ export function AttachmentList({ attachments }: { attachments?: EmailAttachment[
         <DialogContent className="flex h-[90dvh] max-w-4xl flex-col gap-3 p-4">
           <DialogTitle className="truncate pr-8 text-sm font-medium">{preview?.attachment.filename}</DialogTitle>
           <div className="flex min-h-0 flex-1 items-center justify-center overflow-auto rounded bg-neutral-100 dark:bg-neutral-900">
-            {preview?.status === 'loading' && <Loader2 className="h-5 w-5 animate-spin text-neutral-500" />}
-            {preview?.status === 'error' && <p className="p-6 text-center text-sm text-neutral-500">{preview.message}</p>}
+            {preview?.status === 'loading' && <Loader2 className="h-5 w-5 animate-spin text-neutral-600 dark:text-neutral-400" />}
+            {preview?.status === 'error' && <p className="p-6 text-center text-sm text-neutral-600 dark:text-neutral-400">{preview.message}</p>}
             {preview?.status === 'ready' && preview.kind === 'image' && (
               <img src={preview.url} alt={preview.attachment.filename} className="max-h-full max-w-full object-contain" />
             )}

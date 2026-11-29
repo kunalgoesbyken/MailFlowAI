@@ -19,6 +19,9 @@ import { isEditableLabel, useLabelsStore, type MailLabel } from '../store';
 import { DeleteLabelDialog } from './DeleteLabelDialog';
 import { LabelNameDialog } from './LabelNameDialog';
 
+const ICON_BUTTON =
+  'flex size-6 items-center justify-center rounded-full text-neutral-600 hover:bg-neutral-200/70 pointer-coarse:size-11 dark:text-neutral-400 dark:hover:bg-neutral-800';
+
 type NameDialog = { mode: 'create' } | { mode: 'rename'; label: MailLabel };
 
 export function LabelsSection() {
@@ -89,40 +92,40 @@ export function LabelsSection() {
 
   return (
     <section aria-label="Labels" className="mt-3 flex min-h-0 flex-1 flex-col">
-      <div className="flex items-center gap-1 px-2.5 pb-1">
-        <h2 className="flex-1 text-xs font-medium uppercase tracking-wide text-neutral-500">Labels</h2>
+      <div className="flex items-center gap-1 px-3 pb-1">
+        <h2 className="flex-1 text-sm font-medium text-neutral-700 dark:text-neutral-300">Labels</h2>
         <button
           type="button"
           onClick={() => setShowInternal(!showInternal)}
           aria-pressed={showInternal}
           title={showInternal ? 'Hide system and MailFlow labels' : 'Show system and MailFlow labels'}
           aria-label={showInternal ? 'Hide system and MailFlow labels' : 'Show system and MailFlow labels'}
-          className="rounded p-1 text-neutral-500 hover:bg-neutral-100 dark:hover:bg-neutral-900"
+          className={ICON_BUTTON}
         >
-          {showInternal ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+          {showInternal ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
         </button>
         <button
           type="button"
           onClick={() => setNameDialog({ mode: 'create' })}
           title="New label"
           aria-label="New label"
-          className="rounded p-1 text-neutral-500 hover:bg-neutral-100 dark:hover:bg-neutral-900"
+          className={ICON_BUTTON}
         >
-          <Plus className="h-3.5 w-3.5" />
+          <Plus className="size-4" />
         </button>
       </div>
 
       <ul className="min-h-0 flex-1 overflow-y-auto">
-        {status === 'loading' && labels.length === 0 && <li className="px-2.5 py-1 text-xs text-neutral-500">Loading labels...</li>}
+        {status === 'loading' && labels.length === 0 && <li className="px-6 py-1 text-xs text-neutral-600 dark:text-neutral-400">Loading labels...</li>}
         {status === 'error' && (
-          <li className="px-2.5 py-1 text-xs text-error-ink">
+          <li className="px-6 py-1 text-xs text-error-ink">
             Could not load labels.{' '}
             <button type="button" className="underline" onClick={() => void load()}>
               Retry
             </button>
           </li>
         )}
-        {status === 'ready' && visible.length === 0 && <li className="px-2.5 py-1 text-xs text-neutral-500">No labels yet</li>}
+        {status === 'ready' && visible.length === 0 && <li className="px-6 py-1 text-xs text-neutral-600 dark:text-neutral-400">No labels yet</li>}
         {visible.map((label) => (
           <li key={label.id} className="group flex items-center">
             <button
@@ -131,13 +134,13 @@ export function LabelsSection() {
               aria-current={currentLabelId === label.id ? 'page' : undefined}
               title={label.name}
               className={cn(
-                'flex min-w-0 flex-1 items-center gap-2.5 rounded-md px-2.5 py-1 text-sm',
+                'flex min-h-8 min-w-0 flex-1 items-center gap-4 rounded-e-full ps-6 pe-3 text-sm',
                 currentLabelId === label.id
-                  ? 'bg-neutral-100 font-medium dark:bg-neutral-800'
-                  : 'text-neutral-600 hover:bg-neutral-100 dark:text-neutral-400 dark:hover:bg-neutral-900'
+                  ? 'bg-[var(--nav-active,var(--color-accent-100))] font-semibold dark:bg-[var(--nav-active,var(--color-accent-700))]'
+                  : 'text-neutral-700 hover:bg-neutral-100 dark:text-neutral-300 dark:hover:bg-neutral-900'
               )}
             >
-              <Tag className="h-3.5 w-3.5 shrink-0" />
+              <Tag className="size-4 shrink-0" />
               <span className="truncate">{label.name}</span>
             </button>
             {isEditableLabel(label) && (
@@ -146,9 +149,9 @@ export function LabelsSection() {
                   <button
                     type="button"
                     aria-label={`More actions for ${label.name}`}
-                    className="rounded p-1 text-neutral-500 opacity-0 hover:bg-neutral-100 focus:opacity-100 group-hover:opacity-100 data-[state=open]:opacity-100 dark:hover:bg-neutral-900"
+                    className={cn(ICON_BUTTON, 'opacity-0 focus:opacity-100 group-hover:opacity-100 data-[state=open]:opacity-100')}
                   >
-                    <MoreHorizontal className="h-3.5 w-3.5" />
+                    <MoreHorizontal className="size-4" />
                   </button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">

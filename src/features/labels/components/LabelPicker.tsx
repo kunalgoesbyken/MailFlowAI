@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Minus, Plus, Tag } from 'lucide-react';
 import { toast } from 'sonner';
 import type { Email } from '@/types/email';
+import { plural } from '@/lib/plural';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -22,8 +23,6 @@ type LabelPickerProps = {
   disabled?: boolean;
 };
 
-const messageCount = (count: number): string => (count === 1 ? '1 message' : `${count} messages`);
-
 export function LabelPicker({ emails, disabled }: LabelPickerProps) {
   const labels = useLabelsStore((state) => state.labels);
   const status = useLabelsStore((state) => state.status);
@@ -42,7 +41,7 @@ export function LabelPicker({ emails, disabled }: LabelPickerProps) {
     toggleLabel(emails, label.id)
       .then(() =>
         toast.success(
-          removing ? `Removed "${label.name}" from ${messageCount(emails.length)}` : `Labelled ${messageCount(emails.length)} "${label.name}"`
+          removing ? `Removed "${label.name}" from ${plural(emails.length, 'message')}` : `Labelled ${plural(emails.length, 'message')} "${label.name}"`
         )
       )
       .catch((error: unknown) => toast.error(error instanceof Error ? error.message : 'Could not change labels'));
@@ -92,7 +91,7 @@ export function LabelPicker({ emails, disabled }: LabelPickerProps) {
       <LabelNameDialog
         open={creating}
         title="New label"
-        description={`Creates the label in Gmail and adds it to ${messageCount(emails.length)}.`}
+        description={`Creates the label in Gmail and adds it to ${plural(emails.length, 'message')}.`}
         submitLabel="Create and apply"
         onSubmit={createAndApply}
         onClose={() => setCreating(false)}

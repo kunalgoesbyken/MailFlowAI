@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import {
   DEMO_ACCOUNT,
+  SANDBOX_SCRIPT_BLOCKED,
   emailRow,
   expect,
   goTo,
@@ -129,7 +130,8 @@ test.describe('nothing from the demo is left behind after Exit demo', () => {
     expect(await demoKeys(page)).toEqual([]);
   });
 
-  test('a remote-image allowance granted in the demo does not survive', async ({ demoPage: page }) => {
+  test('a remote-image allowance granted in the demo does not survive', async ({ demoPage: page, consoleGuard }) => {
+    consoleGuard.allow(SANDBOX_SCRIPT_BLOCKED);
     await loadAllPages(page);
     await openEmail(page, 'Phishing sample');
     await page.getByRole('button', { name: 'Always load from alerts@billing-cloudnest.example' }).click();

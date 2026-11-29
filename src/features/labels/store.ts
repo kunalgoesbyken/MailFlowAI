@@ -23,6 +23,9 @@ const isInternalLabel = (label: MailLabel): boolean =>
 
 export const isEditableLabel = (label: MailLabel): boolean => !isInternalLabel(label);
 
+export const appliedLabelsOf = (labels: MailLabel[], emailLabels: string[]): MailLabel[] =>
+  labels.filter((label) => isEditableLabel(label) && emailLabels.includes(label.id));
+
 export const childLabelsOf = (labels: MailLabel[], parent: MailLabel): MailLabel[] =>
   labels.filter((label) => label.id !== parent.id && label.name.startsWith(`${parent.name}${NESTING_SEPARATOR}`));
 

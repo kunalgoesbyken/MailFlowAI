@@ -1,33 +1,28 @@
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 
-const DAY_MS = 24 * 60 * 60 * 1000;
-const WEEKDAY_WINDOW_DAYS = 7;
 const ELLIPSIS = '...';
 const HIGH_SURROGATE_START = 0xd800;
 const HIGH_SURROGATE_END = 0xdbff;
 
 const timeFormat = new Intl.DateTimeFormat(undefined, { timeStyle: 'short' });
-const weekdayFormat = new Intl.DateTimeFormat(undefined, { weekday: 'short' });
 const monthDayFormat = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' });
 const fullDateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'long', timeStyle: 'short' });
-const relativeDayFormat = new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' });
+const shortDateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'short' });
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
-const startOfDay = (date: Date): number => new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
-
-const capitalize = (text: string): string => text.charAt(0).toLocaleUpperCase() + text.slice(1);
+const isSameDay = (a: Date, b: Date): boolean =>
+  a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
 
 export function formatDate(date: Date, now: Date = new Date()): string {
   const value = new Date(date);
-  const daysAgo = Math.round((startOfDay(now) - startOfDay(value)) / DAY_MS);
-  if (daysAgo === 0) return timeFormat.format(value);
-  if (daysAgo === 1) return capitalize(relativeDayFormat.format(-1, 'day'));
-  if (daysAgo > 1 && daysAgo < WEEKDAY_WINDOW_DAYS) return weekdayFormat.format(value);
-  return monthDayFormat.format(value);
+  if (Number.isNaN(value.getTime())) return '';
+  if (isSameDay(value, now)) return timeFormat.format(value);
+  if (value.getFullYear() === now.getFullYear()) return monthDayFormat.format(value);
+  return shortDateFormat.format(value);
 }
 
 export function formatFullDate(date: Date): string {

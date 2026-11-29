@@ -9,6 +9,7 @@ import { DigestDialog } from './DigestDialog';
 import { TriageNotice } from './TriageNotice';
 import { TriageProgress } from './TriageProgress';
 import { TriageSettings } from './TriageSettings';
+import { TAB_ICONS } from './tab-icons';
 
 type TabEntry = { tab: TriageTab; name: string; count: number | null };
 
@@ -46,26 +47,30 @@ export function TriageBar() {
   return (
     <div className="border-b border-neutral-200 bg-surface dark:border-neutral-800">
       {mode === 'unset' && <TriageNotice />}
-      <div className="flex items-center gap-2 px-3 py-1.5">
-        <div role="tablist" aria-label="Inbox categories" className="flex min-w-0 flex-1 gap-1 overflow-x-auto">
-          {tabs.map(({ tab, name, count }) => (
-            <button
-              key={tab}
-              role="tab"
-              type="button"
-              aria-selected={activeTab === tab}
-              onClick={() => selectTab(tab)}
-              className={cn(
-                'flex shrink-0 items-center gap-1.5 rounded-md px-2.5 py-1 text-sm',
-                activeTab === tab
-                  ? 'bg-neutral-100 font-medium dark:bg-neutral-800'
-                  : 'text-neutral-600 hover:bg-neutral-100 dark:text-neutral-400 dark:hover:bg-neutral-900'
-              )}
-            >
-              {name}
-              {count !== null && <span className="text-xs tabular-nums text-neutral-500">{count}</span>}
-            </button>
-          ))}
+      <div className="flex items-center gap-2 px-2 md:px-4">
+        <div role="tablist" aria-label="Inbox categories" className="flex min-w-0 flex-1 overflow-x-auto">
+          {tabs.map(({ tab, name, count }) => {
+            const Icon = TAB_ICONS[tab];
+            return (
+              <button
+                key={tab}
+                role="tab"
+                type="button"
+                aria-selected={activeTab === tab}
+                onClick={() => selectTab(tab)}
+                className={cn(
+                  'flex h-12 shrink-0 items-center gap-3 border-b-[3px] px-4 text-sm md:h-14 md:min-w-32',
+                  activeTab === tab
+                    ? 'border-accent-600 font-medium text-accent-700 dark:border-accent-400 dark:text-accent-400'
+                    : 'border-transparent text-neutral-600 hover:bg-neutral-100 dark:text-neutral-400 dark:hover:bg-neutral-900'
+                )}
+              >
+                <Icon className="size-5 shrink-0" aria-hidden />
+                {name}
+                {count !== null && <span className="text-xs tabular-nums text-neutral-600 dark:text-neutral-400">{count}</span>}
+              </button>
+            );
+          })}
         </div>
         <TriageProgress onStop={stop} onResume={resume} />
         <DigestDialog />

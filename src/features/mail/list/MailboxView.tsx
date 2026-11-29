@@ -13,12 +13,13 @@ export function MailboxView({ emails }: { emails: Email[] }) {
   const folder = !isSearchMode && isFolder(view) ? view : null;
 
   const selectedEmail = emails.find((email) => email.id === selectedEmailId);
-  if (selectedEmail) return <EmailDetail email={selectedEmail} />;
+  if (selectedEmail) return <EmailDetail key={selectedEmail.id} email={selectedEmail} />;
 
   return (
     <EmailList
       emails={emails}
       selectedId={selectedEmailId}
+      folder={folder}
       paging={folder ? { state: pagination[folder], onLoadMore: () => void loadMore(folder) } : undefined}
     />
   );

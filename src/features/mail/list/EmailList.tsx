@@ -1,36 +1,40 @@
 import { memo } from 'react';
-import type { Email, FolderPaginationState } from '@/types/email';
+import type { Email, Folder, FolderPaginationState } from '@/types/email';
 import { Button } from '@/components/ui/button';
-import { BulkBar } from '@/features/bulk/components/BulkBar';
+import { useEnsureLabels } from '@/features/labels/useEnsureLabels';
 import { EmailRow } from './EmailRow';
+import { ListToolbar } from './ListToolbar';
 import { EmptyState, ListSkeleton } from './ListStates';
 
 type EmailListProps = {
   emails: Email[];
   selectedId: string | null;
+  folder: Folder | null;
   paging?: { state: FolderPaginationState; onLoadMore: () => void };
 };
 
-export const EmailList = memo(function EmailList({ emails, selectedId, paging }: EmailListProps) {
+export const EmailList = memo(function EmailList({ emails, selectedId, folder, paging }: EmailListProps) {
+  useEnsureLabels();
   const isLoading = paging?.state.status === 'loading';
-
-  if (isLoading && emails.length === 0) return <ListSkeleton />;
-  if (emails.length === 0) return <EmptyState />;
+  const hasMore = !!paging?.state.nextPageToken;
 
   return (
-    <div className="h-full overflow-y-auto">
-      <BulkBar emails={emails} />
-      {emails.map((email) => (
-        <EmailRow key={email.id} email={email} isSelected={selectedId === email.id} />
-      ))}
-
-      {!!paging?.state.nextPageToken && (
-        <div className="p-3 text-center">
-          <Button variant="outline" onClick={paging.onLoadMore} disabled={isLoading}>
-            {isLoading ? 'Loading...' : `Load more (${emails.length.toLocaleString()} loaded)`}
-          </Button>
-        </div>
-      )}
+    <div className="flex h-full flex-col">
+      <ListToolbar emails={emails} folder={folder} hasMore={hasMore} />
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        {isLoading && emails.length === 0 && <ListSkeleton />}
+        {!isLoading && emails.length === 0 && <EmptyState />}
+        {emails.map((email) => (
+          <EmailRow key={email.id} email={email} isSelected={selectedId === email.id} />
+        ))}
+        {paging && hasMore && (
+          <div className="p-3 text-center">
+            <Button variant="outline" onClick={paging.onLoadMore} disabled={isLoading}>
+              {isLoading ? 'Loading...' : `Load more (${emails.length.toLocaleString()} loaded)`}
+            </Button>
+          </div>
+        )}
+      </div>
     </div>
   );
 });
