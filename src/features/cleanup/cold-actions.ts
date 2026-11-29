@@ -1,7 +1,8 @@
 import { toast } from 'sonner';
+import { plural } from '@/lib/plural';
 import { COLD_LABEL_NAME } from './actions';
 import { borderlineForAi, toColdCandidate, type ColdRow } from './cold';
-import { plural, toastError } from './feedback';
+import { toastError } from './feedback';
 import { runLabelChange } from './label-change';
 import type { Plan } from './plan';
 import { cleanupService } from './service';

@@ -44,11 +44,10 @@ function ScanProgressBar({ progress }: { progress: ScanProgress }) {
 }
 
 export function ScanBar({ oldestMs }: { oldestMs: number | null }) {
-  const status = useInsightsStore((state) => state.status);
-  const progress = useInsightsStore((state) => state.progress);
+  const scan = useInsightsStore((state) => state.scan);
   const snapshot = useInsightsStore((state) => state.snapshot);
   const sampleSize = useInsightsStore((state) => state.sampleSize);
-  const scanning = status === 'scanning';
+  const scanning = scan.status === 'scanning';
 
   return (
     <div className="flex flex-col gap-2 border-b border-neutral-200 px-4 py-3 dark:border-neutral-800">
@@ -75,14 +74,14 @@ export function ScanBar({ oldestMs }: { oldestMs: number | null }) {
             Cancel
           </Button>
         ) : (
-          <Button size="sm" variant={snapshot ? 'outline' : 'default'} disabled={status === 'loading'} onClick={() => void startScan()}>
-            {status === 'loading' ? <Loader2 className="animate-spin" /> : <RefreshCw />}
+          <Button size="sm" variant={snapshot ? 'outline' : 'default'} disabled={scan.status === 'loading'} onClick={() => void startScan()}>
+            {scan.status === 'loading' ? <Loader2 className="animate-spin" /> : <RefreshCw />}
             {snapshot ? 'Rescan' : 'Scan mailbox'}
           </Button>
         )}
       </div>
 
-      {scanning && progress && <ScanProgressBar progress={progress} />}
+      {scan.status === 'scanning' && <ScanProgressBar progress={scan.progress} />}
 
       {snapshot && (
         <p className="text-xs text-neutral-500 dark:text-neutral-400">

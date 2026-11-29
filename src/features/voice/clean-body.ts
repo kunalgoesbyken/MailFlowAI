@@ -1,32 +1,8 @@
 import type { Email } from '@/types/email';
 import { htmlToText } from './html-text';
+import { QUOTE_MARKER, isAttribution, isOriginalMessageMarker, isSignatureDelimiter } from './quote-markers';
 import { splitQuote } from './reply-compose';
 import { cleanMultiline, stripUnsafe } from './text';
-
-const QUOTE_MARKER = '>';
-const SIGNATURE_DELIMITER = '--';
-const ATTRIBUTION_ENDINGS = [':', '：'];
-const ORIGINAL_MESSAGE_FENCE = '-----';
-const OUTLOOK_RULE_CHAR = '_';
-const OUTLOOK_RULE_MIN_LENGTH = 20;
-
-const isSignatureDelimiter = (line: string): boolean => line.trimEnd() === SIGNATURE_DELIMITER;
-
-const isOriginalMessageMarker = (line: string): boolean => {
-  const trimmed = line.trim();
-  const title = trimmed.slice(ORIGINAL_MESSAGE_FENCE.length, -ORIGINAL_MESSAGE_FENCE.length);
-  const fenced =
-    trimmed.startsWith(ORIGINAL_MESSAGE_FENCE) &&
-    trimmed.endsWith(ORIGINAL_MESSAGE_FENCE) &&
-    Array.from(title).some((char) => char !== ORIGINAL_MESSAGE_FENCE[0] && char.trim() !== '');
-  const rule = trimmed.length >= OUTLOOK_RULE_MIN_LENGTH && Array.from(trimmed).every((char) => char === OUTLOOK_RULE_CHAR);
-  return fenced || rule;
-};
-
-const isAttribution = (line: string): boolean => {
-  const trimmed = line.trimEnd();
-  return ATTRIBUTION_ENDINGS.some((ending) => trimmed.endsWith(ending));
-};
 
 const ownLines = (text: string): string[] => {
   const lines = splitQuote(text).own.split('\n');

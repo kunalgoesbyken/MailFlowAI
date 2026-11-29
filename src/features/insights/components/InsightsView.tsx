@@ -63,7 +63,7 @@ function SenderFigure({ title, subtitle, senders, empty }: { title: string; subt
 
 function InsightsBody({ insights }: { insights: Insights }) {
   const snapshot = useInsightsStore((state) => state.snapshot);
-  const scanning = useInsightsStore((state) => state.status === 'scanning');
+  const scanning = useInsightsStore((state) => state.scan.status === 'scanning');
   const checks = useMemo(() => buildHealthChecks(insights), [insights]);
   const firstCovered = insights.days.findIndex((day) => day.covered);
 
@@ -173,7 +173,7 @@ function InsightsBody({ insights }: { insights: Insights }) {
 export function InsightsView() {
   const account = useAppStore((state) => state.user?.emailAddress.toLowerCase() ?? null);
   const snapshot = useInsightsStore((state) => state.snapshot);
-  const status = useInsightsStore((state) => state.status);
+  const status = useInsightsStore((state) => state.scan.status);
   const error = useInsightsStore((state) => state.error);
   const notice = useInsightsStore((state) => state.notice);
   const insights = useMemo(() => (snapshot ? computeInsights(snapshot) : null), [snapshot]);

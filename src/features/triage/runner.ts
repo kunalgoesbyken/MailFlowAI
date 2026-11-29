@@ -2,21 +2,13 @@ import type { TriageCategory, TriageEmailInput } from './categories';
 import type { TriageResult } from './schemas';
 import type { TriageProgress } from './store';
 
-export type RunnerConfig = {
-  batchSize: number;
-  intervalMs: number;
-  baseBackoffMs: number;
-  maxBackoffMs: number;
-  maxFailures: number;
-};
-
-const DEFAULT_RUNNER_CONFIG: RunnerConfig = {
+const RUN_PACE = {
   batchSize: 15,
   intervalMs: 4000,
   baseBackoffMs: 5000,
   maxBackoffMs: 60_000,
   maxFailures: 5,
-};
+} as const;
 
 export type RunnerDeps = {
   loadLabels: () => Promise<void>;
@@ -25,10 +17,9 @@ export type RunnerDeps = {
   assign: (ids: string[], category: TriageCategory) => Promise<void>;
   markAttempted: (ids: string[]) => void;
   report: (progress: Partial<TriageProgress>) => void;
-  sleep: (ms: number, signal: AbortSignal) => Promise<void>;
 };
 
-export const sleep = (ms: number, signal: AbortSignal): Promise<void> =>
+const sleep = (ms: number, signal: AbortSignal): Promise<void> =>
   new Promise((resolve) => {
     if (signal.aborted) {
       resolve();
@@ -51,14 +42,10 @@ const groupByCategory = (results: TriageResult[]): Map<TriageCategory, string[]>
   return groups;
 };
 
-const backoffDelay = (failures: number, config: RunnerConfig): number =>
-  Math.min(config.maxBackoffMs, config.baseBackoffMs * 2 ** (failures - 1));
+const backoffDelay = (failures: number): number =>
+  Math.min(RUN_PACE.maxBackoffMs, RUN_PACE.baseBackoffMs * 2 ** (failures - 1));
 
-export const runTriage = async (
-  deps: RunnerDeps,
-  signal: AbortSignal,
-  config: RunnerConfig = DEFAULT_RUNNER_CONFIG
-): Promise<void> => {
+export const runTriage = async (deps: RunnerDeps, signal: AbortSignal): Promise<void> => {
   let done = 0;
   let failures = 0;
   deps.report({ status: 'running', done, total: 0, message: null });
@@ -67,7 +54,7 @@ export const runTriage = async (
     try {
       await deps.loadLabels();
       if (signal.aborted) return;
-      const { batch, remaining } = deps.nextBatch(config.batchSize);
+      const { batch, remaining } = deps.nextBatch(RUN_PACE.batchSize);
       if (batch.length === 0) break;
       deps.report({ status: 'running', total: done + remaining, message: null });
 
@@ -81,11 +68,11 @@ export const runTriage = async (
       done += batch.length;
       failures = 0;
       deps.report({ done });
-      await deps.sleep(config.intervalMs, signal);
+      await sleep(RUN_PACE.intervalMs, signal);
     } catch (error) {
       if (signal.aborted) return;
       failures += 1;
-      if (failures >= config.maxFailures) {
+      if (failures >= RUN_PACE.maxFailures) {
         deps.report({
           status: 'error',
           message: error instanceof Error ? error.message : 'Triage failed',
@@ -93,7 +80,7 @@ export const runTriage = async (
         return;
       }
       deps.report({ status: 'backoff', message: 'Waiting before retrying' });
-      await deps.sleep(backoffDelay(failures, config), signal);
+      await sleep(backoffDelay(failures), signal);
       if (signal.aborted) return;
       deps.report({ status: 'running', message: null });
     }

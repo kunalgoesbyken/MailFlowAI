@@ -1,11 +1,11 @@
 import { aiPost } from '@/lib/ai-client';
+import { runPool } from '@/lib/pool';
 import { getValidAccessToken } from '@/services/auth';
 import { isDemoMode } from '@/features/demo/is-demo';
 import { BATCH_MODIFY_LIMIT, createCleanupApi, type CleanupApi } from '@/services/gmail/cleanup';
 import { COLD_LABEL_NAME, chunk } from './actions';
 import { RECIPIENT_HEADERS, SCAN_HEADERS, parseRecipientKeys, parseScannedMessage } from './parse-message';
 import { COLD_AI_LIMITS } from './limits';
-import { runPool } from './pool';
 import type { CleanupService } from './service';
 import type { ChangeOutcome, ColdVerdict, ScannedMessage, UnsubscribeResult } from './types';
 

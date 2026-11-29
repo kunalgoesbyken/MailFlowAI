@@ -1,4 +1,5 @@
 import { Button } from '@/components/ui/button';
+import { plural } from '@/lib/plural';
 import {
   Dialog,
   DialogContent,
@@ -34,7 +35,7 @@ export function FollowUpDialog({ followUp, count, busy, onClose, planFor }: Foll
           <DialogTitle>Unsubscribed from {followUp?.name}</DialogTitle>
           <DialogDescription>
             {count > 0
-              ? `${count} ${count === 1 ? 'message' : 'messages'} from this sender ${count === 1 ? 'is' : 'are'} still in your inbox. Clear them out too?`
+              ? `${plural(count, 'message')} from this sender ${count === 1 ? 'is' : 'are'} still in your inbox. Clear them out too?`
               : 'No messages from this sender are left in your inbox.'}
           </DialogDescription>
         </DialogHeader>

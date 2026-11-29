@@ -1,9 +1,9 @@
 import { useCallback, useMemo } from 'react';
 import { toast } from 'sonner';
+import { plural } from '@/lib/plural';
 import { BULK_ACTIONS, type BulkActionKind } from './actions';
 import { buildColdRows, type ColdRow } from './cold';
 import { analyzeCold, askAiAboutBorderline, planColdLabel } from './cold-actions';
-import { plural } from './feedback';
 import { runLabelChange } from './label-change';
 import type { Plan } from './plan';
 import { cancelScan, startScan } from './scan';

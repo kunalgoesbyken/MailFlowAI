@@ -3,6 +3,7 @@ import { Download, Eye, Loader2, Paperclip } from 'lucide-react';
 import { toast } from 'sonner';
 import type { EmailAttachment } from '@/types/email';
 import { Button } from '@/components/ui/button';
+import { plural } from '@/lib/plural';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { fetchAttachmentBytes, saveBytes } from '../fetch';
 import { fileIcon } from '../file-icon';
@@ -84,7 +85,7 @@ export function AttachmentList({ attachments }: { attachments?: EmailAttachment[
     <section aria-label="Attachments" className="mt-4">
       <p className="mb-2 flex items-center gap-1.5 text-xs font-medium text-neutral-500">
         <Paperclip aria-hidden className="h-3.5 w-3.5" />
-        {attachments.length.toLocaleString()} {attachments.length === 1 ? 'attachment' : 'attachments'}
+        {plural(attachments.length, 'attachment')}
       </p>
       <ul className="grid gap-2 sm:grid-cols-2">
         {attachments.map((attachment) => {
