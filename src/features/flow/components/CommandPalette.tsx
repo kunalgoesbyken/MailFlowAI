@@ -143,7 +143,7 @@ function PaletteBody({ onOpenEmail }: { onOpenEmail: (email: Email) => void }) {
       onValueChange={setSelected}
       onKeyDown={handleKeyDown}
     >
-      <div className="flex items-center gap-2 border-b border-line px-4">
+      <div className="flex h-16 items-center gap-2 border-b border-line pl-3 pr-14">
         {nested && <span className="shrink-0 rounded bg-chip px-1.5 py-0.5 text-xs">{nested.title}</span>}
         <CommandPrimitive.Input
           autoFocus
@@ -153,11 +153,11 @@ function PaletteBody({ onOpenEmail }: { onOpenEmail: (email: Email) => void }) {
             setSelected('');
           }}
           placeholder={nested ? 'Filter...' : 'Type a command or search your email'}
-          className="h-12 w-full bg-transparent text-sm placeholder:text-ink-muted pointer-coarse:text-base"
+          className="h-10 w-full rounded-md bg-transparent px-3 text-sm placeholder:text-ink-muted pointer-coarse:h-11 pointer-coarse:text-base"
         />
       </div>
 
-      <CommandPrimitive.List label="Results" className="max-h-80 overflow-y-auto p-1">
+      <CommandPrimitive.List label="Results" className="max-h-80 overflow-y-auto p-2">
         {items.map((item) => (
           <CommandPrimitive.Item
             key={item.key}
