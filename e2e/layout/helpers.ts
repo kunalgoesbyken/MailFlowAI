@@ -773,11 +773,21 @@ export async function waitForInbox(page: Page): Promise<void> {
 
 export async function settle(page: Page): Promise<void> {
   await page.evaluate(async () => {
+    const isInViewport = (img: HTMLImageElement) => {
+      const rect = img.getBoundingClientRect();
+      return rect.bottom > 0 && rect.right > 0 && rect.top < innerHeight && rect.left < innerWidth;
+    };
     await document.fonts.ready;
     await Promise.all(
       Array.from(document.images)
-        .filter((img) => !img.complete)
-        .map((img) => new Promise((resolve) => img.addEventListener('loadend', resolve, { once: true })))
+        .filter((img) => !img.complete && isInViewport(img))
+        .map(
+          (img) =>
+            new Promise((resolve) => {
+              img.addEventListener('load', resolve, { once: true });
+              img.addEventListener('error', resolve, { once: true });
+            })
+        )
     );
     await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
   });
