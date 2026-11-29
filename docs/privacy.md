@@ -17,7 +17,7 @@ MailFlowAI has no database and no analytics. This page lists what is kept where 
 | Other signed-in accounts | Browser `sessionStorage` (`mailflow_parked_accounts`, `mailflow_active_account`) | Address and tokens of up to two more accounts, so you can switch without signing in again. Cleared like the tokens above. |
 | Groq API key you pasted | Browser `localStorage` (`mailflow_groq_key`) | Sent to the MailFlowAI server in the `x-groq-key` header on AI requests, used for that request only, never stored server side. |
 | Writing style profile | Browser `localStorage` (`mailflow-voice-profile:<account>`) | Summary of habits such as greeting and sign-off, one per account. Not the raw samples. |
-| Snippets | Browser `localStorage` (`mailflow-snippets`, `mailflow-snippets-demo` in the demo) | Your trigger and text pairs. Shared by all accounts in this browser. |
+| Snippets | Browser `localStorage` (`mailflow-snippets`, `mailflow-snippets-demo` in the demo) | Your trigger and text pairs, stored per account. |
 | Triage settings | Browser `localStorage` (`mailflow-triage:<account>`) | On or off, and when you last opened the digest, one per account. |
 | Remote image choices | Browser `localStorage` (`mailflow-remote-images`) | Pairs of account and sender address for which you chose to load images. |
 | Pending sign-out cleanup | Browser `localStorage` (`mailflow-accounts-pending-clear`) | Addresses whose local data is still being removed after a sign-out, so the removal can finish on the next start. |
@@ -70,7 +70,7 @@ The cleanup scan itself (sender grouping, unsubscribe parsing), rule matching an
 
 ## Revoking and deleting
 
-- Sign out in the app to clear tokens from `sessionStorage` and the data this browser saved for that account: saved inbox, snoozes, reminders, rules, insights, triage and style settings, and remote image choices. Snippets are not tied to an account and stay.
+- Sign out in the app to clear tokens from `sessionStorage` and the data this browser saved for that account: saved inbox, snoozes, reminders, rules, insights, triage and style settings, snippets, and remote image choices.
 - Revoke access at https://myaccount.google.com/permissions.
 - Remove local data by clearing site data for the app's origin.
 - Remove labels by deleting `MailFlow/*` in Gmail settings.

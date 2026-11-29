@@ -746,7 +746,7 @@ export async function routeGmail(page: Page, mailbox: MockMailbox): Promise<void
   await page.route(`${GMAIL_API}**`, handle);
 }
 
-export const emailRows = (page: Page): Locator => page.locator('#main-content [role="button"][aria-selected]');
+export const emailRows = (page: Page): Locator => page.locator('#main-content').getByTestId('email-row');
 export const mainRegion = (page: Page): Locator => page.locator('#main-content');
 export const sidebar = (page: Page): Locator => page.locator('aside').filter({ has: page.locator('nav') });
 export const sidebarNav = (page: Page): Locator => sidebar(page).locator('nav');

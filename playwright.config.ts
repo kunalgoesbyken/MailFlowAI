@@ -2,6 +2,7 @@ import { defineConfig, devices, type Project } from '@playwright/test';
 
 const BASE_URL = 'http://localhost:3000';
 const FUNCTIONAL_SPECS = /functional[\\/].*\.spec\.ts$/;
+const LAYOUT_SPECS = /layout[\\/].*\.spec\.ts$/;
 const allBrowsers = Boolean(process.env.E2E_ALL_BROWSERS);
 
 const chromiumProjects: Project[] = [
@@ -24,6 +25,11 @@ const chromiumProjects: Project[] = [
     name: 'tablet',
     testMatch: FUNCTIONAL_SPECS,
     use: { ...devices['iPad (gen 7)'], browserName: 'chromium' },
+  },
+  {
+    name: 'layout',
+    testMatch: LAYOUT_SPECS,
+    use: { ...devices['Desktop Chrome'] },
   },
 ];
 
