@@ -18,7 +18,16 @@ export type SearchState = {
   isSearchMode: boolean;
 };
 
+export type QueryMatches = {
+  folder: Folder | null;
+  phrase: string;
+  emails: Email[];
+  nextPageToken: string | null;
+  loading: boolean;
+};
+
 export type ComposeDraft = {
+  draftKey: string;
   to: string;
   subject: string;
   body: string;
@@ -43,6 +52,7 @@ export type AppState = {
   pagination: Record<Folder, FolderPaginationState>;
 
   search: SearchState;
+  queryMatches: QueryMatches;
   compose: ComposeDraft | null;
   unsentDraft: ComposeDraft | null;
   sortOrder: SortOrder;
@@ -66,6 +76,8 @@ type AppActions = {
 
   setSearchResults: (results: Email[], query: string) => void;
   clearSearch: () => void;
+  setQueryMatches: (matches: QueryMatches) => void;
+  clearQueryMatches: () => void;
 
   setSortOrder: (order: SortOrder) => void;
 

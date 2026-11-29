@@ -41,3 +41,13 @@ export const subscribeCommands = (listener: () => void): (() => void) => {
     listeners.delete(listener);
   };
 };
+
+const GROUP_ORDER = ['Compose', 'Email', 'Go to', 'Search', 'Labels', 'Insights', 'Automations', 'Snippets', 'View', 'Accounts', 'Settings'];
+
+const groupRank = (group: string): number => {
+  const rank = GROUP_ORDER.indexOf(group);
+  return rank === -1 ? GROUP_ORDER.length : rank;
+};
+
+export const byGroupOrder = (commands: Command[]): Command[] =>
+  [...commands].sort((a, b) => groupRank(a.group) - groupRank(b.group));

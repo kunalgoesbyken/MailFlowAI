@@ -1,12 +1,22 @@
 import { create } from 'zustand';
-import type { AppState, AppStore, ComposeDraft, ComposeExit, SearchState } from './types';
-import { isFolder, type Email, type FolderPaginationState } from '@/types/email';
+import type { AppState, AppStore, ComposeDraft, ComposeExit, QueryMatches, SearchState } from './types';
+import { FOLDERS, isFolder, mapFolders, type Email, type FolderPaginationState } from '@/types/email';
 
 const initialPagination = (): FolderPaginationState => ({ status: 'idle', nextPageToken: null, lastLoadedAt: null });
 
-const EMPTY_DRAFT: ComposeDraft = { to: '', subject: '', body: '', cc: '', bcc: '', isAIComposed: false };
+const blankDraft = (): ComposeDraft => ({
+  draftKey: crypto.randomUUID(),
+  to: '',
+  subject: '',
+  body: '',
+  cc: '',
+  bcc: '',
+  isAIComposed: false,
+});
 
 const initialSearch: SearchState = { results: [], query: '', timestamp: null, isSearchMode: false };
+
+const NO_MATCHES: QueryMatches = { folder: null, phrase: '', emails: [], nextPageToken: null, loading: false };
 
 const unsentAfter = (state: AppStore, exit: ComposeExit): ComposeDraft | null => {
   if (exit.kind === 'edited') return exit.draft;
@@ -25,11 +35,12 @@ const initialState = (): AppState => ({
   selectedEmailId: null,
   activeThread: null,
 
-  emails: { inbox: [], sent: [] },
-  filters: { inbox: {}, sent: {} },
-  pagination: { inbox: initialPagination(), sent: initialPagination() },
+  emails: mapFolders(() => []),
+  filters: mapFolders(() => ({})),
+  pagination: mapFolders(initialPagination),
 
   search: initialSearch,
+  queryMatches: NO_MATCHES,
   compose: null,
   unsentDraft: null,
   sortOrder: 'newest',
@@ -50,17 +61,17 @@ export const useAppStore = create<AppStore>()((set, get) => ({
 
   updateEmail: (id, updates) =>
     set((state) => {
-      const inbox = patchList(state.emails.inbox, id, updates);
-      const sent = patchList(state.emails.sent, id, updates);
+      const emails = mapFolders((folder) => patchList(state.emails[folder], id, updates));
       const results = patchList(state.search.results, id, updates);
+      const matches = patchList(state.queryMatches.emails, id, updates);
+      const foldersUnchanged = FOLDERS.every((folder) => emails[folder] === state.emails[folder]);
 
-      if (inbox === state.emails.inbox && sent === state.emails.sent && results === state.search.results) {
-        return state;
-      }
+      if (foldersUnchanged && results === state.search.results && matches === state.queryMatches.emails) return state;
 
       return {
-        emails: { inbox, sent },
+        emails: foldersUnchanged ? state.emails : emails,
         search: results === state.search.results ? state.search : { ...state.search, results },
+        queryMatches: matches === state.queryMatches.emails ? state.queryMatches : { ...state.queryMatches, emails: matches },
       };
     }),
 
@@ -87,10 +98,12 @@ export const useAppStore = create<AppStore>()((set, get) => ({
 
   setSearchResults: (results, query) => set({ search: { results, query, timestamp: Date.now(), isSearchMode: true } }),
   clearSearch: () => set({ search: initialSearch }),
+  setQueryMatches: (queryMatches) => set({ queryMatches }),
+  clearQueryMatches: () => set((state) => (state.queryMatches === NO_MATCHES ? state : { queryMatches: NO_MATCHES })),
 
   setSortOrder: (order) => set({ sortOrder: order }),
 
   openCompose: (draft) =>
-    set((state) => ({ compose: draft ? { ...EMPTY_DRAFT, ...draft } : (state.unsentDraft ?? EMPTY_DRAFT) })),
+    set((state) => ({ compose: draft ? { ...blankDraft(), ...draft } : (state.unsentDraft ?? blankDraft()) })),
   closeCompose: (exit) => set((state) => ({ compose: null, unsentDraft: unsentAfter(state, exit) })),
 }));

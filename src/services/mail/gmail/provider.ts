@@ -67,6 +67,18 @@ export const createGmailProvider = (token: string): MailProvider => {
     },
 
     attachment: ({ messageId, attachmentId }) => gmail.getAttachment(messageId, attachmentId),
+
+    async draftIds(messageIds) {
+      const wanted = new Set(messageIds);
+      const found = new Map<string, string>();
+      let cursor: string | undefined;
+      do {
+        const page = await gmail.listDrafts(cursor);
+        for (const { id, message } of page.drafts ?? []) if (wanted.has(message.id)) found.set(message.id, id);
+        cursor = found.size < wanted.size ? page.nextPageToken : undefined;
+      } while (cursor);
+      return found;
+    },
   };
 
   const writer: MailWriter = {
@@ -78,6 +90,19 @@ export const createGmailProvider = (token: string): MailProvider => {
           outcome.done.push(...batch);
         } catch {
           outcome.failed.push(...batch);
+        }
+      }
+      return outcome;
+    },
+
+    async deleteForever(ids) {
+      const outcome: ModifyOutcome = { done: [], failed: [], moved: new Map() };
+      for (const id of ids) {
+        try {
+          await gmail.deleteMessage(id);
+          outcome.done.push(id);
+        } catch {
+          outcome.failed.push(id);
         }
       }
       return outcome;

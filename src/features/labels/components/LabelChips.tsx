@@ -1,8 +1,8 @@
-import { toast } from 'sonner';
 import type { Email } from '@/types/email';
 import { toastError } from '@/lib/error-message';
 import { Tag } from '@/components/ui/chip';
 import { changeLabels } from '@/features/bulk/ops';
+import { showUndoToast } from '@/features/bulk/undo';
 import { useProviderCapabilities } from '@/features/mail/useProviderCapabilities';
 import { appliedLabelsOf, useLabelsStore } from '../store';
 import { useEnsureLabels } from '../useEnsureLabels';
@@ -17,7 +17,7 @@ export function LabelChips({ email }: { email: Email }) {
 
   const remove = (labelId: string, name: string): void => {
     changeLabels([email], { add: [], remove: [labelId] })
-      .then(() => toast.success(`Removed "${name}"`))
+      .then((revert) => showUndoToast(`Removed "${name}"`, revert))
       .catch((error: unknown) => toastError(error, 'Could not remove the label'));
   };
 

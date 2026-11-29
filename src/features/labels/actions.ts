@@ -1,6 +1,7 @@
 import { useAppStore } from '@/store';
+import { allLoadedEmails } from '@/store/loaded-emails';
 import type { Email } from '@/types/email';
-import { changeLabels } from '@/features/bulk/ops';
+import { changeLabels, type Revert } from '@/features/bulk/ops';
 import { getCapabilities, getMailProvider } from '@/features/flow/mail-service';
 import { LABEL_PREFIX } from '@/features/triage/categories';
 import { endLabelSearch, renameLabelSearch } from '@/features/search/run';
@@ -27,13 +28,13 @@ export const createLabel = async (raw: string): Promise<MailLabel> => {
   return { id: created.id, name: created.name, type: 'user' };
 };
 
-const moveToFolder = (emails: Email[], folderId: string): Promise<void> => {
+const moveToFolder = (emails: Email[], folderId: string): Promise<Revert> => {
   const { labels } = useLabelsStore.getState();
   const previous = emails.flatMap((email) => appliedLabelsOf(labels, email.labels)).map((label) => label.id);
   return changeLabels(emails, { add: [folderId], remove: [...new Set(previous)].filter((id) => id !== folderId) });
 };
 
-export const addLabel = (emails: Email[], labelId: string): Promise<void> =>
+export const addLabel = (emails: Email[], labelId: string): Promise<Revert> =>
   getCapabilities().multiLabel ? changeLabels(emails, { add: [labelId], remove: [] }) : moveToFolder(emails, labelId);
 
 export const renameLabel = async (label: MailLabel, raw: string): Promise<RenameResult> => {
@@ -65,7 +66,7 @@ export const deleteLabel = async (label: MailLabel): Promise<void> => {
   await labels.remove(label.id);
 
   const app = useAppStore.getState();
-  const copies = [...app.emails.inbox, ...app.emails.sent, ...app.search.results];
+  const copies = allLoadedEmails(app);
   const touched = new Set<string>();
   for (const email of copies) {
     if (touched.has(email.id) || !email.labels.includes(label.id)) continue;

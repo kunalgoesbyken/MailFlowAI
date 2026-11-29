@@ -1,17 +1,27 @@
 import { toast } from 'sonner';
 import { useAppStore } from '@/store';
+import { allLoadedEmails } from '@/store/loaded-emails';
+import { useMultiSelect } from '@/features/bulk/multi-select';
 import type { Email } from '@/types/email';
 import { SYSTEM_LABEL } from '@/services/mail/system-labels';
 import { useFlowStore } from './flow-store';
 
 export const findEmail = (emailId: string): Email | null => {
-  const { emails, search, activeThread } = useAppStore.getState();
-  return [...emails.inbox, ...emails.sent, ...search.results, ...(activeThread ?? [])].find((email) => email.id === emailId) ?? null;
+  return allLoadedEmails(useAppStore.getState()).find((email) => email.id === emailId) ?? null;
 };
 
 export const getSelectedEmail = (): Email | null => {
   const { selectedEmailId } = useAppStore.getState();
   return selectedEmailId ? findEmail(selectedEmailId) : null;
+};
+
+export const getActionTargets = (): Email[] => {
+  const selectedIds = useMultiSelect.getState().ids;
+  if (selectedIds.size === 0) {
+    const open = getSelectedEmail();
+    return open ? [open] : [];
+  }
+  return [...selectedIds].flatMap((emailId) => findEmail(emailId) ?? []);
 };
 
 export const canSnooze = (email: Email | null): boolean => !!email && email.labels.includes(SYSTEM_LABEL.inbox);

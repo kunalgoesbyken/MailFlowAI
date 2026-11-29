@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { Minus, Plus, Tag } from 'lucide-react';
-import { toast } from 'sonner';
 import type { Email } from '@/types/email';
 import { toastError } from '@/lib/error-message';
 import { plural } from '@/lib/plural';
@@ -16,7 +15,8 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { IconButton } from '@/components/ui/icon-button';
-import { toggleLabel } from '@/features/bulk/ops';
+import { toggleLabel, type Revert } from '@/features/bulk/ops';
+import { showUndoToast } from '@/features/bulk/undo';
 import { useProviderCapabilities } from '@/features/mail/useProviderCapabilities';
 import { addLabel, createLabel } from '../actions';
 import { isEditableLabel, useLabelsStore, type MailLabel } from '../store';
@@ -43,9 +43,9 @@ export function LabelPicker({ emails, disabled }: LabelPickerProps) {
   const messages = plural(emails.length, 'message');
   const sharedFolder = editable.find((label) => emails.every((email) => email.labels.includes(label.id)));
 
-  const report = (done: Promise<void>, success: string): void => {
+  const report = (done: Promise<Revert>, success: string): void => {
     done
-      .then(() => toast.success(success))
+      .then((revert) => showUndoToast(success, revert))
       .catch((error: unknown) => toastError(error, 'Could not change labels'));
   };
 
@@ -79,7 +79,7 @@ export function LabelPicker({ emails, disabled }: LabelPickerProps) {
         <DropdownMenuTrigger asChild>
           <IconButton icon={Tag} label="Labels" disabled={disabled || emails.length === 0} />
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="max-h-80 w-56 overflow-y-auto">
+        <DropdownMenuContent align="start" collisionPadding={8} className="max-h-80 w-56 overflow-y-auto">
           <DropdownMenuLabel>{multiLabel ? 'Labels' : 'Move to folder'}</DropdownMenuLabel>
           {status === 'loading' && labels.length === 0 && <p className="px-2 py-1.5 text-sm text-ink-muted">Loading labels...</p>}
           {status === 'error' && <p className="px-2 py-1.5 text-sm text-error">Could not load labels</p>}

@@ -1,6 +1,8 @@
 import { create } from 'zustand';
 import { useAppStore } from '@/store';
 import { getMailProvider } from '@/features/flow/mail-service';
+import { FOLDER_META } from '@/features/mail/folders';
+import { systemLabelName } from '@/services/mail/system-labels';
 import { LABEL_PREFIX } from '@/features/triage/categories';
 
 export type MailLabel = { id: string; name: string; type: 'system' | 'user' };
@@ -20,6 +22,12 @@ const NESTING_SEPARATOR = '/';
 
 const isInternalLabel = (label: MailLabel): boolean =>
   label.type === 'system' || label.name.startsWith(LABEL_PREFIX);
+
+const FOLDER_LABEL_IDS: ReadonlySet<string> = new Set(
+  Object.values(FOLDER_META).flatMap(({ scope }) => (scope.kind === 'system' ? [scope.label] : []))
+);
+
+export const isFolderLabel = (label: MailLabel): boolean => label.type === 'system' && FOLDER_LABEL_IDS.has(label.id);
 
 export const isEditableLabel = (label: MailLabel): boolean => !isInternalLabel(label);
 
@@ -45,7 +53,7 @@ export const useLabelsStore = create<LabelsState>((set) => ({
       const provider = await getMailProvider();
       const labels = (await provider.labels.list())
         .filter((label) => typeof label.id === 'string' && typeof label.name === 'string')
-        .map(({ id, name, system }): MailLabel => ({ id, name, type: system ? 'system' : 'user' }))
+        .map(({ id, name, system }): MailLabel => ({ id, name: system ? systemLabelName(id) : name, type: system ? 'system' : 'user' }))
         .sort(byName);
       if (load === latestLoad) set({ labels, status: 'ready' });
     } catch {

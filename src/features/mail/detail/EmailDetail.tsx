@@ -8,7 +8,7 @@ import { EmailDetailHeader } from './EmailDetailHeader';
 import { EmailMessageCard } from './EmailMessageCard';
 import { ReplyWithAI } from '@/features/voice/components/ReplyWithAI';
 import { SmartReplyChips } from '@/features/voice/components/SmartReplyChips';
-import { archiveEmail, deleteEmail, markAsRead, starEmail } from '../actions';
+import { archiveEmail, deleteEmail, markAsRead, moveEmailToInbox, starEmail } from '../actions';
 import { startForward, startReply } from '../compose/start';
 import { replyAllCc, startReplyAll } from './reply-all';
 import { useThread } from './useThread';
@@ -52,6 +52,7 @@ export const EmailDetail = memo(function EmailDetail({ email }: { email: Email }
         onArchive={thenBack(archiveEmail)}
         onDelete={thenBack(deleteEmail)}
         onMarkUnread={thenBack((id) => markAsRead(id, false))}
+        onMoveToInbox={thenBack(moveEmailToInbox)}
       />
 
       <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto">

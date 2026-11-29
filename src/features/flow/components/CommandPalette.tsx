@@ -5,8 +5,8 @@ import { toastError } from '@/lib/error-message';
 import { senderLabel } from '@/lib/sender';
 import { cn } from '@/lib/utils';
 import { useAppStore } from '@/store';
-import type { Email } from '@/types/email';
-import { getCommands, subscribeCommands, type Command } from '../commands';
+import { FOLDERS, type Email } from '@/types/email';
+import { byGroupOrder, getCommands, subscribeCommands, type Command } from '../commands';
 import { useFlowStore, useOverlayOpen } from '../flow-store';
 import { bestFuzzyScore } from '../fuzzy';
 
@@ -29,7 +29,7 @@ type Nested = {
 
 const rankCommands = (query: string, commands: Command[]): Command[] => {
   const available = commands.filter((command) => !command.isAvailable || command.isAvailable());
-  if (!query.trim()) return available;
+  if (!query.trim()) return byGroupOrder(available);
 
   const scored: { command: Command; score: number }[] = [];
   for (const command of available) {
@@ -60,8 +60,7 @@ const statusText = (busy: boolean, count: number): string => {
 
 function PaletteBody({ onOpenEmail }: { onOpenEmail: (email: Email) => void }) {
   const commands = useSyncExternalStore(subscribeCommands, getCommands, getCommands);
-  const inbox = useAppStore((state) => state.emails.inbox);
-  const sent = useAppStore((state) => state.emails.sent);
+  const loadedEmails = useAppStore((state) => state.emails);
   const searchResults = useAppStore((state) => state.search.results);
   const selectedEmailId = useAppStore((state) => state.selectedEmailId);
   const closeOverlay = useFlowStore((state) => state.closeOverlay);
@@ -104,7 +103,7 @@ function PaletteBody({ onOpenEmail }: { onOpenEmail: (email: Email) => void }) {
 
     const emailItems = nested
       ? []
-      : rankEmails(query, [...inbox, ...sent, ...searchResults]).map(
+      : rankEmails(query, [...FOLDERS.flatMap((folder) => loadedEmails[folder]), ...searchResults]).map(
           (email): PaletteItem => ({
             key: `email:${email.id}`,
             title: email.subject || '(no subject)',
@@ -118,7 +117,7 @@ function PaletteBody({ onOpenEmail }: { onOpenEmail: (email: Email) => void }) {
         );
 
     return [...commandItems, ...emailItems];
-  }, [query, nested, commands, inbox, sent, searchResults, selectedEmailId]);
+  }, [query, nested, commands, loadedEmails, searchResults, selectedEmailId]);
 
   const activeKey = items.some((item) => item.key === selected) ? selected : (items[0]?.key ?? '');
 
@@ -157,7 +156,7 @@ function PaletteBody({ onOpenEmail }: { onOpenEmail: (email: Email) => void }) {
         />
       </div>
 
-      <CommandPrimitive.List label="Results" className="max-h-80 overflow-y-auto p-2">
+      <CommandPrimitive.List label="Results" className="max-h-84 overflow-y-auto p-2 pointer-coarse:max-h-92">
         {items.map((item) => (
           <CommandPrimitive.Item
             key={item.key}

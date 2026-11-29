@@ -1,4 +1,4 @@
-import { ArrowLeft, Archive, ChevronLeft, ChevronRight, Clock, Mail, Star, Trash2 } from 'lucide-react';
+import { ArrowLeft, Archive, ArchiveRestore, ChevronLeft, ChevronRight, Clock, Mail, ShieldCheck, Star, Trash, Trash2 } from 'lucide-react';
 import type { Email } from '@/types/email';
 import { cn } from '@/lib/utils';
 import { formatCount } from '@/lib/format';
@@ -6,7 +6,8 @@ import { IconButton } from '@/components/ui/icon-button';
 import { requestSnooze } from '@/features/flow/selection';
 import { LabelPicker } from '@/features/labels/components/LabelPicker';
 import { LabelChips } from '@/features/labels/components/LabelChips';
-import { isStarred } from '../email-state';
+import { DELETE_FOREVER, performBulkAction } from '@/features/bulk/actions';
+import { isStarred, kindOf } from '../email-state';
 import { useProviderCapabilities } from '../useProviderCapabilities';
 import { useListPosition } from './useListPosition';
 import { useOpenedThread } from './useOpenedThread';
@@ -18,6 +19,7 @@ type EmailDetailHeaderProps = {
   onArchive: (emailId: string) => void;
   onDelete: (emailId: string) => void;
   onMarkUnread: (emailId: string) => void;
+  onMoveToInbox: (emailId: string) => void;
 };
 
 function ListPositionNav({ emailId }: { emailId: string }) {
@@ -35,20 +37,34 @@ function ListPositionNav({ emailId }: { emailId: string }) {
   );
 }
 
-export function EmailDetailHeader({ email, onBack, onStar, onArchive, onDelete, onMarkUnread }: EmailDetailHeaderProps) {
+export function EmailDetailHeader({ email, onBack, onStar, onArchive, onDelete, onMarkUnread, onMoveToInbox }: EmailDetailHeaderProps) {
   const starred = isStarred(email);
   const { starred: canStar } = useProviderCapabilities();
   const heading = useOpenedThread(email.id);
+  const kind = kindOf(email);
 
   return (
     <header className="shrink-0">
       <div className="flex h-12 items-center gap-1 border-b border-line px-2 md:px-4">
         <IconButton icon={ArrowLeft} label="Back" onClick={onBack} />
-        <IconButton icon={Archive} label="Archive" onClick={() => onArchive(email.id)} />
-        <IconButton icon={Trash2} label="Delete" onClick={() => onDelete(email.id)} />
-        <IconButton icon={Mail} label="Mark unread" onClick={() => onMarkUnread(email.id)} />
-        <IconButton icon={Clock} label="Snooze" onClick={() => requestSnooze(email.id)} />
-        <LabelPicker emails={[email]} />
+        {kind === 'normal' ? (
+          <>
+            <IconButton icon={Archive} label="Archive" onClick={() => onArchive(email.id)} />
+            <IconButton icon={Trash2} label="Delete" onClick={() => onDelete(email.id)} />
+            <IconButton icon={Mail} label="Mark unread" onClick={() => onMarkUnread(email.id)} />
+            <IconButton icon={Clock} label="Snooze" onClick={() => requestSnooze(email.id)} />
+            <LabelPicker emails={[email]} />
+          </>
+        ) : (
+          <>
+            <IconButton
+              icon={kind === 'spam' ? ShieldCheck : ArchiveRestore}
+              label={kind === 'spam' ? 'Not spam' : 'Move to inbox'}
+              onClick={() => onMoveToInbox(email.id)}
+            />
+            <IconButton icon={Trash} label="Delete forever" onClick={() => void performBulkAction(DELETE_FOREVER, [email])} />
+          </>
+        )}
         <ListPositionNav emailId={email.id} />
       </div>
 

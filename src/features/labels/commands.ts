@@ -1,9 +1,10 @@
 import { toast } from 'sonner';
 import type { Command } from '@/features/flow/commands';
-import { getSelectedEmail } from '@/features/flow/selection';
+import { getActionTargets } from '@/features/flow/selection';
 import { filterByLabel } from '@/features/search/run';
+import { showUndoToast } from '@/features/bulk/undo';
 import { addLabel } from './actions';
-import { isEditableLabel, useLabelsStore, type MailLabel } from './store';
+import { isEditableLabel, isFolderLabel, useLabelsStore, type MailLabel } from './store';
 
 const loadLabels = async (): Promise<MailLabel[]> => {
   await useLabelsStore.getState().load();
@@ -17,7 +18,7 @@ const noLabels = (): void => {
 };
 
 export const goToLabelCommands = async (): Promise<Command[] | void> => {
-  const labels = await loadLabels();
+  const labels = (await loadLabels()).filter((label) => !isFolderLabel(label));
   if (labels.length === 0) return noLabels();
   return labels.map((label) => ({
     id: `go-label:${label.id}`,
@@ -28,8 +29,8 @@ export const goToLabelCommands = async (): Promise<Command[] | void> => {
 };
 
 export const applyLabelCommands = async (): Promise<Command[] | void> => {
-  const email = getSelectedEmail();
-  if (!email) return;
+  const targets = getActionTargets();
+  if (targets.length === 0) return;
   const labels = (await loadLabels()).filter(isEditableLabel);
   if (labels.length === 0) return noLabels();
   return labels.map((label) => ({
@@ -37,8 +38,7 @@ export const applyLabelCommands = async (): Promise<Command[] | void> => {
     title: label.name,
     group: 'Apply label',
     run: async () => {
-      await addLabel([email], label.id);
-      toast.success(`Labelled ${label.name}`);
+      showUndoToast(`Labelled ${label.name}`, await addLabel(targets, label.id));
     },
   }));
 };

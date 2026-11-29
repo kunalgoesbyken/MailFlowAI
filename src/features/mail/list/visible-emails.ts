@@ -25,6 +25,11 @@ export const filterEmails = (emails: Email[], filters: FilterState): Email[] => 
   });
 };
 
+export const withMatches = (loaded: Email[], matches: Email[]): Email[] => {
+  const present = new Set(loaded.map((email) => email.id));
+  return [...loaded, ...matches.filter((email) => !present.has(email.id))];
+};
+
 const COMPARATORS: Record<SortOrder, (a: Email, b: Email) => number> = {
   newest: (a, b) => timeOf(b) - timeOf(a),
   oldest: (a, b) => timeOf(a) - timeOf(b),

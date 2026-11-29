@@ -12,12 +12,12 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { IconButton } from '@/components/ui/icon-button';
 import { registerCommands } from '@/features/flow/commands';
-import { getSelectedEmail } from '@/features/flow/selection';
+import { getActionTargets } from '@/features/flow/selection';
 import { filterByLabel } from '@/features/search/run';
 import { activeLabelId, useSearchStore } from '@/features/search/store';
 import { createLabel, renameLabel } from '../actions';
 import { applyLabelCommands, goToLabelCommands } from '../commands';
-import { isEditableLabel, useLabelsStore, type MailLabel } from '../store';
+import { isEditableLabel, isFolderLabel, useLabelsStore, type MailLabel } from '../store';
 import { DeleteLabelDialog } from './DeleteLabelDialog';
 import { LabelNameDialog } from './LabelNameDialog';
 
@@ -55,7 +55,7 @@ export function LabelsSection() {
           title: 'Apply label...',
           group: 'Email',
           keywords: ['tag', 'folder'],
-          isAvailable: () => getSelectedEmail() !== null,
+          isAvailable: () => getActionTargets().length > 0,
           run: applyLabelCommands,
         },
         {
@@ -72,7 +72,7 @@ export function LabelsSection() {
 
   if (!isAuthenticated) return null;
 
-  const visible = showInternal ? labels : labels.filter(isEditableLabel);
+  const visible = showInternal ? labels.filter((label) => !isFolderLabel(label)) : labels.filter(isEditableLabel);
   const currentLabelId = isSearchMode ? searchedLabelId : null;
 
   const submitName = async (name: string): Promise<void> => {

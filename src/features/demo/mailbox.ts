@@ -4,13 +4,17 @@ import { SYSTEM_LABEL } from '@/services/mail/system-labels';
 import { DEMO_SEEDS, type DemoSeed } from './data';
 import {
   batchModify,
+  createDraft,
   createLabel,
+  deleteDraft,
   deleteLabel,
+  deleteMessage,
   failure,
   getAttachment,
   getLabel,
   getThread,
   json,
+  listDrafts,
   listMessages,
   modifyMessage,
   notFound,
@@ -107,10 +111,20 @@ const route = async (mailbox: DemoMailbox, request: Request): Promise<Response> 
     if (method === 'GET' && segments.length === 2) {
       return json(toResource(message, params.get('format') ?? 'full', params.getAll('metadataHeaders')));
     }
+    if (method === 'DELETE' && segments.length === 2) return deleteMessage(mailbox, message);
     if (method === 'POST' && action === 'modify' && segments.length === 3) {
       return modifyMessage(mailbox, message, await readBody());
     }
     if (method === 'GET' && action === 'attachments' && segments.length === 4) return getAttachment(message, segments[3]);
+  }
+
+  if (resource === 'drafts' && segments.length === 1) {
+    if (method === 'GET') return listDrafts(mailbox);
+    if (method === 'POST') return createDraft(mailbox, await readBody());
+  }
+
+  if (method === 'DELETE' && resource === 'drafts' && id !== undefined && segments.length === 2) {
+    return deleteDraft(mailbox, id);
   }
 
   if (method === 'GET' && resource === 'threads' && id !== undefined && segments.length === 2) {
