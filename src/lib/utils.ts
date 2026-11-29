@@ -1,8 +1,6 @@
 import { clsx, type ClassValue } from "clsx";
 import { extendTailwindMerge } from "tailwind-merge";
 
-export { formatDate, formatDateTime as formatFullDate } from "./format";
-
 const ELLIPSIS = "...";
 const HIGH_SURROGATE_START = 0xd800;
 const HIGH_SURROGATE_END = 0xdbff;
