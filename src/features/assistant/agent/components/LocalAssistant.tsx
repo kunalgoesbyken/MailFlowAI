@@ -1,0 +1,59 @@
+import { ChatLayout, MessageBubble } from '../../ChatLayout';
+import { LocalAiPanel } from '@/features/local-ai/components/LocalAiPanel';
+import { useLocalAi } from '@/features/local-ai/useLocalAi';
+import { Notice } from '@/components/ui/notice';
+import { useLocalAgent } from '../useLocalAgent';
+import { ActivityList } from './ActivityList';
+import { ProposalCard } from './ProposalCard';
+
+export function LocalAssistant() {
+  const { status } = useLocalAi();
+  const agent = useLocalAgent();
+  const isReady = status === 'ready';
+  const showPanel = status !== 'ready';
+
+  return (
+    <ChatLayout
+      scrollKey={agent.entries}
+      isEmpty={agent.entries.length === 0}
+      isBusy={agent.busy}
+      isWorking={agent.busy}
+      disabled={!isReady}
+      error={
+        agent.error ? (
+          <Notice variant="error" className="rounded-lg px-3 py-1 text-xs">
+            {agent.error}
+          </Notice>
+        ) : null
+      }
+      footer={
+        <>
+          {showPanel && (
+            <div className="mb-2">
+              <LocalAiPanel />
+            </div>
+          )}
+          <ActivityList items={agent.activity} onUndo={(id) => void agent.undo(id)} />
+        </>
+      }
+      canClear={agent.entries.length > 0}
+      onSend={(text) => void agent.send(text)}
+      onStop={agent.stop}
+      onClear={agent.reset}
+    >
+      {agent.entries.map((entry) =>
+        entry.kind === 'proposal' ? (
+          <ProposalCard
+            key={entry.id}
+            proposal={entry.proposal}
+            status={entry.status}
+            onApprove={() => void agent.approve(entry)}
+            onCancel={() => agent.cancel(entry)}
+          />
+        ) : (
+          <MessageBubble key={entry.id} role={entry.kind} text={entry.text} />
+        )
+      )}
+    </ChatLayout>
+  );
+}

@@ -4,8 +4,8 @@ import { Button } from '@/components/ui/button';
 import { IconButton } from '@/components/ui/icon-button';
 import { Spinner } from '@/components/ui/spinner';
 import { Input } from '@/components/ui/input';
-import { useAiGate } from '@/lib/ai-credits-store';
-import { AiCost } from '@/features/assistant/AiCost';
+import { useCreditGate } from '@/features/local-ai/useUsesCredits';
+import { AiCost, AiCostNote } from '@/features/assistant/AiCost';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { VOICE_LIMITS } from '../limits';
 import type { ImproveAction } from '../tones';
@@ -27,7 +27,7 @@ export function ImproveMenu({ bodyRef, body, setBody }: ImproveMenuProps) {
   const [open, setOpen] = useState(false);
   const [language, setLanguage] = useState('');
   const { improve, cancel, isImproving, error, canUndo, revert } = useImprove({ bodyRef, body, setBody });
-  const aiGate = useAiGate();
+  const aiGate = useCreditGate();
 
   const apply = (action: ImproveAction): void => {
     setOpen(false);
@@ -48,7 +48,7 @@ export function ImproveMenu({ bodyRef, body, setBody }: ImproveMenuProps) {
           </PopoverTrigger>
           <PopoverContent align="start" side="top" className="flex w-64 flex-col gap-2 p-3" onKeyDown={(e) => e.stopPropagation()}>
             <p className="text-xs text-ink-muted">
-              Applies to the selected text, or to your whole message. Each change uses <AiCost />.
+              Applies to the selected text, or to your whole message. <AiCostNote>Each change uses <AiCost />.</AiCostNote>
             </p>
             <div className="flex flex-wrap gap-1.5">
               {QUICK_ACTIONS.map(({ action, label }) => (

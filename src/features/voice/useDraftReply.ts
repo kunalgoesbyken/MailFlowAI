@@ -1,9 +1,9 @@
-import { aiPost } from '@/lib/ai-client';
+import { callAi } from '@/features/local-ai/task';
 import { createSessionCache } from '@/lib/session-cache';
 import { useAppStore } from '@/store';
 import type { Email } from '@/types/email';
 import { VOICE_LIMITS } from './limits';
-import { draftOutputSchema } from './schemas';
+import { draftTask } from './local';
 import { buildReplyCompose } from '@/features/mail/compose/reply-compose';
 import { useVoiceProfile } from './store';
 import { pickReply, toThreadPayload } from './thread';
@@ -30,7 +30,7 @@ export const useDraftReply = (thread: Email[] | null) => {
       senderName: user?.name,
     };
     const key = JSON.stringify(request);
-    const draft = cache.get(key) ?? (await aiPost('/api/ai/draft', request, signal, draftOutputSchema)).draft;
+    const draft = cache.get(key) ?? (await callAi(draftTask, request, { signal })).draft;
     cache.set(key, draft);
 
     const { email, to } = pickReply(thread, user?.emailAddress);

@@ -1,8 +1,9 @@
-import { aiPost, createAiRun } from '@/lib/ai-client';
+import { createAiRun } from '@/lib/ai-client';
 import { chunk } from '@/lib/chunk';
 import { runPool } from '@/lib/pool';
 import { getValidAccessToken } from '@/services/auth';
 import { isDemoMode } from '@/features/demo/is-demo';
+import { callAi } from '@/features/local-ai/task';
 import { getMailProvider } from '@/features/flow/mail-service';
 import type { LabelStore, MailReader } from '@/services/mail/ports';
 import { SYSTEM_LABEL } from '@/services/mail/system-labels';
@@ -11,7 +12,7 @@ import { COLD_LABEL_NAME } from './actions';
 import { parseRecipientKeys, parseScannedMessage } from './parse-message';
 import { COLD_AI_LIMITS } from './limits';
 import type { CleanupService } from './service';
-import { coldResponseSchema } from './schemas';
+import { coldTask } from './cold-local';
 import type { ColdVerdict, ScannedMessage, UnsubscribeResult } from './types';
 
 const FETCH_CONCURRENCY = 8;
@@ -114,7 +115,7 @@ export const createProviderCleanupService = (): CleanupService => ({
     const verdicts: ColdVerdict[] = [];
     const run = createAiRun();
     for (const batch of chunk(items, COLD_AI_LIMITS.batchSize)) {
-      const response = await aiPost('/api/ai/cold', { items: batch }, undefined, coldResponseSchema, run);
+      const response = await callAi(coldTask, { items: batch }, { run });
       verdicts.push(...response.verdicts);
     }
     return verdicts;

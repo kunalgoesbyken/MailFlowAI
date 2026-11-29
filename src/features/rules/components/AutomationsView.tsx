@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Switch } from '@/components/ui/switch';
-import { AiCost } from '@/features/assistant/AiCost';
+import { AiCost, AiCostNote } from '@/features/assistant/AiCost';
 import { FlowViewShell } from '@/features/flow/components/FlowViewShell';
 import { ReplyTrackingCard } from '@/features/replies/components/ReplyTrackingCard';
 import { formatWhen } from '@/lib/format';
@@ -47,7 +47,7 @@ function AutoDraftCard() {
       </label>
       <p className="text-xs text-ink-muted">
         New emails sorted as Needs reply get a draft in your voice in Gmail Drafts, labelled <code className="whitespace-nowrap">{AI_DRAFT_LABEL}</code>. Drafts are
-        never sent. They are written only when you press Run now: up to {RUN_LIMITS.maxDrafts} per run, <AiCost /> each.
+        never sent. They are written only when you press Run now: up to {RUN_LIMITS.maxDrafts} per run<AiCostNote>, <AiCost /> each</AiCostNote>.
       </p>
       {enabled && triageMode !== 'on' && (
         <p className="text-xs text-warning">

@@ -1,7 +1,7 @@
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { EmptyState } from '@/components/ui/empty-state';
-import { useAiGate } from '@/lib/ai-credits-store';
+import { useCreditGate } from '@/features/local-ai/useUsesCredits';
 import { AiCost } from '@/features/assistant/AiCost';
 import { senderLabel } from '@/lib/sender';
 import { COLD_SIGNALS } from '../data/cold-signals';
@@ -40,7 +40,7 @@ export function ColdPanel({
   onAskAi,
   onApply,
 }: ColdPanelProps) {
-  const aiGate = useAiGate();
+  const aiGate = useCreditGate();
 
   if (!analyzed) {
     return (

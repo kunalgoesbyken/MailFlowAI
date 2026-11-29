@@ -2,6 +2,7 @@ import { getToolName, isToolUIPart, type UIMessage } from 'ai';
 import type { z } from 'zod';
 import { useAppStore } from '@/store';
 import type { ComposeDraft } from '@/store/types';
+import type { Email } from '@/types/email';
 import { clearComposeAttachments } from '@/features/attachments/compose-store';
 import { findEmail } from '@/features/flow/selection';
 import { buildReplyCompose } from '@/features/mail/compose/reply-compose';
@@ -27,13 +28,16 @@ const openEmail = ({ emailId }: { emailId: string }): void => {
   if (email) useAppStore.getState().setSelectedEmailId(email.id);
 };
 
-const replyToEmail = ({ emailId, body }: { emailId: string; body: string }): void => {
-  const email = findEmail(emailId);
-  if (!email) return;
+export const openReplyDraft = (email: Email, body: string): void => {
   const { setSelectedEmailId, user } = useAppStore.getState();
   setSelectedEmailId(email.id);
   const { to } = pickReply([email], user?.emailAddress);
   openDraft(buildReplyCompose(email, { to, draft: body }));
+};
+
+const replyToEmail = ({ emailId, body }: { emailId: string; body: string }): void => {
+  const email = findEmail(emailId);
+  if (email) openReplyDraft(email, body);
 };
 
 const APP_TOOLS: Record<AppToolName, (input: unknown) => void> = {

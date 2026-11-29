@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { aiPost } from '@/lib/ai-client';
+import { callAi } from '@/features/local-ai/task';
 import { createSessionCache } from '@/lib/session-cache';
 import { useAppStore } from '@/store';
 import type { Email } from '@/types/email';
 import { VOICE_LIMITS } from './limits';
-import { smartRepliesOutputSchema } from './schemas';
+import { smartRepliesTask } from './local';
 import { buildReplyCompose } from '@/features/mail/compose/reply-compose';
 import { useVoiceProfile } from './store';
 import { expectsReply, pickReply, toThreadPayload } from './thread';
@@ -24,14 +24,13 @@ export const useSmartReplies = (thread: Email[] | null) => {
   const task = useAiTask(async (signal: AbortSignal): Promise<string[]> => {
     const { thread, user, profile } = latest.current;
     if (!thread?.length) return [];
-    const result = await aiPost(
-      '/api/ai/smart-replies',
+    const result = await callAi(
+      smartRepliesTask,
       {
         threadNewestFirst: toThreadPayload(thread, user?.emailAddress, VOICE_LIMITS.smartReplyMessages, VOICE_LIMITS.smartReplyMessageChars),
         style: profile,
       },
-      signal,
-      smartRepliesOutputSchema
+      { signal }
     );
     return result.replies;
   });

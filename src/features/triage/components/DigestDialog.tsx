@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Newspaper } from 'lucide-react';
 import { useAppStore } from '@/store';
 import { formatCount, formatDateTime } from '@/lib/format';
-import { useAiGate } from '@/lib/ai-credits-store';
+import { useCreditGate } from '@/features/local-ai/useUsesCredits';
 import { senderLabel } from '@/lib/sender';
 import { DAY_MS } from '@/lib/time';
 import type { Email } from '@/types/email';
@@ -47,7 +47,7 @@ export function DigestDialog() {
   const lastDigestAt = useTriageStore((s) => s.lastDigestAt);
   const markDigest = useTriageStore((s) => s.markDigest);
   const setActiveTab = useTriageStore((s) => s.setActiveTab);
-  const aiGate = useAiGate();
+  const aiGate = useCreditGate();
   const { run, cancel, isLoading, error } = useAiTask((signal: AbortSignal, input: DigestEmailInput[]) => fetchDigest(input, signal));
 
   const generate = async (): Promise<void> => {

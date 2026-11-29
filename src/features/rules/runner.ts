@@ -3,6 +3,7 @@ import type { MailProvider } from '@/services/mail/ports';
 import { SYSTEM_LABEL } from '@/services/mail/system-labels';
 import { useAppStore } from '@/store';
 import { remainingAiCredits } from '@/lib/ai-credits-store';
+import { resolveBackend } from '@/features/local-ai/backend';
 import { senderLabel } from '@/lib/sender';
 import { foldText } from '@/lib/text-fold';
 import { MINUTE_MS } from '@/lib/time';
@@ -58,7 +59,7 @@ type RunOptions = { voice: DraftVoice; onlyRuleId?: string; allowDrafts: boolean
 
 export const emptySummary = (): RunSummary => ({ at: Date.now(), emails: 0, failed: 0, capped: false });
 
-const wakeAtFor = (until: SnoozeUntil): Date => {
+export const wakeAtFor = (until: SnoozeUntil): Date => {
   const presets = getSnoozePresets();
   const preset = presets.find((item) => item.id === until) ?? presets.find((item) => item.id === 'tomorrow');
   if (!preset) throw new Error('No snooze time is available');
@@ -205,6 +206,7 @@ const applyPlan = async (
 
 const draftBudget = (allowDrafts: boolean): number => {
   if (!allowDrafts) return 0;
+  if (resolveBackend() === 'local') return RUN_LIMITS.maxDrafts;
   return Math.min(RUN_LIMITS.maxDrafts, remainingAiCredits() ?? RUN_LIMITS.maxDrafts);
 };
 

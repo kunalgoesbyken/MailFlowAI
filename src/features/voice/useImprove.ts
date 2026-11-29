@@ -1,9 +1,9 @@
 import { useRef, useState, type RefObject } from 'react';
-import { aiPost } from '@/lib/ai-client';
+import { callAi } from '@/features/local-ai/task';
 import { formatCount } from '@/lib/format';
 import { UserFacingError } from '@/lib/errors';
 import { VOICE_LIMITS } from './limits';
-import { improveOutputSchema } from './schemas';
+import { improveTask } from './local';
 import { splitQuote } from '@/features/mail/compose/reply-compose';
 import type { ImproveAction } from './tones';
 import { useAiTask } from './useAiTask';
@@ -48,7 +48,7 @@ export const useImprove = ({ bodyRef, body, setBody }: UseImproveOptions) => {
       throw new UserFacingError(`Select a smaller part. The limit is ${formatCount(VOICE_LIMITS.improveChars)} characters.`);
     }
 
-    const { text } = await aiPost('/api/ai/improve', { text: target, action, language }, signal, improveOutputSchema);
+    const { text } = await callAi(improveTask, { text: target, action, language }, { signal });
     if (bodyNow.current !== before) throw new UserFacingError('The message changed while the AI was working. Try again.');
 
     const replacement = keepEdgeSpace(target, text);

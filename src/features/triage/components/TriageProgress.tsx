@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
-import { useAiGate } from '@/lib/ai-credits-store';
+import { useCreditGate } from '@/features/local-ai/useUsesCredits';
 import { plural } from '@/lib/plural';
 import { AiCost } from '@/features/assistant/AiCost';
 import { useTriageStore } from '../store';
@@ -28,7 +28,7 @@ export function TriageProgress({ pending, aiPending, onStop, onRun }: TriageProg
   const total = useTriageStore((state) => state.total);
   const message = useTriageStore((state) => state.message);
 
-  const aiGate = useAiGate();
+  const aiGate = useCreditGate();
   const needsAi = aiPending > 0;
   const gate = { disabled: needsAi && aiGate.disabled, title: needsAi ? aiGate.title : undefined };
   const cost = <AiCost credits={needsAi ? 1 : 0} />;

@@ -7,7 +7,7 @@ import { Spinner } from '@/components/ui/spinner';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Textarea } from '@/components/ui/textarea';
 import type { Email } from '@/types/email';
-import { useAiGate } from '@/lib/ai-credits-store';
+import { useCreditGate } from '@/features/local-ai/useUsesCredits';
 import { AiCost } from '@/features/assistant/AiCost';
 import { VOICE_LIMITS } from '../limits';
 import { DEFAULT_TONE, TONES, TONE_IDS, type ToneId } from '../tones';
@@ -23,7 +23,7 @@ export function ReplyWithAI({ thread }: ReplyWithAIProps) {
   const [intent, setIntent] = useState('');
   const [tone, setTone] = useState<ToneId>(DEFAULT_TONE);
   const { draft, cancel, isDrafting, error } = useDraftReply(thread);
-  const aiGate = useAiGate();
+  const aiGate = useCreditGate();
 
   const submit = async (): Promise<void> => {
     if (await draft({ intent, tone })) setOpen(false);

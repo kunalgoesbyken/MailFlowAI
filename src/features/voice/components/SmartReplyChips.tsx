@@ -2,7 +2,7 @@ import type { Email } from '@/types/email';
 import { Button } from '@/components/ui/button';
 import { Chip } from '@/components/ui/chip';
 import { Spinner } from '@/components/ui/spinner';
-import { useAiGate } from '@/lib/ai-credits-store';
+import { useCreditGate } from '@/features/local-ai/useUsesCredits';
 import { AiCost } from '@/features/assistant/AiCost';
 import { useSmartReplies } from '../useSmartReplies';
 
@@ -12,7 +12,7 @@ type SmartReplyChipsProps = {
 
 export function SmartReplyChips({ thread }: SmartReplyChipsProps) {
   const { replies, suggest, canSuggest, pick, isLoading, error } = useSmartReplies(thread);
-  const aiGate = useAiGate();
+  const aiGate = useCreditGate();
 
   if (!isLoading && !error && replies.length === 0 && !canSuggest) return null;
 

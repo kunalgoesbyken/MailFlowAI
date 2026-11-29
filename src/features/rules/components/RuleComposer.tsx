@@ -5,7 +5,7 @@ import { Card } from '@/components/ui/card';
 import { Chip } from '@/components/ui/chip';
 import { Notice } from '@/components/ui/notice';
 import { Textarea } from '@/components/ui/textarea';
-import { useAiGate } from '@/lib/ai-credits-store';
+import { useCreditGate } from '@/features/local-ai/useUsesCredits';
 import { AiCost } from '@/features/assistant/AiCost';
 import { parseRuleText } from '../api';
 import { clearRuleSeed, peekRuleSeed } from '../composer-seed';
@@ -37,7 +37,7 @@ export function RuleComposer({ editing, onDone }: RuleComposerProps) {
   const [pending, setPending] = useState<Pending | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const aiGate = useAiGate();
+  const aiGate = useCreditGate(true);
   const inputId = editing ? `rule-text-${editing.id}` : 'rule-text';
 
   useEffect(() => {
@@ -130,7 +130,7 @@ export function RuleComposer({ editing, onDone }: RuleComposerProps) {
           ) : (
             <>
               {editing ? 'Read changes' : 'Create rule'}
-              <AiCost />
+              <AiCost serverFallback />
             </>
           )}
         </Button>

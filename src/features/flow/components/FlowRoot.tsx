@@ -5,6 +5,7 @@ import { useBuiltinCommands } from '../useBuiltinCommands';
 import { useFlowBackground } from '../useFlowBackground';
 import { useSettingsSync } from '@/features/sync/useSettingsSync';
 import { SyncDialog } from '@/features/sync/components/SyncDialog';
+import { LocalAiDialog } from '@/features/local-ai/components/LocalAiDialog';
 import { useSendGuards } from '../useUndoSend';
 import { useOverlayOpen } from '../flow-store';
 import { ShortcutsHelp } from './ShortcutsHelp';
@@ -27,6 +28,7 @@ export function FlowRoot({ onOpenAssistant }: { onOpenAssistant: () => void }) {
       <SnippetsDialog />
       <SyncDialog />
       <SnoozeDialog />
+      <LocalAiDialog />
     </>
   );
 }

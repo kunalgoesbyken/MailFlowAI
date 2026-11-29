@@ -1,7 +1,7 @@
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Notice } from '@/components/ui/notice';
-import { useAiGate } from '@/lib/ai-credits-store';
+import { useCreditGate } from '@/features/local-ai/useUsesCredits';
 import { AiCost } from '@/features/assistant/AiCost';
 import { formatDateTime } from '@/lib/format';
 import { DAY_MS } from '@/lib/time';
@@ -15,7 +15,7 @@ const STALE_MS = DIGEST_DAYS * DAY_MS;
 export function DigestCard({ snapshot, disabled }: { snapshot: InsightsSnapshot; disabled: boolean }) {
   const loading = useInsightsStore((state) => state.digestLoading);
   const error = useInsightsStore((state) => state.digestError);
-  const aiGate = useAiGate();
+  const aiGate = useCreditGate();
   const { digest } = snapshot;
   const stale = digest !== null && (Date.now() - digest.generatedAt > STALE_MS || digest.basedOnFetchedAt !== snapshot.fetchedAt);
 

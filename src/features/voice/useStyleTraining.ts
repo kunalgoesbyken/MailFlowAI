@@ -1,9 +1,9 @@
-import { aiPost } from '@/lib/ai-client';
+import { callAi } from '@/features/local-ai/task';
 import { UserFacingError } from '@/lib/errors';
 import { getMailProvider } from '@/features/flow/mail-service';
 import { SYSTEM_LABEL } from '@/services/mail/system-labels';
 import { VOICE_LIMITS } from './limits';
-import { styleResponseSchema } from './schemas';
+import { styleTask } from './local';
 import { useVoiceProfile } from './store';
 import { toStyleSamples } from './thread';
 import { useAiTask } from './useAiTask';
@@ -18,7 +18,7 @@ export const useStyleTraining = () => {
     const samples = toStyleSamples(items);
     if (!samples.length) throw new UserFacingError('Not enough sent mail to learn your style yet.');
 
-    const { profile } = await aiPost('/api/ai/style', { samples }, signal, styleResponseSchema);
+    const { profile } = await callAi(styleTask, { samples }, { signal });
     save(profile, samples.length);
   });
 

@@ -6,7 +6,7 @@ import { SEARCH_LIMITS, normalizeFilters, searchFiltersShape } from '@/services/
 import { CHAT_LIMITS } from './limits';
 import { MailboxReadError, READ_LIMITS, type MailboxReader } from './mailbox-reader';
 
-const idSchema = z.string().trim().min(1).max(CHAT_LIMITS.idChars);
+export const idSchema = z.string().trim().min(1).max(CHAT_LIMITS.idChars);
 
 const terms = (description: string) =>
   z
@@ -19,7 +19,7 @@ const isoDate = (description: string) => z.string().date().optional().describe(d
 
 const { hasAttachment, folder, status } = searchFiltersShape.shape;
 
-const searchInput = z
+export const searchInput = z
   .object({
     from: terms('Sender names, email addresses or domains such as acme.com.'),
     to: terms('Recipient names, email addresses or domains.'),

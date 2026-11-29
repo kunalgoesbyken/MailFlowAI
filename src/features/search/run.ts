@@ -1,9 +1,10 @@
 import { toast } from 'sonner';
-import { z } from 'zod';
 import { useAppStore } from '@/store';
-import { aiPost, isAiBusy } from '@/lib/ai-client';
+import { isAiBusy } from '@/lib/ai-client';
 import { describeAiError } from '@/lib/ai-error-message';
 import { toastError } from '@/lib/error-message';
+import { localIsoDate } from '@/lib/local-date';
+import { callAi } from '@/features/local-ai/task';
 import { getCapabilities, getMailProvider } from '@/features/flow/mail-service';
 import { appendPage } from '@/store/folder-pages';
 import { isFolder, type Email, type FolderPage } from '@/types/email';
@@ -11,11 +12,11 @@ import { EMPTY_FILTERS, hasFilters } from '@/services/mail/search/empty-filters'
 import {
   SEARCH_LIMITS,
   normalizeFilters,
-  searchFiltersShape,
   type SearchField,
   type SearchFilters,
 } from '@/services/mail/search/filters';
 import type { Page } from '@/services/mail/types';
+import { searchTask } from './local';
 import { activeLabelId, isSameScope, useSearchStore, type ActiveSearch, type SearchScope } from './store';
 
 const RESULT_PAGE_SIZE = 50;
@@ -28,8 +29,6 @@ const aiUnavailable = (nativeSearch: boolean, error: unknown): string => {
 
 let latestRun = 0;
 let latestTranslation = 0;
-
-const translationSchema = z.object({ filters: searchFiltersShape });
 
 type LoadedPage = FolderPage & { ignored: SearchField[] };
 
@@ -148,12 +147,6 @@ export const filterByLabel = (labelId: string, name: string): Promise<void> => {
   return runScope(scope);
 };
 
-const today = (): string => {
-  const now = new Date();
-  const pad = (value: number) => String(value).padStart(2, '0');
-  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
-};
-
 export const translateSearch = async (rawText: string, labels: string[]): Promise<void> => {
   const text = rawText.trim().slice(0, SEARCH_LIMITS.maxTextChars);
   if (!text) return;
@@ -167,12 +160,7 @@ export const translateSearch = async (rawText: string, labels: string[]): Promis
   const { searchFields, categories, nativeSearch } = getCapabilities();
 
   try {
-    const result = await aiPost(
-      '/api/ai/search',
-      { text, today: today(), labels: knownLabels, searchFields, categories },
-      undefined,
-      translationSchema
-    );
+    const result = await callAi(searchTask, { text, today: localIsoDate(), labels: knownLabels, searchFields, categories });
     if (translation !== latestTranslation) return;
     const filters = normalizeFilters(result.filters, knownLabels);
     const isFallback = !hasFilters(filters);

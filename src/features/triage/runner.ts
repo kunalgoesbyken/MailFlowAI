@@ -1,6 +1,8 @@
 import { describeAiError } from '@/lib/ai-error-message';
 import { createAiRun, isAiAtCapacity, isAiBusy, isCreditsExhausted, type AiRun } from '@/lib/ai-client';
 import { messageOf } from '@/lib/error-message';
+import { resolveBackend } from '@/features/local-ai/backend';
+import { isSetupError } from '@/features/local-ai/errors';
 import { TRIAGE_LIMITS, type TriageCategory, type TriageEmailInput } from './categories';
 import type { TriageResult } from './schemas';
 import type { TriageProgress } from './store';
@@ -17,7 +19,7 @@ const RUN_PACE = {
 export type RunnerDeps = {
   loadLabels: () => Promise<void>;
   nextBatch: (size: number) => { ruled: TriageResult[]; batch: TriageEmailInput[]; remaining: number };
-  classify: (batch: TriageEmailInput[], run: AiRun) => Promise<TriageResult[]>;
+  classify: (batch: TriageEmailInput[], run: AiRun, signal: AbortSignal) => Promise<TriageResult[]>;
   assign: (ids: string[], category: TriageCategory) => Promise<void>;
   markAttempted: (ids: string[]) => void;
   report: (progress: Partial<TriageProgress>) => void;
@@ -52,6 +54,8 @@ const assignAll = async (deps: RunnerDeps, results: TriageResult[]): Promise<voi
   }
 };
 
+const paceMs = (): number => (resolveBackend() === 'local' ? 0 : RUN_PACE.intervalMs);
+
 const backoffDelay = (failures: number): number =>
   Math.min(RUN_PACE.maxBackoffMs, RUN_PACE.baseBackoffMs * 2 ** (failures - 1));
 
@@ -77,7 +81,7 @@ export const runTriage = async (deps: RunnerDeps, signal: AbortSignal): Promise<
       }
       if (batch.length === 0) continue;
 
-      const results = await deps.classify(batch, run);
+      const results = await deps.classify(batch, run, signal);
       if (signal.aborted) return;
 
       await assignAll(deps, results);
@@ -85,9 +89,13 @@ export const runTriage = async (deps: RunnerDeps, signal: AbortSignal): Promise<
       done += batch.length;
       failures = 0;
       deps.report({ done });
-      await sleep(RUN_PACE.intervalMs, signal);
+      await sleep(paceMs(), signal);
     } catch (error) {
       if (signal.aborted) return;
+      if (isSetupError(error)) {
+        deps.report({ status: 'paused', message: error.message });
+        return;
+      }
       if (isCreditsExhausted(error) || isAiAtCapacity(error)) {
         deps.report({ status: 'paused', message: describeAiError(error) });
         return;

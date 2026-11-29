@@ -1,11 +1,12 @@
-import { aiPost } from '@/lib/ai-client';
 import { UserFacingError } from '@/lib/errors';
 import { createSessionCache } from '@/lib/session-cache';
 import { formatCount } from '@/lib/format';
 import { senderLabel } from '@/lib/sender';
 import { MINUTE_MS } from '@/lib/time';
+import { callAi } from '@/features/local-ai/task';
 import { percent, type Insights, type SenderRow } from './compute';
 import { DIGEST_LIMITS, SENDER_ID_PREFIX } from './limits';
+import { insightsTask } from './local';
 import { digestResponseSchema, type DigestResponse, type DigestSuggestionOutput } from './schemas';
 import type { DigestRequest, DigestSender, Suggestion, SuggestionKind, WeeklyDigest } from './types';
 
@@ -145,7 +146,7 @@ const mergeSuggestions = (ai: Suggestion[], fallback: Suggestion[]): Suggestion[
 };
 
 const fetchDigest = async (request: DigestRequest, signal: AbortSignal): Promise<DigestResponse> => {
-  const parsed = digestResponseSchema.safeParse(await aiPost<unknown>('/api/ai/insights', request, signal));
+  const parsed = digestResponseSchema.safeParse(await callAi(insightsTask, request, { signal }));
   if (!parsed.success) throw new UserFacingError(UNREADABLE_DIGEST);
   return parsed.data;
 };

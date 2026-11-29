@@ -48,7 +48,7 @@ export function AiSearchInput() {
         className={`${SEARCH_FIELD_CLASS} min-w-0`}
       />
       <span className="shrink-0 pr-2 text-ink-muted max-md:hidden">
-        <AiCost per="search" />
+        <AiCost per="search" serverFallback />
       </span>
       {translating && <Spinner size="md" role="img" aria-label="Building search" aria-hidden={false} className="mr-2 text-ink-muted" />}
     </form>

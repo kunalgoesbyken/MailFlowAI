@@ -1,7 +1,7 @@
 import { Button } from '@/components/ui/button';
 import { Notice } from '@/components/ui/notice';
 import { Spinner } from '@/components/ui/spinner';
-import { useAiGate } from '@/lib/ai-credits-store';
+import { useCreditGate } from '@/features/local-ai/useUsesCredits';
 import { AiCost } from '@/features/assistant/AiCost';
 import { formatDate } from '@/lib/format';
 import type { StyleProfile } from '../schemas';
@@ -15,7 +15,7 @@ const summarize = (profile: StyleProfile, sampleCount: number, trainedAt: number
 
 export function VoiceProfileCard() {
   const { profile, trainedAt, sampleCount, train, cancel, clear, isTraining, error } = useStyleTraining();
-  const aiGate = useAiGate();
+  const aiGate = useCreditGate();
 
   return (
     <div className="flex flex-col gap-2 border-t border-line pt-3 text-xs">
