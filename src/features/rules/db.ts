@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { registerAccountCleanup } from '@/lib/account-data';
 import { belongsTo, openIdb } from '@/lib/idb';
 import { demoScopedKey } from '@/features/demo/is-demo';
+import { notifyLocalChange } from '@/features/sync/changes';
 import { ruleSchema } from './schema';
 
 const ACCOUNT_INDEX = 'account';
@@ -15,7 +16,7 @@ const STORES = {
 
 type StoreName = (typeof STORES)[keyof typeof STORES]['name'];
 
-const storedRuleSchema = z.object({
+export const storedRuleSchema = z.object({
   id: z.string(),
   account: z.string(),
   text: z.string(),
@@ -25,7 +26,7 @@ const storedRuleSchema = z.object({
   createdAt: z.number(),
 });
 
-const ledgerEntrySchema = z.object({
+export const ledgerEntrySchema = z.object({
   key: z.string(),
   account: z.string(),
   ruleId: z.string(),
@@ -34,7 +35,7 @@ const ledgerEntrySchema = z.object({
   at: z.number(),
 });
 
-const historyEntrySchema = z.object({
+export const historyEntrySchema = z.object({
   id: z.string(),
   account: z.string(),
   at: z.number(),
@@ -51,7 +52,7 @@ const historyEntrySchema = z.object({
   undoneAt: z.number().nullable(),
 });
 
-const ruleSettingsSchema = z.object({
+export const ruleSettingsSchema = z.object({
   account: z.string(),
   autoDraft: z.boolean(),
   autoDraftEnabledAt: z.number().nullable(),
@@ -68,6 +69,16 @@ const db = openIdb(
   Object.values(STORES).map((store) => ({ ...store, indexes: store.keyPath === ACCOUNT_INDEX ? [] : [ACCOUNT_INDEX] }))
 );
 
+const write = async (store: StoreName, action: (objectStore: IDBObjectStore) => void): Promise<void> => {
+  await db.write(store, action);
+  notifyLocalChange();
+};
+
+const replaceForAccount = async (store: StoreName, account: string, records: object[]): Promise<void> => {
+  await db.deleteWhere(store, belongsTo(account));
+  await write(store, (objectStore) => records.forEach((record) => objectStore.put(record)));
+};
+
 const listByAccount = async <T>(store: StoreName, schema: z.ZodType<T>, account: string): Promise<T[]> => {
   const records = await db.read<unknown[]>(store, (objectStore) => objectStore.index(ACCOUNT_INDEX).getAll(account));
   return records.flatMap((record) => {
@@ -82,34 +93,54 @@ export const ledgerKey = (account: string, ruleId: string, messageId: string): s
 export const listRules = async (account: string): Promise<StoredRule[]> =>
   (await listByAccount(STORES.rules.name, storedRuleSchema, account)).sort((a, b) => a.createdAt - b.createdAt);
 
-export const saveRule = (rule: StoredRule): Promise<void> => db.write(STORES.rules.name, (store) => store.put(rule));
+export const saveRule = (rule: StoredRule): Promise<void> => write(STORES.rules.name, (store) => store.put(rule));
 
-export const deleteRule = (id: string): Promise<void> => db.write(STORES.rules.name, (store) => store.delete(id));
+export const deleteRule = (id: string): Promise<void> => write(STORES.rules.name, (store) => store.delete(id));
 
 export const listLedger = (account: string): Promise<LedgerEntry[]> => listByAccount(STORES.ledger.name, ledgerEntrySchema, account);
 
 export const addLedger = (entries: LedgerEntry[]): Promise<void> =>
-  db.write(STORES.ledger.name, (store) => entries.forEach((entry) => store.put(entry)));
+  write(STORES.ledger.name, (store) => entries.forEach((entry) => store.put(entry)));
 
 export const deleteLedger = (keys: string[]): Promise<void> =>
-  db.write(STORES.ledger.name, (store) => keys.forEach((key) => store.delete(key)));
+  write(STORES.ledger.name, (store) => keys.forEach((key) => store.delete(key)));
 
 export const listHistory = async (account: string): Promise<HistoryEntry[]> =>
   (await listByAccount(STORES.history.name, historyEntrySchema, account)).sort((a, b) => b.at - a.at);
 
 export const putHistory = (entries: HistoryEntry[]): Promise<void> =>
-  db.write(STORES.history.name, (store) => entries.forEach((entry) => store.put(entry)));
+  write(STORES.history.name, (store) => entries.forEach((entry) => store.put(entry)));
 
 export const deleteHistory = (ids: string[]): Promise<void> =>
-  db.write(STORES.history.name, (store) => ids.forEach((id) => store.delete(id)));
+  write(STORES.history.name, (store) => ids.forEach((id) => store.delete(id)));
+
+const defaultSettings = (account: string): RuleSettings => ({ account, autoDraft: false, autoDraftEnabledAt: null });
+
+const readSettingsRecord = (account: string): Promise<unknown> =>
+  db.read<unknown>(STORES.settings.name, (store) => store.get(account));
 
 export const loadSettings = async (account: string): Promise<RuleSettings> => {
-  const parsed = ruleSettingsSchema.safeParse(await db.read<unknown>(STORES.settings.name, (store) => store.get(account)));
-  return parsed.success ? parsed.data : { account, autoDraft: false, autoDraftEnabledAt: null };
+  const parsed = ruleSettingsSchema.safeParse(await readSettingsRecord(account));
+  return parsed.success ? parsed.data : defaultSettings(account);
+};
+
+export const hasStoredSettings = async (account: string): Promise<boolean> => (await readSettingsRecord(account)) !== undefined;
+
+export const ensureStoredSettings = async (account: string): Promise<void> => {
+  if (!(await hasStoredSettings(account))) await db.write(STORES.settings.name, (store) => store.put(defaultSettings(account)));
 };
 
 export const saveSettings = (settings: RuleSettings): Promise<void> =>
-  db.write(STORES.settings.name, (store) => store.put(settings));
+  write(STORES.settings.name, (store) => store.put(settings));
+
+export const replaceRules = (account: string, rules: StoredRule[]): Promise<void> =>
+  replaceForAccount(STORES.rules.name, account, rules);
+
+export const replaceLedger = (account: string, entries: LedgerEntry[]): Promise<void> =>
+  replaceForAccount(STORES.ledger.name, account, entries);
+
+export const replaceHistory = (account: string, entries: HistoryEntry[]): Promise<void> =>
+  replaceForAccount(STORES.history.name, account, entries);
 
 registerAccountCleanup(async (account) => {
   await Promise.all(Object.values(STORES).map(({ name }) => db.deleteWhere(name, belongsTo(account))));

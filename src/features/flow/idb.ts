@@ -2,6 +2,7 @@ import type { z } from 'zod';
 import { demoScopedKey, isDemoMode } from '@/features/demo/is-demo';
 import { registerAccountCleanup } from '@/lib/account-data';
 import { belongsTo, openIdb } from '@/lib/idb';
+import { notifyLocalChange } from '@/features/sync/changes';
 
 export const STORES = {
   snoozed: { name: 'snoozed', keyPath: 'id' },
@@ -42,19 +43,15 @@ export const idbGetAll = async <T>(store: StoreName, schema: z.ZodType<T>): Prom
   });
 
 export const idbPut = async <T extends object>(store: StoreName, value: T): Promise<void> => {
-  if (isDemoMode()) {
-    (await memoryStore(store)).set(String((value as Record<string, unknown>)[STORES[store].keyPath]), value);
-    return;
-  }
-  await db.write(store, (s) => s.put(value));
+  if (isDemoMode()) (await memoryStore(store)).set(String((value as Record<string, unknown>)[STORES[store].keyPath]), value);
+  else await db.write(store, (s) => s.put(value));
+  notifyLocalChange();
 };
 
 export const idbDelete = async (store: StoreName, key: string): Promise<void> => {
-  if (isDemoMode()) {
-    (await memoryStore(store)).delete(key);
-    return;
-  }
-  await db.write(store, (s) => s.delete(key));
+  if (isDemoMode()) (await memoryStore(store)).delete(key);
+  else await db.write(store, (s) => s.delete(key));
+  notifyLocalChange();
 };
 
 registerAccountCleanup(async (account) => {

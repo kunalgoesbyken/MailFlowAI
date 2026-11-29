@@ -48,10 +48,19 @@ export type LabelStore = {
   counts(labelId: string, signal?: AbortSignal): Promise<LabelCounts | null>;
 };
 
+export type SyncCopy = { id: string; text: string };
+
+export type SyncStore = {
+  list(): Promise<SyncCopy[]>;
+  insert(text: string): Promise<string>;
+  trash(ids: string[]): Promise<void>;
+};
+
 export type MailProvider = {
   id: ProviderId;
   capabilities: ProviderCapabilities;
   reader: MailReader;
   writer: MailWriter;
   labels: LabelStore;
+  sync: SyncStore;
 };

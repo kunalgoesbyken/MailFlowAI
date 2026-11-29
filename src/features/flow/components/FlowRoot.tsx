@@ -6,6 +6,8 @@ import { selectEmail } from '@/features/mail/select';
 import { SYSTEM_LABEL } from '@/services/mail/system-labels';
 import { useBuiltinCommands } from '../useBuiltinCommands';
 import { useFlowBackground } from '../useFlowBackground';
+import { useSettingsSync } from '@/features/sync/useSettingsSync';
+import { SyncDialog } from '@/features/sync/components/SyncDialog';
 import { useSendGuards } from '../useUndoSend';
 import { useOverlayOpen } from '../flow-store';
 import { ShortcutsHelp } from './ShortcutsHelp';
@@ -26,6 +28,7 @@ export function FlowRoot({ onOpenAssistant }: { onOpenAssistant: () => void }) {
   useBuiltinCommands(onOpenAssistant);
   useFlowBackground();
   useSendGuards();
+  useSettingsSync();
   const paletteRequested = useOnceTrue(useOverlayOpen('palette'));
 
   return (
@@ -33,6 +36,7 @@ export function FlowRoot({ onOpenAssistant }: { onOpenAssistant: () => void }) {
       {paletteRequested && <CommandPalette onOpenEmail={openEmail} />}
       <ShortcutsHelp />
       <SnippetsDialog />
+      <SyncDialog />
       <SnoozeDialog />
     </>
   );

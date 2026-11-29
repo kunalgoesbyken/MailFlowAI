@@ -5,7 +5,9 @@ import type { TriageCategory } from './categories';
 import { accountScopedStorage, rehydrateOnAccountChange } from '@/features/accounts/scoped-storage';
 
 export type TriageTab = 'all' | TriageCategory;
-type TriageMode = 'unset' | 'on' | 'off';
+export const TRIAGE_MODES = ['unset', 'on', 'off'] as const;
+
+export type TriageMode = (typeof TRIAGE_MODES)[number];
 export type TriageStatus = 'idle' | 'running' | 'backoff' | 'paused' | 'error';
 
 export type TriageProgress = {

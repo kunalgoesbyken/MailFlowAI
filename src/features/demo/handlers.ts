@@ -101,10 +101,11 @@ export const batchModify = (mailbox: DemoMailbox, payload: unknown): Response =>
   return noContent();
 };
 
-type StoredKind = { label: string; idPrefix: string };
+type StoredKind = { labels: string[]; idPrefix: string };
 
-const SENT_KIND: StoredKind = { label: SYSTEM_LABEL.sent, idPrefix: 'demo-new' };
-const DRAFT_KIND: StoredKind = { label: SYSTEM_LABEL.draft, idPrefix: 'demo-draft' };
+const SENT_KIND: StoredKind = { labels: [SYSTEM_LABEL.sent], idPrefix: 'demo-new' };
+const DRAFT_KIND: StoredKind = { labels: [SYSTEM_LABEL.draft], idPrefix: 'demo-draft' };
+const INSERT_ID_PREFIX = 'demo-insert';
 
 export const draftIdFor = (messageId: string): string => `draft-${messageId}`;
 
@@ -125,7 +126,7 @@ const storeMessage = (mailbox: DemoMailbox, raw: string, metadata: unknown, kind
   const message: StoredMessage = {
     id,
     threadId,
-    labelIds: new Set([kind.label]),
+    labelIds: new Set(kind.labels),
     time,
     headers: stored,
     body,
@@ -145,6 +146,19 @@ const storeSent = (mailbox: DemoMailbox, raw: string, metadata: unknown): Respon
 export const sendMessage = (mailbox: DemoMailbox, payload: unknown): Response => {
   if (!isRecord(payload) || typeof payload.raw !== 'string') return failure(400, 'Missing raw message');
   return storeSent(mailbox, base64UrlDecode(payload.raw), payload);
+};
+
+export const insertMessage = (mailbox: DemoMailbox, payload: unknown): Response => {
+  if (!isRecord(payload) || typeof payload.raw !== 'string') return failure(400, 'Missing raw message');
+  const labels = stringList(payload.labelIds);
+  if (!labels.every((id) => mailbox.labels.has(id))) return failure(400, 'Invalid label');
+  const { id, threadId } = storeMessage(mailbox, base64UrlDecode(payload.raw), payload, { labels, idPrefix: INSERT_ID_PREFIX });
+  return json({ id, threadId, labelIds: labels });
+};
+
+export const trashMessage = (mailbox: DemoMailbox, message: StoredMessage): Response => {
+  applyLabels(mailbox, message, [SYSTEM_LABEL.trash], [SYSTEM_LABEL.inbox]);
+  return json(toResource(message, 'minimal', []));
 };
 
 export const createDraft = (mailbox: DemoMailbox, payload: unknown): Response => {

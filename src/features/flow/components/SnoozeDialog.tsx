@@ -111,7 +111,7 @@ function SnoozeBody({ email }: { email: Email }) {
 
       <p className="text-xs text-ink-muted">
         There is no server, so snoozed mail comes back when MailFlow is open at or after the wake time. Wake times are stored in this
-        browser only. Until then the message sits under the Gmail label {'"MailFlow/Snoozed"'}.
+        browser and backed up in your Gmail. Until then the message sits under the Gmail label {'"MailFlow/Snoozed"'}.
       </p>
     </>
   );
