@@ -5,7 +5,8 @@ const mocks = vi.hoisted(() => ({
   getUserProfile: vi.fn(),
 }));
 
-vi.mock('./gmail/oauth', () => ({
+vi.mock('./gmail/oauth', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./gmail/oauth')>()),
   getAuthUrl: () => 'https://accounts.google.com/',
   refreshToken: mocks.refreshToken,
 }));
@@ -30,7 +31,8 @@ const memoryStorage = (): Storage => {
   };
 };
 
-import { ACCESS_TOKEN_LIFETIME_MS, getValidAccessToken } from './auth';
+import { ACCESS_TOKEN_LIFETIME_MS, getValidAccessToken, hasStoredSession } from './auth';
+import { OAuthTokenError } from './gmail/oauth';
 import { restoreSession } from '@/features/auth/useBootstrapAuth';
 
 const NOW = Date.UTC(2026, 10, 27, 12);
@@ -118,10 +120,19 @@ describe('auth', () => {
       expect(mocks.getUserProfile).toHaveBeenCalledWith('access-2');
     });
 
-    it('fails when the refresh is rejected', async () => {
-      mocks.refreshToken.mockRejectedValue(new Error('Token refresh failed: invalid_grant'));
+    it('fails and keeps the session when the refresh cannot reach Google', async () => {
+      mocks.refreshToken.mockRejectedValue(new OAuthTokenError('Token refresh failed: 502', null));
       storeSession('access-1', NOW - 2 * ACCESS_TOKEN_LIFETIME_MS);
-      await expect(restoreSession()).rejects.toThrow('invalid_grant');
+      await expect(restoreSession()).rejects.toThrow('502');
+      expect(hasStoredSession()).toBe(true);
+    });
+
+    it('signs out instead of failing forever when Google revoked the refresh token', async () => {
+      mocks.refreshToken.mockRejectedValue(new OAuthTokenError('Token refresh failed', 'invalid_grant'));
+      storeSession('access-1', NOW - 2 * ACCESS_TOKEN_LIFETIME_MS);
+      expect(await restoreSession()).toEqual({ kind: 'signed-out' });
+      expect(hasStoredSession()).toBe(false);
+      expect(mocks.getUserProfile).not.toHaveBeenCalled();
     });
   });
 });

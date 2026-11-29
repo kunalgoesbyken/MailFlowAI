@@ -38,17 +38,17 @@ const writeList = (name: ListName, list: Email[]): void => {
   useAppStore.getState().setEmails(name, list);
 };
 
-const hideFrom = (lists: ListName[], ids: ReadonlySet<string>): (() => void) => {
+const hideFrom = (lists: ListName[], ids: ReadonlySet<string>): ((stayHidden: ReadonlySet<string>) => void) => {
   const restores = lists.map((name) => {
     const before = readList(name);
     const after = before.filter((email) => !ids.has(email.id));
     if (after.length === before.length) return () => undefined;
     writeList(name, after);
-    return () => {
-      if (readList(name) === after) writeList(name, before);
+    return (stayHidden: ReadonlySet<string>) => {
+      if (readList(name) === after) writeList(name, before.filter((email) => !stayHidden.has(email.id)));
     };
   });
-  return () => restores.forEach((restore) => restore());
+  return (stayHidden) => restores.forEach((restore) => restore(stayHidden));
 };
 
 export const changeLabels = async (emails: Email[], change: LabelChange, hideIn: ListName[] = []): Promise<void> => {
@@ -71,7 +71,7 @@ export const changeLabels = async (emails: Email[], change: LabelChange, hideIn:
       applied += part.length;
     }
   } catch (error) {
-    if (applied === 0) unhide();
+    unhide(new Set(ids.slice(0, applied)));
     for (const id of ids.slice(applied)) {
       const before = previous.get(id);
       if (before) useAppStore.getState().updateEmail(id, before);

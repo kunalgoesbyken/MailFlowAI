@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Check, ChevronsUpDown, LogOut, UserPlus } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAppStore } from '@/store';
+import { normalizeAccount } from '@/lib/account-data';
 import { signIn } from '../sign-in';
 import { Button } from '@/components/ui/button';
 import {
@@ -79,7 +80,7 @@ export function AccountSwitcher() {
     );
   }
 
-  const current = active ?? userEmail?.toLowerCase() ?? '';
+  const current = active ?? (userEmail ? normalizeAccount(userEmail) : '');
   const canAdd = parked.length + 1 < MAX_ACCOUNTS;
   const run = (action: () => Promise<void>) => async () => {
     setBusy(true);

@@ -6,6 +6,7 @@ import { CheckCircle2, Loader2, AlertTriangle } from 'lucide-react';
 import { exchangeCodeForToken } from '@/services/gmail/oauth';
 import { consumeOAuthState, getOAuthConfig, type OAuthStateCheck } from '@/services/auth';
 import { completeSignIn } from '@/features/accounts/vault';
+import { signIn } from '@/features/accounts/sign-in';
 import { createAuthError, logError } from '@/lib/errors';
 import { APP_PATH } from '@/lib/routes';
 import { Button } from '@/components/ui/button';
@@ -116,10 +117,7 @@ function AuthCallbackContent() {
       <FailedSignIn
         error={status.error}
         onHome={() => router.replace(APP_PATH)}
-        onRetry={() => {
-          sessionStorage.clear();
-          router.replace(APP_PATH);
-        }}
+        onRetry={signIn}
       />
     );
   }

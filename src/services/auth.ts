@@ -1,6 +1,6 @@
 import { DEMO_TOKEN, isDemoMode, leaveDemo } from '@/features/demo/is-demo';
-import { getTimestamp, getToken, setTimestamp, storeToken } from '@/lib/token-storage';
-import { getAuthUrl, refreshToken } from './gmail/oauth';
+import { clearAllTokens, getTimestamp, getToken, setTimestamp, storeToken } from '@/lib/token-storage';
+import { getAuthUrl, isRevokedGrant, refreshToken } from './gmail/oauth';
 
 export const ACCESS_TOKEN_LIFETIME_MS = 55 * 60 * 1000;
 const OAUTH_STATE_BYTES = 16;
@@ -63,7 +63,10 @@ const refreshAccessToken = async (): Promise<string> => {
   const stored = getToken('refresh');
   if (!stored) throw new Error('No refresh token available');
 
-  const tokens = await refreshToken(stored);
+  const tokens = await refreshToken(stored).catch((error: unknown) => {
+    if (isRevokedGrant(error)) clearAllTokens();
+    throw error;
+  });
   storeToken('access', tokens.access_token);
   setTimestamp(Date.now());
   if (tokens.refresh_token) storeToken('refresh', tokens.refresh_token);
@@ -82,4 +85,4 @@ export const getValidAccessToken = async (): Promise<string> => {
   return refreshInFlight;
 };
 
-export const isAuthenticated = (): boolean => !!getStoredAccessToken() && !isTokenExpired();
+export const hasFreshAccessToken = (): boolean => !!getStoredAccessToken() && !isTokenExpired();

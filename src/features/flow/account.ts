@@ -1,6 +1,10 @@
 import { useAppStore } from '@/store';
+import { normalizeAccount } from '@/lib/account-data';
 
-export const getAccount = (): string | null => useAppStore.getState().user?.emailAddress.toLowerCase() ?? null;
+export const getAccount = (): string | null => {
+  const email = useAppStore.getState().user?.emailAddress;
+  return email ? normalizeAccount(email) : null;
+};
 
 export const requireAccount = (): string => {
   const account = getAccount();
