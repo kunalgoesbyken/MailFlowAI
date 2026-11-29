@@ -6,7 +6,7 @@ import type { MailProvider } from '@/services/mail/ports';
 import { SYSTEM_LABEL } from '@/services/mail/system-labels';
 import { getAccount, requireAccount } from './account';
 import { getMailProvider } from './mail-service';
-import { resolveModified } from './modified-id';
+import { resolveModified } from '@/services/mail/modified-id';
 import { listSnoozed, removeSnoozed, saveSnoozed, type SnoozedRecord } from './snooze-store';
 
 export const SNOOZE_LABEL = 'MailFlow/Snoozed';

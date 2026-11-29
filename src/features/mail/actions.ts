@@ -7,16 +7,17 @@ import { findEmail } from '@/features/flow/selection';
 import { SYSTEM_LABEL } from '@/services/mail/system-labels';
 import type { LabelChange } from '@/services/mail/types';
 import { errorDetails } from './mailbox';
+import { resolveModified } from '@/services/mail/modified-id';
 import { applyMoved } from './moved';
 
 const MODIFY_FAILED = 'Modify failed';
 
 const modifyOrThrow = async (emailId: string, change: LabelChange, failure: string): Promise<string> => {
   const { writer } = await getMailProvider();
-  const { failed, moved } = await writer.modify([emailId], change);
-  if (failed.length > 0) throw new Error(failure);
-  applyMoved(moved);
-  return moved.get(emailId) ?? emailId;
+  const outcome = await writer.modify([emailId], change);
+  const id = resolveModified(outcome, emailId, failure);
+  applyMoved(outcome.moved);
+  return id;
 };
 
 const setStarred = (emailId: string, starred: boolean): void => {

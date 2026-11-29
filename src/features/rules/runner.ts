@@ -5,7 +5,7 @@ import { remainingAiCredits } from '@/lib/ai-credits-store';
 import { foldText } from '@/lib/text-fold';
 import { getAccount } from '@/features/flow/account';
 import { getMailProvider } from '@/features/flow/mail-service';
-import { resolveModified } from '@/features/flow/modified-id';
+import { resolveModified } from '@/services/mail/modified-id';
 import { snoozeEmail } from '@/features/flow/snooze';
 import { getSnoozePresets } from '@/features/flow/snooze-times';
 import type { LabelIndex } from '@/features/triage/label-service';

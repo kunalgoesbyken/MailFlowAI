@@ -1,4 +1,4 @@
-import { resolveModified } from '@/features/flow/modified-id';
+import { resolveModified } from '@/services/mail/modified-id';
 import type { MailWriter } from '@/services/mail/ports';
 import { SYSTEM_LABEL } from '@/services/mail/system-labels';
 import { formatWhen } from '@/features/flow/time-format';
