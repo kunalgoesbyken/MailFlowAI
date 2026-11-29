@@ -1,4 +1,4 @@
-import { AlarmClock, ChartColumn, Mail, Users, WifiOff, Workflow, type LucideIcon } from 'lucide-react';
+import { AlarmClock, ChartColumn, ShieldCheck, Users, WifiOff, Workflow, type LucideIcon } from 'lucide-react';
 import { Reveal } from './Reveal';
 import { more, type MoreIcon } from './content';
 
@@ -10,7 +10,7 @@ const ICONS: Record<MoreIcon, LucideIcon> = {
   insights: ChartColumn,
   offline: WifiOff,
   accounts: Users,
-  providers: Mail,
+  trackers: ShieldCheck,
 };
 
 export function More() {

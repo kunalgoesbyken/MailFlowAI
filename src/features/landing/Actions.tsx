@@ -1,8 +1,7 @@
 import { ArrowRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { CTA_CLASS } from './cta';
-import { GitHubLink } from './GitHubLink';
-import { repo, type Link } from './content';
+import { signIn, type Link } from './content';
 
 export function Actions({ demo }: { demo: Link }) {
   return (
@@ -14,7 +13,7 @@ export function Actions({ demo }: { demo: Link }) {
         </a>
       </Button>
       <Button asChild variant="outline" className={CTA_CLASS}>
-        <GitHubLink>{repo.label}</GitHubLink>
+        <a href={signIn.href}>{signIn.label}</a>
       </Button>
     </div>
   );
