@@ -126,7 +126,7 @@ export function Sidebar({ placement, isRail, navRef, toggleMenu, closeOverlay, i
       </nav>
 
       {isAuthenticated && (
-        <div className={cn('flex min-h-0 flex-1 flex-col', isRail && 'hidden')}>
+        <div className={cn('flex min-h-24 flex-1 flex-col', isRail && 'hidden')}>
           <LabelsSection />
         </div>
       )}

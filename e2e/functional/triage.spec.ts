@@ -38,6 +38,12 @@ const unsortedCount = async (page: Page): Promise<number> => {
   return Number(/(\d+) emails?/.exec(text)?.[1]);
 };
 
+const untilSorted = async (page: Page): Promise<void> => {
+  await expect(progress(page)).toBeVisible();
+  await expect(progress(page)).toHaveCount(0, { timeout: 60_000 });
+  await expect(sortButton(page)).toHaveCount(0);
+};
+
 const turnOn = async (page: Page): Promise<void> => {
   await page.getByRole('button', { name: 'Turn on' }).click();
   await expect(notice(page)).toHaveCount(0);
@@ -84,7 +90,7 @@ test.describe('sorting the inbox', () => {
     await expect(sort).toContainText('1 credit');
     const unsorted = await unsortedCount(page);
     await sort.click();
-    await expect(sortButton(page)).toHaveCount(0, { timeout: 60_000 });
+    await untilSorted(page);
     const sizes = batchSizes(aiCalls);
     const sent = sentIds(aiCalls).length;
     expect(sent).toBeLessThan(unsorted);
@@ -103,7 +109,7 @@ test.describe('sorting the inbox', () => {
     await turnOn(page);
     await loadAllPages(page);
     await sortButton(page).click();
-    await expect(sortButton(page)).toHaveCount(0, { timeout: 60_000 });
+    await untilSorted(page);
     expect(sentIds(aiCalls).filter((id) => GMAIL_SORTED_ID.test(id))).toEqual([]);
     await expect(tab(page, 'Promo')).toContainText(String(PROMOTIONS_IN_DEMO));
     await expect(tab(page, 'Social')).toContainText(String(SOCIAL_IN_DEMO));
@@ -134,7 +140,7 @@ test.describe('sorting the inbox', () => {
     expect(batchSizes(aiCalls)).toEqual([]);
     await loadAllPages(page);
     await sortButton(page).click();
-    await expect(sortButton(page)).toHaveCount(0, { timeout: 60_000 });
+    await untilSorted(page);
     const ids = sentIds(aiCalls);
     expect(new Set(ids).size).toBe(ids.length);
     expect(Math.max(...batchSizes(aiCalls))).toBeLessThanOrEqual(SERVER_BATCH_LIMIT);

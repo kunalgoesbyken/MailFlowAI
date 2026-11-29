@@ -7,6 +7,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
+    "build:e2e": "node e2e/build.mjs",
     "start": "next start",
     "lint": "eslint src app",
     "eval": "vitest run --config evals/vitest.config.ts",

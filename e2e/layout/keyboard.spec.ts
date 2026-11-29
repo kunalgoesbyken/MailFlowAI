@@ -9,6 +9,7 @@ import {
   gotoView,
   mainRegion,
   openDemo,
+  openPalette,
   openThread,
   paletteDialog,
   resetFocus,
@@ -234,10 +235,11 @@ test.describe('ARIA wiring', () => {
 
   test('the palette combobox keeps aria-activedescendant on a real option', async ({ page }) => {
     await openDemo(page);
-    await page.keyboard.press('Control+k');
+    await openPalette(page);
     const combo = paletteDialog(page).getByRole('combobox');
     for (const key of ['ArrowDown', 'ArrowDown', 'ArrowUp']) {
       await page.keyboard.press(key);
+      await expect(combo).toHaveAttribute('aria-activedescendant', /\S/);
       const active = await combo.getAttribute('aria-activedescendant');
       await expect(page.locator(`[id="${active}"]`)).toHaveAttribute('aria-selected', 'true');
     }
