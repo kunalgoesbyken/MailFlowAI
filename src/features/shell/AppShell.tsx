@@ -15,6 +15,7 @@ import { OfflineNotice } from '@/features/offline/OfflineNotice';
 import { RulesRoot } from '@/features/rules/components/RulesRoot';
 import { SearchModeBar } from '@/features/search/components/SearchModeBar';
 import { TriageBar } from '@/features/triage/components/TriageBar';
+import { useTriagePanelProps } from '@/features/triage/useTriagePanel';
 import { AppHeader } from './AppHeader';
 import { ComposeButton } from './ComposeButton';
 import { Sidebar } from './Sidebar';
@@ -33,6 +34,7 @@ export function AppShell() {
   const visibleEmails = useVisibleEmails();
   const copilot = useCopilotPanel();
   const nav = useShellNav();
+  const viewPanelProps = useTriagePanelProps();
   const mainRef = useRef<HTMLElement>(null);
   const isScrolled = useIsScrolled(mainRef);
   useMailboxSync();
@@ -82,7 +84,7 @@ export function AppShell() {
             {!hasOpenThread && <h1 className="sr-only">MailFlowAI</h1>}
             <TriageBar />
             <SearchModeBar />
-            <div className="min-h-0 flex-1">
+            <div className="min-h-0 flex-1" {...viewPanelProps}>
               <ViewRouter view={view} visibleEmails={visibleEmails} />
             </div>
           </main>

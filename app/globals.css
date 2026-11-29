@@ -82,6 +82,7 @@ body {
 .dark {
   color-scheme: dark;
   --color-neutral-100: #e3e3e3;
+  --color-neutral-400: #c4c7c5;
   --color-neutral-500: #c4c7c5;
   --color-accent-500: #a8c7fa;
   --color-accent-600: #a8c7fa;
@@ -108,9 +109,9 @@ body {
   --color-hover: rgb(227 227 227 / 0.08);
   --color-outline: #8e918f;
   --color-ring: #a8c7fa;
-  --color-inverse-surface: #e3e3e3;
-  --color-inverse-ink: #1f1f1f;
-  --color-inverse-action: #0b57d0;
+  --color-inverse-surface: #444746;
+  --color-inverse-ink: #e3e3e3;
+  --color-inverse-action: #a8c7fa;
   --shadow-row-hover: inset 1px 0 0 #444746, inset -1px 0 0 #444746, 0 1px 2px 0 rgb(0 0 0 / 0.6), 0 1px 3px 1px rgb(0 0 0 / 0.3);
   --shadow-menu: 0 0 0 1px #444746, 0 4px 8px 3px rgb(0 0 0 / 0.3);
   --shadow-search: 0 1px 1px 0 rgb(0 0 0 / 0.6), 0 1px 3px 1px rgb(0 0 0 / 0.3);
@@ -123,6 +124,18 @@ body {
 
 .dark body {
   color: var(--color-neutral-100);
+}
+
+@media (prefers-contrast: more) {
+  :root {
+    --color-accent-500: #0842a0;
+    --color-accent-600: #0842a0;
+  }
+
+  .dark {
+    --color-accent-500: #a8c7fa;
+    --color-accent-600: #a8c7fa;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -143,6 +156,15 @@ button:not(:disabled) {
 :focus-visible {
   outline: 2px solid var(--color-ring);
   outline-offset: -2px;
+}
+
+[data-sonner-toast]:focus-visible {
+  outline: 2px solid var(--color-inverse-action);
+  outline-offset: -2px;
+}
+
+[data-sonner-toast][data-covers-focus] {
+  visibility: hidden;
 }
 
 ::-webkit-scrollbar {

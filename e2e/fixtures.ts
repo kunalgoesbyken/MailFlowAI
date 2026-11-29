@@ -220,7 +220,7 @@ export const loadAllPages = async (page: Page): Promise<void> => {
 export const rowAction = async (page: Page, subject: string | RegExp, action: string): Promise<void> => {
   const row = emailRow(page, subject).first();
   await row.hover();
-  await row.getByRole('button', { name: action, exact: true }).click();
+  await row.getByRole('button', { name: new RegExp(`^${action} `) }).click();
 };
 
 export const unreadBadge = async (page: Page): Promise<number> => {

@@ -37,7 +37,7 @@ const DropdownMenuItem = React.forwardRef<
   <DropdownMenuPrimitive.Item
     ref={ref}
     className={cn(
-      "relative flex min-h-10 cursor-default select-none items-center gap-3 px-4 text-sm outline-none pointer-coarse:min-h-11 focus:bg-hover data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
+      "relative flex min-h-10 cursor-default select-none items-center gap-3 px-4 text-sm pointer-coarse:min-h-11 focus:bg-hover data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
       inset && "pl-10",
       className
     )}
@@ -53,7 +53,7 @@ const DropdownMenuCheckboxItem = React.forwardRef<
   <DropdownMenuPrimitive.CheckboxItem
     ref={ref}
     className={cn(
-      "relative flex min-h-10 cursor-default select-none items-center pl-10 pr-4 text-sm outline-none pointer-coarse:min-h-11 focus:bg-hover data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
+      "relative flex min-h-10 cursor-default select-none items-center pl-10 pr-4 text-sm pointer-coarse:min-h-11 focus:bg-hover data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
       className
     )}
     checked={checked}
@@ -77,7 +77,7 @@ const DropdownMenuRadioItem = React.forwardRef<
   <DropdownMenuPrimitive.RadioItem
     ref={ref}
     className={cn(
-      "relative flex min-h-10 cursor-default select-none items-center pl-10 pr-4 text-sm outline-none pointer-coarse:min-h-11 focus:bg-hover data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
+      "relative flex min-h-10 cursor-default select-none items-center pl-10 pr-4 text-sm pointer-coarse:min-h-11 focus:bg-hover data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
       className
     )}
     {...props}

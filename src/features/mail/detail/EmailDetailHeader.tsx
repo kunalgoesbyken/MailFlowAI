@@ -8,6 +8,7 @@ import { LabelChips } from '@/features/labels/components/LabelChips';
 import { isStarred } from '../email-state';
 import { useProviderCapabilities } from '../useProviderCapabilities';
 import { useListPosition } from './useListPosition';
+import { useOpenedThread } from './useOpenedThread';
 
 type EmailDetailHeaderProps = {
   email: Email;
@@ -42,6 +43,7 @@ function ListPositionNav({ emailId }: { emailId: string }) {
 export function EmailDetailHeader({ email, onBack, onStar, onArchive, onDelete, onMarkUnread }: EmailDetailHeaderProps) {
   const starred = isStarred(email);
   const { starred: canStar } = useProviderCapabilities();
+  const heading = useOpenedThread(email.id);
 
   return (
     <header className="shrink-0">
@@ -66,7 +68,7 @@ export function EmailDetailHeader({ email, onBack, onStar, onArchive, onDelete, 
       </div>
 
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 pb-1 pt-4 md:px-6">
-        <h1 dir="auto" className="min-w-0 text-[22px] font-normal leading-7 [overflow-wrap:anywhere]">
+        <h1 ref={heading} tabIndex={-1} dir="auto" className="min-w-0 text-[22px] font-normal leading-7 outline-none [overflow-wrap:anywhere]">
           {email.subject || '(no subject)'}
         </h1>
         <LabelChips email={email} />

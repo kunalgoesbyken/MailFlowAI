@@ -1,7 +1,8 @@
-import { memo } from 'react';
+import { memo, useEffect } from 'react';
 import type { Email, Folder, FolderPaginationState } from '@/types/email';
 import { Button } from '@/components/ui/button';
 import { useEnsureLabels } from '@/features/labels/useEnsureLabels';
+import { focusOpenedRow } from '../row-focus';
 import { EmailRow } from './EmailRow';
 import { ListToolbar } from './ListToolbar';
 import { EmptyState, ListSkeleton } from './ListStates';
@@ -15,6 +16,7 @@ type EmailListProps = {
 
 export const EmailList = memo(function EmailList({ emails, selectedId, folder, paging }: EmailListProps) {
   useEnsureLabels();
+  useEffect(focusOpenedRow, []);
   const isLoading = paging?.state.status === 'loading';
   const hasMore = !!paging?.state.nextPageToken;
 

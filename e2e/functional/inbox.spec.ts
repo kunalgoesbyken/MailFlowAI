@@ -69,23 +69,23 @@ test.describe('inbox list', () => {
 
   test('starring from the row flips the button label and survives a manual refresh', async ({ demoPage: page }) => {
     const row = emailRow(page, 'Saturday hike?');
-    await row.getByRole('button', { name: 'Star', exact: true }).click();
+    await row.getByRole('button', { name: /^Star / }).click();
     await expect(toast(page, 'Starred')).toBeVisible();
     await expect(row.getByRole('button', { name: 'Unstar' })).toBeVisible();
     await page.getByRole('button', { name: 'Refresh' }).click();
     await expect(emailRow(page, 'Saturday hike?').getByRole('button', { name: 'Unstar' })).toBeVisible();
     await emailRow(page, 'Saturday hike?').getByRole('button', { name: 'Unstar' }).click();
     await expect(toast(page, 'Star removed')).toBeVisible();
-    await expect(emailRow(page, 'Saturday hike?').getByRole('button', { name: 'Star', exact: true })).toBeVisible();
+    await expect(emailRow(page, 'Saturday hike?').getByRole('button', { name: /^Star / })).toBeVisible();
   });
 
   test('double-clicking star toggles twice and the list agrees with the mailbox afterwards', async ({ demoPage: page }) => {
-    const star = emailRow(page, 'Saturday hike?').getByRole('button', { name: /^(Star|Unstar)$/ });
+    const star = emailRow(page, 'Saturday hike?').getByRole('button', { name: /^(Star|Unstar) / });
     await star.dblclick();
     await expect(toast(page, 'Star removed')).toBeVisible();
-    await expect(star).toHaveAttribute('aria-label', 'Star');
+    await expect(star).toHaveAttribute('aria-label', /^Star /);
     await page.getByRole('button', { name: 'Refresh' }).click();
-    await expect(star).toHaveAttribute('aria-label', 'Star');
+    await expect(star).toHaveAttribute('aria-label', /^Star /);
   });
 
   test('archiving removes the message from the inbox list immediately', async ({ demoPage: page }) => {
