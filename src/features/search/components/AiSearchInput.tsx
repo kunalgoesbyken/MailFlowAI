@@ -4,7 +4,7 @@ import { Input } from '@/components/ui/input';
 import { SEARCH_FIELD_CLASS } from '@/features/mail/filter/SearchPill';
 import { useLabelsStore } from '@/features/labels/store';
 import { SEARCH_INPUT_ID } from '@/features/mail/filter/SearchInput';
-import { SEARCH_LIMITS } from '../filters';
+import { SEARCH_LIMITS } from '@/services/mail/search/filters';
 import { translateSearch } from '../run';
 import { useSearchStore } from '../store';
 

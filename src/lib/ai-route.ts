@@ -3,7 +3,7 @@ import { wrapLanguageModel, type LanguageModel, type LanguageModelMiddleware } f
 import { HttpError, toErrorResponse } from '@/lib/http-error';
 import { isRecord, readJsonBody } from '@/lib/json-body';
 import { createIpLimiter, createRateLimiter, getClientIp } from '@/lib/rate-limit';
-import { authenticateGoogle } from '@/lib/google-auth';
+import { authenticateRequest } from '@/lib/identity';
 import { isUpstreamFailure, toAiHttpError } from '@/lib/ai-model';
 import { AI_MODEL } from '@/lib/groq';
 import { AI_ERROR } from '@/lib/ai-errors';
@@ -61,7 +61,7 @@ const requireApiKey = (): string => {
 
 const identifyCaller = async (req: Request): Promise<AiCaller> => {
   if (isDemoRequest(req)) return { kind: 'demo', client: getClientIp(req) ?? UNIDENTIFIED_DEMO_CLIENT };
-  const { subject, accessToken } = await authenticateGoogle(req);
+  const { subject, accessToken } = await authenticateRequest(req);
   checkUserLimit(subject);
   return { kind: 'user', subject, accessToken };
 };

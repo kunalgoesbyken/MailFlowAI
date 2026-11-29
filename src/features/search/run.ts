@@ -4,7 +4,7 @@ import { aiPost } from '@/lib/ai-client';
 import { getMailService } from '@/features/flow/mail-service';
 import { appendPage } from '@/store/folder-pages';
 import type { FolderPage, ViewType } from '@/types/email';
-import { SEARCH_LIMITS, type SearchTranslation } from './filters';
+import { SEARCH_LIMITS, type SearchTranslation } from '@/services/mail/search/filters';
 import { activeLabelId, isSameScope, useSearchStore, type ActiveSearch, type SearchScope } from './store';
 
 const RESULT_PAGE_SIZE = 50;

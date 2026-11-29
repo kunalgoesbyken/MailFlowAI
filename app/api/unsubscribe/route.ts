@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { HttpError, toErrorResponse } from '@/lib/http-error';
 import { readJsonBody } from '@/lib/json-body';
 import { createIpLimiter, createRateLimiter } from '@/lib/rate-limit';
-import { authenticateGoogle } from '@/lib/google-auth';
+import { authenticateRequest } from '@/lib/identity';
 import {
   UnreachableError,
   UnsafeUrlError,
@@ -23,7 +23,7 @@ const requestSchema = z.object({ url: z.string() });
 export async function POST(req: Request) {
   try {
     checkIpLimit(req);
-    const { subject } = await authenticateGoogle(req);
+    const { subject } = await authenticateRequest(req);
     checkUserLimit(subject);
 
     const parsed = requestSchema.safeParse(await readJsonBody(req, MAX_BODY_BYTES));

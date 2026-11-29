@@ -43,7 +43,7 @@ type EmailPage = { emails: Email[]; nextPageToken: string | null };
 
 export type ApiMethods = {
   getUserProfile(): Promise<{ emailAddress: string; messagesTotal: number }>;
-  listMessages(labelIds?: string[], maxResults?: number, pageToken?: string): Promise<MessagePage>;
+  listMessages(labelIds?: string[], maxResults?: number, pageToken?: string, signal?: AbortSignal): Promise<MessagePage>;
   listEmails(labelIds: string[], maxResults: number, pageToken?: string): Promise<EmailPage>;
   searchEmails(query: string, maxResults: number, pageToken?: string): Promise<EmailPage>;
   getMessage(id: string): Promise<GmailMessage>;
@@ -132,11 +132,16 @@ export const createApiMethods = (token: string): ApiMethods => {
   const readJson = async <T>(action: string, request: Promise<Response>): Promise<T> =>
     (await ensureOk(action, await request)).json() as Promise<T>;
 
-  const listMessages = (labelIds = ['INBOX'], maxResults = DEFAULT_LIST_SIZE, pageToken?: string): Promise<MessagePage> => {
+  const listMessages = (
+    labelIds = ['INBOX'],
+    maxResults = DEFAULT_LIST_SIZE,
+    pageToken?: string,
+    signal?: AbortSignal
+  ): Promise<MessagePage> => {
     const searchParams = new URLSearchParams({ maxResults: String(maxResults) });
     for (const labelId of labelIds) searchParams.append('labelIds', labelId);
     if (pageToken) searchParams.set('pageToken', pageToken);
-    return readJson('list messages', client.get('users/me/messages', { searchParams }));
+    return readJson('list messages', client.get('users/me/messages', { searchParams, signal }));
   };
 
   const getMessage = (id: string): Promise<GmailMessage> => readJson('read message', client.get(messagePath(id)));

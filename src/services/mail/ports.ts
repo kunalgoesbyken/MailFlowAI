@@ -1,0 +1,61 @@
+import type { Email } from '@/types/email';
+import type { ProviderCapabilities } from './capabilities';
+import type { SearchFilters, SearchField } from './search/filters';
+import type { ProviderId } from './provider-id';
+import type {
+  AccountProfile,
+  AttachmentRef,
+  LabelChange,
+  LabelCounts,
+  LabelRef,
+  MessageMeta,
+  ModifyOutcome,
+  OutgoingMessage,
+  Page,
+  PageRequest,
+  Scope,
+  SentMessage,
+} from './types';
+
+export type SearchPage = Page<Email> & { ignored: SearchField[] };
+
+export type MailReader = {
+  profile(): Promise<AccountProfile>;
+  list(scope: Scope, request: PageRequest): Promise<Page<Email>>;
+  listIds(scope: Scope, request: PageRequest, signal?: AbortSignal): Promise<Page<string>>;
+  meta(id: string, signal?: AbortSignal): Promise<MessageMeta>;
+  get(id: string): Promise<Email>;
+  thread(threadId: string): Promise<Email[]>;
+  search(filters: SearchFilters, request: PageRequest): Promise<SearchPage>;
+  searchNative(text: string, request: PageRequest): Promise<Page<Email>>;
+  attachment(ref: AttachmentRef): Promise<Uint8Array<ArrayBuffer>>;
+};
+
+export type MailWriter = {
+  modify(ids: string[], change: LabelChange): Promise<ModifyOutcome>;
+  send(message: OutgoingMessage): Promise<SentMessage>;
+  createDraft(message: OutgoingMessage): Promise<{ id: string }>;
+  deleteDraft(id: string): Promise<void>;
+};
+
+export type LabelStore = {
+  list(): Promise<LabelRef[]>;
+  create(name: string): Promise<LabelRef>;
+  ensure(name: string): Promise<string>;
+  rename(id: string, name: string): Promise<LabelRef>;
+  remove(id: string): Promise<void>;
+  counts(labelId: string, signal?: AbortSignal): Promise<LabelCounts | null>;
+};
+
+export type ChangeFeed = {
+  poll(since: string | null): Promise<{ next: string; changed: boolean }>;
+};
+
+export type MailProvider = {
+  id: ProviderId;
+  capabilities: ProviderCapabilities;
+  reader: MailReader;
+  writer: MailWriter;
+  labels: LabelStore;
+  changes?: ChangeFeed;
+};

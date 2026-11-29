@@ -1,3 +1,5 @@
+import type { ProviderId } from '@/services/mail/provider-id';
+
 export type EmailAddress = {
   name?: string;
   email: string;
@@ -59,6 +61,7 @@ export type UserProfile = {
   emailAddress: string;
   name?: string;
   picture?: string;
+  provider?: ProviderId;
 };
 
 export type GmailMessage = {
