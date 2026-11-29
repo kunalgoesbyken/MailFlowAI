@@ -1,4 +1,4 @@
-import type { ShotId } from './shots';
+import type { Device, ShotId, StageId } from './shots';
 import { EASE, type Beat, type Pose } from './timeline';
 
 type Anchored = { origin?: string };
@@ -7,7 +7,8 @@ type CursorLayer = { kind: 'cursor'; beats: readonly Beat[]; end: Pose };
 type KeysLayer = { kind: 'keys'; keys: readonly string[]; beats: readonly Beat[]; end: Pose };
 
 export type DemoLayer = ShotLayer | CursorLayer | KeysLayer;
-export type DemoSpec = { id: string; duration: number; layers: readonly DemoLayer[] };
+export type Edge = 'top' | 'right' | 'bottom' | 'left';
+export type DemoSpec = { id: string; stage: StageId; duration: number; fade: Record<Device, readonly Edge[]>; layers: readonly DemoLayer[] };
 
 const HIDDEN: Pose = { opacity: 0 };
 const STILL: readonly Beat[] = [];
@@ -27,48 +28,42 @@ const glide = (from: number, to: number, pose: Pose): Beat[] => [
 
 const cursor = (beats: readonly Beat[]): CursorLayer => ({ kind: 'cursor', beats, end: HIDDEN });
 
-const TRIAGE_DURATION = 9;
-
 const triage: DemoSpec = {
   id: 'triage',
-  duration: TRIAGE_DURATION,
+  stage: 'hero',
+  duration: 9,
+  fade: { desktop: ['right', 'bottom'], phone: ['bottom'] },
   layers: [
-    base('inbox', 'inbox-phone'),
+    base('hero-unsorted', 'hero-unsorted-phone'),
     {
       kind: 'shot',
-      desktop: 'inbox-sorting',
-      phone: 'inbox-sorting-phone',
+      desktop: 'hero-sorting',
       end: HIDDEN,
       beats: [
-        { at: 0, pose: { opacity: 0, y: 6 } },
-        { at: 0.8, pose: { opacity: 0, y: 6 }, ease: EASE.pop },
-        { at: 1.18, pose: { opacity: 1, y: 0 } },
-        { at: 3.5, pose: {}, ease: EASE.exit },
-        { at: 3.8, pose: { opacity: 0 } },
+        { at: 0, pose: { opacity: 0, scale: 0.8 } },
+        { at: 0.8, pose: {}, ease: EASE.pop },
+        { at: 1.18, pose: { opacity: 1, scale: 1 } },
+        { at: 3.3, pose: {}, ease: EASE.exit },
+        { at: 3.55, pose: { opacity: 0, scale: 0.85 } },
       ],
     },
     {
       kind: 'shot',
-      desktop: 'inbox-sorted',
-      phone: 'inbox-sorted-phone',
+      desktop: 'hero-sorted-tabs',
+      phone: 'hero-sorted-phone',
       end: {},
       beats: [
-        { at: 0, pose: { clip: { bottom: 100 } } },
-        { at: 1.8, pose: {}, ease: EASE.reveal },
-        { at: 2.25, pose: { clip: { bottom: 67 } } },
-        { at: 2.4, pose: {}, ease: EASE.reveal },
-        { at: 2.85, pose: { clip: { bottom: 34 } } },
-        { at: 3, pose: {}, ease: EASE.reveal },
-        { at: 3.45, pose: { clip: { bottom: 0 } } },
+        { at: 0, pose: { opacity: 0 } },
+        { at: 3.4, pose: {}, ease: EASE.smooth },
+        { at: 3.8, pose: { opacity: 1 } },
         { at: 8.2, pose: {}, ease: EASE.smooth },
         { at: 8.8, pose: { opacity: 0 } },
-        { at: 8.85, pose: { clip: { bottom: 100 } } },
       ],
     },
     {
       kind: 'shot',
-      desktop: 'inbox-needs-reply',
-      phone: 'inbox-needs-reply-phone',
+      desktop: 'hero-needs-reply',
+      phone: 'hero-needs-reply-phone',
       end: HIDDEN,
       beats: [
         { at: 0, pose: { opacity: 0 } },
@@ -79,10 +74,10 @@ const triage: DemoSpec = {
       ],
     },
     cursor([
-      { at: 0, pose: { opacity: 0, x: 520, y: 330 } },
-      ...glide(4, 4.9, { x: 262, y: 92 }),
-      ...press(5, { x: 262, y: 92 }),
-      { at: 6, pose: { x: 300, y: 200 }, ease: EASE.smooth },
+      { at: 0, pose: { opacity: 0, x: 640, y: 430 } },
+      ...glide(4, 4.9, { x: 440, y: 92 }),
+      ...press(5, { x: 440, y: 92 }),
+      { at: 6, pose: { x: 520, y: 220 }, ease: EASE.smooth },
       { at: 6.4, pose: { opacity: 0 } },
     ]),
   ],
@@ -90,12 +85,14 @@ const triage: DemoSpec = {
 
 const replies: DemoSpec = {
   id: 'replies',
+  stage: 'replies',
   duration: 10,
+  fade: { desktop: ['top'], phone: ['bottom'] },
   layers: [
-    base('thread', 'thread-draft-phone'),
+    base('replies-thread', 'replies-phone'),
     {
       kind: 'shot',
-      desktop: 'thread-menu',
+      desktop: 'replies-menu',
       origin: '0 100%',
       end: HIDDEN,
       beats: [
@@ -108,10 +105,10 @@ const replies: DemoSpec = {
     },
     {
       kind: 'shot',
-      desktop: 'thread-draft',
+      desktop: 'replies-draft',
       end: {},
       beats: [
-        { at: 0, pose: { opacity: 0, y: 16, clip: { bottom: 70 } } },
+        { at: 0, pose: { opacity: 0, y: 16, clip: { bottom: 74 } } },
         { at: 3.3, pose: {}, ease: EASE.settle },
         { at: 3.7, pose: { opacity: 1, y: 0 }, ease: EASE.rows(10) },
         { at: 6.7, pose: { clip: { bottom: 0 } } },
@@ -120,12 +117,12 @@ const replies: DemoSpec = {
       ],
     },
     cursor([
-      { at: 0, pose: { opacity: 0, x: 480, y: 420 } },
-      ...glide(0.3, 1, { x: 250, y: 512 }),
-      ...press(1.05, { x: 250, y: 512 }),
-      { at: 2, pose: { x: 250, y: 512 }, ease: EASE.smooth },
-      { at: 2.6, pose: { x: 236, y: 395 } },
-      ...press(2.7, { x: 236, y: 395 }),
+      { at: 0, pose: { opacity: 0, x: 600, y: 368 } },
+      ...glide(0.3, 1, { x: 300, y: 473 }),
+      ...press(1.05, { x: 300, y: 473 }),
+      { at: 2, pose: { x: 300, y: 473 }, ease: EASE.smooth },
+      { at: 2.6, pose: { x: 290, y: 280 } },
+      ...press(2.7, { x: 290, y: 280 }),
       { at: 3.6, pose: { opacity: 1 }, ease: EASE.smooth },
       { at: 4, pose: { opacity: 0 } },
     ]),
@@ -134,9 +131,11 @@ const replies: DemoSpec = {
 
 const cleanup: DemoSpec = {
   id: 'cleanup',
+  stage: 'cleanup',
   duration: 8,
+  fade: { desktop: ['bottom'], phone: ['bottom'] },
   layers: [
-    base('cleanup', 'cleanup-scanned-phone'),
+    base('cleanup-idle', 'cleanup-phone'),
     {
       kind: 'shot',
       desktop: 'cleanup-scanned',
@@ -151,9 +150,9 @@ const cleanup: DemoSpec = {
       ],
     },
     cursor([
-      { at: 0, pose: { opacity: 0, x: 520, y: 420 } },
-      ...glide(0.2, 0.8, { x: 330, y: 255 }),
-      ...press(0.85, { x: 330, y: 255 }),
+      { at: 0, pose: { opacity: 0, x: 700, y: 300 } },
+      ...glide(0.2, 0.8, { x: 925, y: 28 }),
+      ...press(0.85, { x: 925, y: 28 }),
       { at: 1.6, pose: { opacity: 1 }, ease: EASE.smooth },
       { at: 2, pose: { opacity: 0 } },
     ]),
@@ -162,12 +161,14 @@ const cleanup: DemoSpec = {
 
 const palette: DemoSpec = {
   id: 'palette',
+  stage: 'palette',
   duration: 7,
+  fade: { desktop: ['top', 'right', 'bottom', 'left'], phone: [] },
   layers: [
-    base('inbox'),
+    base('palette-base'),
     {
       kind: 'shot',
-      desktop: 'palette',
+      desktop: 'palette-open',
       end: {},
       beats: [
         { at: 0, pose: { opacity: 0 } },

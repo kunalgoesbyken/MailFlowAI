@@ -15,6 +15,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Spinner } from '@/components/ui/spinner';
+import { AiCost } from '@/features/assistant/AiCost';
 import { useAiTask } from '@/features/voice/useAiTask';
 import { fetchDigest } from '../api';
 import { TRIAGE_META, type DigestEmailInput, type TriageCategory } from '../categories';
@@ -87,6 +88,7 @@ export function DigestDialog() {
       <Button variant="ghost" size="sm" disabled={aiGate.disabled} title={aiGate.title} onClick={() => handleOpenChange(true)}>
         <Newspaper />
         Digest
+        <AiCost />
       </Button>
       <Dialog open={open} onOpenChange={handleOpenChange}>
         <DialogContent className="flex max-h-dialog max-w-xl flex-col">
@@ -144,6 +146,7 @@ export function DigestDialog() {
             <div className="flex justify-end">
               <Button variant="outline" size="sm" disabled={aiGate.disabled} title={aiGate.title} onClick={() => void generate()}>
                 Refresh
+                <AiCost />
               </Button>
             </div>
           )}

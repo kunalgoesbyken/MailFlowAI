@@ -1,7 +1,9 @@
+import type { CSSProperties } from 'react';
 import { Demo } from './Demo';
 import { LabelList } from './LabelList';
 import { Reveal } from './Reveal';
 import { features, type Feature } from './content';
+import { stageWidth } from './shots';
 
 const timelineName = (index: number): string => `--feature-${index}`;
 
@@ -14,7 +16,7 @@ export function Features() {
   const scope = features.items.map((_, index) => timelineName(index)).join(', ');
   return (
     <section className="section" id={features.id} aria-label={features.label}>
-      <div className="container features" style={{ timelineScope: scope }}>
+      <div className="container features" style={{ timelineScope: scope, '--stage-w': `${stageWidth('replies')}px` } as CSSProperties}>
         <nav className="rail" aria-label={features.label}>
           <ol>
             {features.items.map((feature, index) => (

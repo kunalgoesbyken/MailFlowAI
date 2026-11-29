@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { ChevronDown, ChevronUp, LogOut, Search } from 'lucide-react';
+import { ChevronDown, ChevronUp, LogIn, LogOut, Search } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useAppStore } from '@/store';
 import { Logo } from '@/components/Logo';
@@ -7,6 +7,7 @@ import type { ViewType } from '@/types/email';
 import { useFlowStore } from '@/features/flow/flow-store';
 import { getModifierKey } from '@/features/flow/shortcuts';
 import { isDemoMode } from '@/features/demo/is-demo';
+import { signIn } from '@/features/accounts/sign-in';
 import { exitDemo } from '@/features/demo/exit';
 import { LabelsSection } from '@/features/labels/components/LabelsSection';
 import { useProviderCapabilities } from '@/features/mail/useProviderCapabilities';
@@ -15,6 +16,7 @@ import { MenuButton } from './MenuButton';
 import { NavButton } from './NavButton';
 import { formatBadge, navViewsIn, type NavView } from './nav';
 import { useNavBadges } from './useNavBadges';
+import { useThemeToggle } from './useThemeToggle';
 import type { ShellNav } from './useShellNav';
 
 const PLACEMENT_CLASSES = {
@@ -24,10 +26,10 @@ const PLACEMENT_CLASSES = {
 } as const;
 
 type SidebarProps = Pick<ShellNav, 'placement' | 'isRail' | 'navRef' | 'toggleMenu' | 'closeOverlay'> & {
-  account: ReactNode;
+  isMobile: boolean;
 };
 
-function DemoFooter({ isRail }: { isRail: boolean }) {
+function DemoFooter({ isRail, canSignIn }: { isRail: boolean; canSignIn: boolean }) {
   const userEmail = useAppStore((state) => state.user?.emailAddress);
 
   return (
@@ -35,12 +37,13 @@ function DemoFooter({ isRail }: { isRail: boolean }) {
       {userEmail && (
         <p className={cn('truncate pl-6 pr-3 text-xs text-ink-muted', isRail && 'hidden')}>{`Demo (${userEmail})`}</p>
       )}
+      {canSignIn && <NavButton icon={LogIn} label="Sign in with Google" isRail={isRail} onClick={signIn} />}
       <NavButton icon={LogOut} label="Exit demo" isRail={isRail} onClick={() => void exitDemo()} />
     </div>
   );
 }
 
-export function Sidebar({ placement, isRail, navRef, toggleMenu, closeOverlay, account }: SidebarProps) {
+export function Sidebar({ placement, isRail, navRef, toggleMenu, closeOverlay, isMobile }: SidebarProps) {
   const currentView = useAppStore((state) => state.currentView);
   const setCurrentView = useAppStore((state) => state.setCurrentView);
   const isAuthenticated = useAppStore((state) => state.isAuthenticated);
@@ -56,6 +59,7 @@ export function Sidebar({ placement, isRail, navRef, toggleMenu, closeOverlay, a
   useEffect(() => {
     if (isMoreActive) setIsMoreOpen(true);
   }, [isMoreActive]);
+  const theme = useThemeToggle();
 
   const goTo = (view: ViewType): void => {
     setCurrentView(view);
@@ -135,8 +139,8 @@ export function Sidebar({ placement, isRail, navRef, toggleMenu, closeOverlay, a
           onClick={() => openOverlay('palette')}
           trailing={<kbd className="text-xs">{getModifierKey()} K</kbd>}
         />
-        {isDemoMode() && <DemoFooter isRail={isRail} />}
-        {account && <div className="px-3 pt-2">{account}</div>}
+        {isMobile && <NavButton icon={theme.icon} label={theme.label} isRail={isRail} onClick={theme.toggle} />}
+        {isDemoMode() && <DemoFooter isRail={isRail} canSignIn={isMobile} />}
       </div>
     </aside>
   );

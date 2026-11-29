@@ -68,7 +68,7 @@ export function AppShell() {
           navRef={nav.navRef}
           toggleMenu={nav.toggleMenu}
           closeOverlay={nav.closeOverlay}
-          account={isMobile ? account : null}
+          isMobile={isMobile}
         />
       </div>
 
@@ -82,7 +82,7 @@ export function AppShell() {
           onToggleCopilot={copilot.toggle}
           onToggleMenu={nav.toggleMenu}
         />
-        {isMobile && !hasOpenThread && <MobileViewNav />}
+        {isMobile && !hasOpenThread && <MobileViewNav isCopilotOpen={copilot.isOpen} onToggleCopilot={copilot.toggle} />}
 
         <div className={cn('flex min-h-main-min flex-1 md:pb-4 md:pr-4', showComposeFab && 'max-md:tall:pb-fab-clearance')}>
           <main ref={mainRef} id="main-content" tabIndex={-1} className="flex min-w-0 flex-1 flex-col overflow-x-hidden overflow-y-auto bg-surface md:rounded-2xl">

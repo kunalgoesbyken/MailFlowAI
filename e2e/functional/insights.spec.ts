@@ -31,7 +31,7 @@ test.describe('insights', () => {
 
   test('cancelling a scan keeps the previous state and says so', async ({ demoPage: page }) => {
     await goTo(page, 'insights');
-    await chooseOption(page, view(page).getByRole('combobox', { name: 'Messages to read' }), '5,000');
+    await chooseOption(page, view(page).getByRole('combobox', { name: 'Number of messages to scan' }), '5,000');
     const cancelled = page.evaluate(
       () =>
         new Promise<void>((resolve) => {

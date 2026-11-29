@@ -194,7 +194,7 @@ test.describe('cold email', () => {
     await scan(page);
     await page.getByRole('tab', { name: 'Cold email' }).click();
     await page.getByRole('button', { name: 'Find cold emails' }).click();
-    const ask = page.getByRole('button', { name: /^Ask AI about \d+ unsure$/ });
+    const ask = page.getByRole('button', { name: /^Ask AI about \d+ unsure/ });
     test.skip((await ask.count()) === 0, 'demo data produced no borderline mail');
     await ask.click();
     await expect(toast(page, 'Too many AI requests. Wait a moment and try again.')).toBeVisible();
@@ -211,7 +211,7 @@ test.describe('cold email', () => {
     await scan(page);
     await page.getByRole('tab', { name: 'Cold email' }).click();
     await page.getByRole('button', { name: 'Find cold emails' }).click();
-    const ask = page.getByRole('button', { name: /^Ask AI about \d+ unsure$/ });
+    const ask = page.getByRole('button', { name: /^Ask AI about \d+ unsure/ });
     test.skip((await ask.count()) === 0, 'demo data produced no borderline mail');
     await ask.click();
     await expect(ask).toHaveCount(0);
@@ -231,7 +231,7 @@ test.describe('digest', () => {
 
   test('shows the overview, only real messages, and opens a message from the list', async ({ demoPage: page, aiCalls }) => {
     await mockAi(page, aiCalls, '/api/ai/digest', (route) => route.fulfill({ json: DIGEST }));
-    await page.getByRole('button', { name: 'Digest', exact: true }).click();
+    await page.getByRole('button', { name: /^Digest/ }).click();
     const dialog = page.getByRole('dialog', { name: 'Your digest' });
     await expect(dialog).toContainText('Two things need you today. <img src=x onerror="window.__mfXss=1">');
     await expect(dialog.getByText('Needs your reply')).toBeVisible();
@@ -252,7 +252,7 @@ test.describe('digest', () => {
       if (attempts === 1) await route.fulfill({ status: 500, json: { error: 'AI request failed' } });
       else await route.fulfill({ json: DIGEST });
     });
-    await page.getByRole('button', { name: 'Digest', exact: true }).click();
+    await page.getByRole('button', { name: /^Digest/ }).click();
     const dialog = page.getByRole('dialog', { name: 'Your digest' });
     await expect(dialog.getByText('AI is not available right now. Try again later.')).toBeVisible();
     await dialog.getByRole('button', { name: 'Refresh' }).click();
@@ -262,7 +262,7 @@ test.describe('digest', () => {
 
   test('a hung digest shows progress and closing the dialog does not break the inbox', async ({ demoPage: page, aiCalls }) => {
     await mockAi(page, aiCalls, '/api/ai/digest', () => neverRespond());
-    await page.getByRole('button', { name: 'Digest', exact: true }).click();
+    await page.getByRole('button', { name: /^Digest/ }).click();
     const dialog = page.getByRole('dialog', { name: 'Your digest' });
     await expect(dialog.getByRole('status')).toContainText('Reading your inbox');
     await page.keyboard.press('Escape');
@@ -272,7 +272,7 @@ test.describe('digest', () => {
 
   test('malformed digest JSON is reported instead of rendering a broken dialog', async ({ demoPage: page, aiCalls }) => {
     await mockAi(page, aiCalls, '/api/ai/digest', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: '{"overview":' }));
-    await page.getByRole('button', { name: 'Digest', exact: true }).click();
+    await page.getByRole('button', { name: /^Digest/ }).click();
     const dialog = page.getByRole('dialog', { name: 'Your digest' });
     await expect(dialog.getByRole('button', { name: 'Refresh' })).toBeVisible();
     await expect(dialog.getByText('Nothing new, and nothing waiting on a reply.')).toHaveCount(0);

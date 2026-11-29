@@ -51,15 +51,16 @@ export function ScanBar({ oldestMs }: { oldestMs: number | null }) {
       <div className="flex flex-wrap items-center gap-2">
         <h2 className="flex-1 text-lg font-normal">Insights</h2>
         <div className="flex items-center gap-1.5 text-xs text-ink-muted">
-          <span>Messages to read</span>
+          <span>Scan the last</span>
           <Select
-            aria-label="Messages to read"
+            aria-label="Number of messages to scan"
             value={String(sampleSize)}
             disabled={scanning}
             onValueChange={(value) => setSampleSize(Number(value))}
             options={SAMPLE_SIZE_OPTIONS}
             className="h-8 text-xs"
           />
+          <span>messages</span>
         </div>
         {scanning ? (
           <Button size="sm" variant="outline" onClick={cancelScan}>
