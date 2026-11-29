@@ -5,14 +5,14 @@ A free, open-source Gmail client with an AI assistant. It has no database: your 
 - Live: https://ai-mail-app-pearl.vercel.app/
 - Demo with a sample mailbox, no sign-in: https://ai-mail-app-pearl.vercel.app/app?demo=1
 
-![App preview](screenshots/app-preview.png)
+![The MailFlowAI inbox with the demo mailbox](public/landing/inbox.webp)
 
 ## Status, read this first
 
 - Gmail only. There is no Outlook or IMAP support.
 - Signing in with your own Google account on a self-hosted copy works, but Google treats the `gmail.modify` scope as restricted. Until the app passes Google's verification, the consent screen shows an "unverified app" warning and is limited to 100 test users. See [docs/self-hosting.md](docs/self-hosting.md).
-- There is no server-side job runner. Snooze wake-ups, follow-up reminders and auto-triage only run while MailFlow is open in a browser tab.
-- Unit tests cover the pure logic. There are no end-to-end tests and no published AI quality scores (see [Evals](#evals)).
+- There is no server-side job runner. Snooze wake-ups, follow-up reminders, auto-triage and automations only run while MailFlow is open in a browser tab.
+- Unit tests cover the pure logic and the server guards. Playwright specs in `e2e/` drive the demo mailbox. There are no published AI quality scores (see [Evals](#evals)).
 
 ## Features
 
@@ -29,6 +29,14 @@ A free, open-source Gmail client with an AI assistant. It has no database: your 
 - Auto-triage is opt-in and runs in batches while the app is open.
 - Digest: an overview of what arrived since you last looked and what is waiting for your reply.
 
+### Automations
+
+- Write rules in your own words, such as "archive anything from linkedin.com" or "label receipts as Finance and mark read". The AI turns the text into a structured rule that you can test before turning it on.
+- Conditions: sender, recipient, subject or body text, mailing list, triage category, older than N days. Actions: add a label, archive, mark read, star, snooze, save a reply draft. Rules can never send, forward or delete mail.
+- Matching is plain code, not AI. "Test rule" shows which loaded emails would match and what would happen.
+- Rules run on the inbox mail loaded in the tab when the app opens, after each sync and every few minutes, at most once per email per rule, with a cap on actions per run. A run history lets you undo each action, including labels, archive, snooze and saved drafts.
+- Optional auto-draft: for emails triage marks as needing a reply, save a Gmail draft in your voice, a few per run. Drafts are never sent automatically.
+
 ### Cleanup
 
 - Scans your inbox headers and groups mail by sender: count, unread, read rate, last received.
@@ -41,12 +49,36 @@ A free, open-source Gmail client with an AI assistant. It has no database: your 
 - Learns your writing style from your recent sent mail and stores the profile in your browser.
 - Drafts replies in your voice (shorter, friendlier or more formal on request), suggests smart reply chips, and improves text you wrote: shorter, longer, fix grammar, translate.
 
+### Search, labels and accounts
+
+- Search with AI: describe the mail you want ("invoices from Acme last month with attachments") and review the Gmail query it builds before it runs. If the AI is unavailable, it runs as a plain Gmail search.
+- Labels in the sidebar: filter by a label, create, rename and delete labels (deleting a label never deletes mail). System and `MailFlow/` labels are hidden behind a toggle.
+- Apply or remove labels from an open email, or select several messages in the list to archive, mark read or unread, label or trash them together.
+- Up to three Google accounts signed in at once, with a switcher in the sidebar. Signing out of one leaves the others.
+
+### Reading and attachments
+
+- HTML mail is sanitized and rendered in a sandboxed frame with no scripts. Remote images and known tracking pixels are blocked by default, with a "trackers blocked" note and a per-sender choice to load images. Quoted text is collapsed.
+- Attachments: preview images and PDFs, download any file, attach files in compose by picking, dragging or pasting them (up to 18 MB in total). Forwarding keeps the original attachments.
+
+### Insights
+
+- Mail per day over the last 30 days (received and sent), top senders and newsletters with the share you read, unread backlog by age, median time to reply, the hours your mail arrives, and an inbox health summary.
+- Computed in your browser from message metadata, with a clear note when the numbers are based on a sample of your latest messages. Cached per account with a refresh button.
+- Weekly digest written by the AI from aggregate numbers and sender names only, never message content, with three suggestions, each with a button: review the sender in Cleanup, create a Gmail filter, or show the unread mail to snooze.
+
 ### Speed and flow
 
 - Command palette (`Ctrl/Cmd+K`) with fuzzy search, and keyboard shortcuts: `j`/`k`, `c`, `r`, `f`, `s`, `e`, `h`, `u`, `#`, `/`, `?`.
 - Snooze: the message leaves the inbox under a `MailFlow/Snoozed` label and comes back when its time is due, if MailFlow is open at that time.
 - Follow-up reminders: track a sent message and get nudged if nobody replied. Checked while the app is open.
 - Text snippets with `;trigger` expansion, and a 10 second undo window on send.
+
+### Install and offline
+
+- Installable as an app (web app manifest and a service worker that caches the app shell only, never mail).
+- The last 100 inbox messages of each account are saved in the browser, so the inbox shows instantly and stays readable offline. Signing out clears them.
+- Mobile layout with a bottom tab bar and a More sheet for the other views.
 
 ### Privacy
 
@@ -63,15 +95,16 @@ Only facts found on each project's public page are listed. "Not stated" means I 
 | Providers | Gmail | Gmail, Outlook | Gmail, and says "Outlook, and more" | Not stated | Gmail |
 | Needs a database to self-host | No | Yes (PostgreSQL, Redis for local dev) | Yes (PostgreSQL) | Not applicable, hosted | Not applicable, hosted |
 | AI drafting | Yes, in your style | Pre-drafted replies | AI-driven, details not stated | Yes | Yes, learns your writing style |
-| Inbox categorization | Yes, as Gmail labels | Yes, AI rules in plain English | Not stated | Auto Labels, Split Inbox | AI filters in plain English, split inbox |
+| Inbox categorization | Yes, as Gmail labels | Through its AI rules | Not stated | Auto Labels, Split Inbox | Split inbox |
+| Plain-English automation rules | Yes, while the app is open | AI rules in plain English | Not stated | Not stated | AI filters in plain English |
 | Bulk unsubscribe and cleanup | Yes | Yes | Not stated | Auto Archive | Not stated |
 | Cold email blocking | Detects and labels | Yes | Not stated | Not stated | Not stated |
 | Snooze and follow-up reminders | Yes, while the app is open | Reply tracking | Not stated | Not stated | Follow-up reminders, AI-powered snooze |
 | Team features | No | Team comments | Not stated | Not stated | Shared threads, assignments |
-| Native mobile apps | No | iOS and Android apps | Not stated | Not stated | iOS and Android |
+| Native mobile apps | No, installable web app | iOS and Android apps | Not stated | Not stated | iOS and Android |
 | Runs as a background service | No, browser only | Not stated | Not stated | Not applicable, hosted | Not applicable, hosted |
 
-Where MailFlowAI is smaller: it has no Outlook, no team features, no mobile apps, no background automation, and a much shorter track record. Where it differs by design: nothing to host besides the web app itself.
+Where MailFlowAI is smaller: it has no Outlook, no team features, no native mobile apps, no automation while the app is closed, and a much shorter track record. Where it differs by design: nothing to host besides the web app itself.
 
 Sources: [Inbox Zero](https://github.com/elie222/inbox-zero), [Mail-0/Zero](https://github.com/Mail-0/Zero), [Superhuman](https://superhuman.com/), [Shortwave](https://shortwave.com/).
 
@@ -98,12 +131,13 @@ Open http://localhost:3000/app?demo=1 for the demo mailbox. To sign in with Goog
 | `npm run test:watch` | Vitest in watch mode |
 | `npx tsc --noEmit` | Type check |
 | `npm run eval` | Assistant tool-calling eval, needs a Groq key |
+| `npx playwright test` | End-to-end specs in `e2e/` against the demo mailbox, after `npm run build` |
 
-CI runs type check, lint, tests and a production build on every pull request.
+CI runs type check, lint, unit tests and a production build on every pull request, then the Playwright specs against `next start` when `playwright.config.ts` is present.
 
 ## Evals
 
-`npm run eval` runs the cases in `evals/cases.json` against the real model and checks which tools the assistant calls and with what arguments. It needs a Groq key and network access, and it needs Node 22.18 or newer because it imports TypeScript sources directly.
+`npm run eval` runs the cases in `evals/cases.json` against the real model and checks which tools the assistant calls and with what arguments. It needs a Groq key and network access.
 
 ```bash
 GROQ_API_KEY=gsk_... npm run eval
@@ -111,7 +145,7 @@ GROQ_API_KEY=gsk_... npm run eval
 
 Optional variables: `EVAL_MODEL` (default `openai/gpt-oss-120b`), `EVAL_THRESHOLD` (pass rate from 0 to 1, default `0.9`) and `EVAL_ONLY` (comma separated case ids). The process exits with a non-zero code when the pass rate is below the threshold.
 
-This repository does not publish eval scores. Results depend on the model version and vary between runs, so run it yourself. The eval uses a shortened copy of the chat system prompt and does not exercise the mailbox read tools, so it is a smoke test of tool selection, not a full measure of assistant quality.
+This repository does not publish eval scores. Results depend on the model version and vary between runs, so run it yourself. The eval builds the assistant from the same module as `/api/chat` (system prompt, tools and limits) and lets the read tools answer from the demo mailbox. It only grades which UI actions the assistant takes and with what arguments, so it is a smoke test of tool selection, not a full measure of answer quality.
 
 ## Architecture
 

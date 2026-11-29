@@ -35,7 +35,8 @@ Copy `.env.example` to `.env.local` and fill it in.
 | `NEXT_PUBLIC_GMAIL_REDIRECT_URI` | Browser, inlined at build time | No | Defaults to `<origin>/auth/callback`. |
 | `GMAIL_CLIENT_SECRET` | Server only, `/api/auth/token` | Yes, to sign in | Never prefix with `NEXT_PUBLIC_`. |
 | `GROQ_API_KEY` | Server only, AI routes | No | Without it, signed-in users must paste their own Groq key in the assistant settings, and the demo assistant needs a visitor key too. |
-| `MAILFLOW_DEMO_AI` | Server only | No | Set to `off` so demo visitors cannot use `GROQ_API_KEY`. |
+| `MAILFLOW_DEMO_AI` | Server only | No | Set to `off` so demo visitors cannot use `GROQ_API_KEY`. They can still paste their own key. |
+| `TRUSTED_PROXY_HOPS` | Server only | Behind a reverse proxy | How many proxies in front of the app append to `X-Forwarded-For`. The client IP is read that many entries from the right. Ignored on Vercel, which provides its own client IP header. |
 | `NEXT_STANDALONE` | Build time | No | `1` emits a standalone server. The Dockerfile sets it. |
 
 Without `GROQ_API_KEY`, every AI request must carry a visitor key in the `x-groq-key` header. The app does this for you when the user saves a key. Keys must start with `gsk_`.
@@ -79,6 +80,7 @@ docker run -p 3000:3000 \
 - The secret and the Groq key are read at runtime, so pass them with `-e` or an env file, and never build them into the image.
 - The image runs the standalone server as a non-root user on port 3000.
 - Put it behind HTTPS. Google requires an https redirect URI for anything except `localhost`.
+- Behind a reverse proxy, also pass `-e TRUSTED_PROXY_HOPS=1` (or the number of proxies you run) so rate limits are per visitor. See [Rate limits](#rate-limits).
 
 ### Without Docker, on your own server
 
@@ -88,14 +90,33 @@ npm run build
 npm start
 ```
 
-Run it behind a reverse proxy that terminates TLS and sets `X-Forwarded-For`, since the rate limiter keys on that header.
+Run it behind a reverse proxy that terminates TLS and appends the client address to `X-Forwarded-For`, and set `TRUSTED_PROXY_HOPS` to the number of proxies that do so (usually `1`). See [Rate limits](#rate-limits) for why.
 
 ## 5. Things to know when running it for others
 
 - The rate limiters live in process memory. They are per server instance and reset on restart, so on a multi-instance deployment each instance counts separately.
-- Anyone who can reach the demo route can spend `GROQ_API_KEY` up to the demo limits. Set `MAILFLOW_DEMO_AI=off` if you do not want that.
-- Background features (snooze wake-ups, follow-up reminders, auto-triage) run in the open browser tab. With the tab closed, nothing happens until the next visit.
+- Anyone who can reach the demo route can spend `GROQ_API_KEY` up to the demo limits below. Set `MAILFLOW_DEMO_AI=off` if you do not want that.
+- Background features (snooze wake-ups, follow-up reminders, auto-triage, automations) run in the open browser tab. With the tab closed, nothing happens until the next visit.
 - Security headers come from `vercel.json`. Outside Vercel, add equivalent headers in your proxy.
+
+## Rate limits
+
+All limits are in `src/lib/chat-guard.ts` (`CHAT_LIMITS` and `DEMO_LIMITS`).
+
+| Limit | Applies to | Default |
+| :-- | :-- | :-- |
+| Per client IP | Every AI request | 60 per minute |
+| Per signed-in user | Every AI request with a Google token | 20 per minute |
+| Per demo visitor | Demo AI requests that use `GROQ_API_KEY` | 20 per 10 minutes, per client IP |
+| Global demo cap | All demo AI requests that use `GROQ_API_KEY`, together | 200 per 10 minutes |
+
+Demo visitors who paste their own Groq key are not counted against the two demo limits. The global demo cap is what bounds the cost of a public demo, no matter how many addresses the requests come from.
+
+How the client IP is found:
+
+- **On Vercel**, from the platform's `x-vercel-forwarded-for` header. Nothing to configure.
+- **Behind your own proxy**, from `X-Forwarded-For`, counting `TRUSTED_PROXY_HOPS` entries from the right. Entries further left are written by the client and are not trusted. Set the number to exactly the proxies you run: too high and clients can pick their own address, too low and every request looks like it comes from your proxy.
+- **With `TRUSTED_PROXY_HOPS` unset**, the server does not trust the header at all. Every request then falls into one shared per-IP bucket with a higher limit, and all demo visitors share one per-visitor budget. The per-user and global demo limits still apply.
 
 ## Troubleshooting
 
