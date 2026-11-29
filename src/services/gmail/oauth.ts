@@ -4,6 +4,7 @@ import { OAUTH_SCOPE } from './types';
 const AUTH_ENDPOINT = 'https://accounts.google.com/o/oauth2/v2/auth';
 const TOKEN_ROUTE = '/api/auth/token';
 const DEFAULT_PROMPT = 'consent';
+const INVALID_GRANT = 'invalid_grant';
 
 const tokenResponseSchema = z.object({
   access_token: z.string().min(1),
@@ -11,7 +12,36 @@ const tokenResponseSchema = z.object({
   expires_in: z.number(),
 });
 
+const tokenErrorSchema = z.object({ error: z.string() });
+
 export type TokenResponse = z.infer<typeof tokenResponseSchema>;
+
+export class OAuthTokenError extends Error {
+  constructor(
+    message: string,
+    readonly code: string | null
+  ) {
+    super(message);
+    this.name = 'OAuthTokenError';
+  }
+}
+
+export const isRevokedGrant = (error: unknown): boolean =>
+  error instanceof OAuthTokenError && error.code === INVALID_GRANT;
+
+const errorCode = (detail: string): string | null => {
+  try {
+    const parsed = tokenErrorSchema.safeParse(JSON.parse(detail));
+    return parsed.success ? parsed.data.error : null;
+  } catch {
+    return null;
+  }
+};
+
+const tokenError = async (response: Response, failure: string): Promise<OAuthTokenError> => {
+  const detail = await response.text().catch(() => '');
+  return new OAuthTokenError(`${failure}: ${detail || response.status}`, errorCode(detail));
+};
 
 export const getAuthUrl = (clientId: string, redirectUri: string, state: string, prompt = DEFAULT_PROMPT): string => {
   const params = new URLSearchParams({
@@ -33,10 +63,10 @@ const requestTokens = async (body: Record<string, string>, failure: string): Pro
     body: JSON.stringify(body),
   });
 
-  if (!response.ok) throw new Error(`${failure}: ${await response.text()}`);
+  if (!response.ok) throw await tokenError(response, failure);
 
   const parsed = tokenResponseSchema.safeParse(await response.json().catch(() => null));
-  if (!parsed.success) throw new Error(`${failure}: unexpected token response`);
+  if (!parsed.success) throw new OAuthTokenError(`${failure}: unexpected token response`, null);
   return parsed.data;
 };
 

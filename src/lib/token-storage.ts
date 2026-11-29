@@ -2,134 +2,63 @@ import { createTokenError, logError } from './errors';
 
 export type TokenType = 'access' | 'refresh';
 
-const STORAGE_KEYS = {
+type StoredField = TokenType | 'timestamp';
+
+const STORAGE_KEYS: Record<StoredField, string> = {
   access: 'gmail_access_token',
   refresh: 'gmail_refresh_token',
   timestamp: 'gmail_token_timestamp',
-} as const;
+};
 
-export interface TokenStorage {
-  storeToken(type: TokenType, value: string): void;
-  getToken(type: TokenType): string | null;
-  setTimestamp(timestamp: number): void;
-  getTimestamp(): number | null;
-  clearAll(): void;
-}
-
-class SessionStorageTokenStorage implements TokenStorage {
-  storeToken(type: TokenType, value: string): void {
-    try {
-      sessionStorage.setItem(STORAGE_KEYS[type], value);
-    } catch (error) {
-      logError(createTokenError({ userMessage: `Failed to store ${type} token.`, originalError: error instanceof Error ? error : undefined }));
-    }
-  }
-
-  getToken(type: TokenType): string | null {
-    try {
-      return sessionStorage.getItem(STORAGE_KEYS[type]);
-    } catch (error) {
-      logError(createTokenError({ userMessage: `Failed to retrieve ${type} token.`, originalError: error instanceof Error ? error : undefined }));
-      return null;
-    }
-  }
-
-  setTimestamp(timestamp: number): void {
-    try {
-      sessionStorage.setItem(STORAGE_KEYS.timestamp, timestamp.toString());
-    } catch (error) {
-      logError(createTokenError({ userMessage: 'Failed to store token timestamp.', originalError: error instanceof Error ? error : undefined }));
-    }
-  }
-
-  getTimestamp(): number | null {
-    try {
-      const value = sessionStorage.getItem(STORAGE_KEYS.timestamp);
-      return value ? parseInt(value, 10) : null;
-    } catch (error) {
-      logError(createTokenError({ userMessage: 'Failed to retrieve token timestamp.', originalError: error instanceof Error ? error : undefined }));
-      return null;
-    }
-  }
-
-  clearAll(): void {
-    try {
-      sessionStorage.removeItem(STORAGE_KEYS.access);
-      sessionStorage.removeItem(STORAGE_KEYS.refresh);
-      sessionStorage.removeItem(STORAGE_KEYS.timestamp);
-    } catch (error) {
-      logError(createTokenError({ userMessage: 'Failed to clear tokens.', originalError: error instanceof Error ? error : undefined }));
-    }
-  }
-}
-
-const LEGACY_STORAGE_KEYS = {
+const LEGACY_STORAGE_KEYS: Record<StoredField, string> = {
   access: 'access_token',
   refresh: 'refresh_token',
   timestamp: 'token_timestamp',
-} as const;
+};
 
-export function hasLegacyToken(): boolean {
+const FIELDS = Object.keys(STORAGE_KEYS) as StoredField[];
+
+const guarded = <T>(action: string, run: () => T, fallback: T): T => {
   try {
-    return (
-      localStorage.getItem(LEGACY_STORAGE_KEYS.access) !== null ||
-      localStorage.getItem(LEGACY_STORAGE_KEYS.refresh) !== null
-    );
+    return run();
   } catch (error) {
-    logError(createTokenError({ userMessage: 'Failed to check for legacy tokens.', originalError: error instanceof Error ? error : undefined }));
-    return false;
+    logError(createTokenError({ userMessage: `Failed to ${action}.`, originalError: error instanceof Error ? error : undefined }));
+    return fallback;
   }
-}
+};
 
-export function migrateToken(): void {
-  try {
-    const accessToken = localStorage.getItem(LEGACY_STORAGE_KEYS.access);
-    const refreshToken = localStorage.getItem(LEGACY_STORAGE_KEYS.refresh);
-    const timestamp = localStorage.getItem(LEGACY_STORAGE_KEYS.timestamp);
+const write = (field: StoredField, value: string): void =>
+  guarded(`store the ${field} token`, () => sessionStorage.setItem(STORAGE_KEYS[field], value), undefined);
 
-    if (accessToken) {
-      storage.storeToken('access', accessToken);
-      localStorage.removeItem(LEGACY_STORAGE_KEYS.access);
-    }
+const read = (field: StoredField): string | null =>
+  guarded(`read the ${field} token`, () => sessionStorage.getItem(STORAGE_KEYS[field]), null);
 
-    if (refreshToken) {
-      storage.storeToken('refresh', refreshToken);
-      localStorage.removeItem(LEGACY_STORAGE_KEYS.refresh);
-    }
+export const storeToken = (type: TokenType, value: string): void => write(type, value);
 
-    if (timestamp) {
-      storage.setTimestamp(parseInt(timestamp, 10));
-      localStorage.removeItem(LEGACY_STORAGE_KEYS.timestamp);
-    }
-  } catch (error) {
-    logError(createTokenError({ userMessage: 'Failed to migrate tokens.', originalError: error instanceof Error ? error : undefined }));
-  }
-}
+export const getToken = (type: TokenType): string | null => read(type);
 
-export const storage = new SessionStorageTokenStorage();
+export const setTimestamp = (timestamp: number): void => write('timestamp', String(timestamp));
 
-if (typeof window !== 'undefined' && hasLegacyToken()) {
-  migrateToken();
-}
+export const getTimestamp = (): number | null => {
+  const value = read('timestamp');
+  return value ? Number.parseInt(value, 10) : null;
+};
 
-export function storeToken(type: TokenType, value: string): void {
-  storage.storeToken(type, value);
-}
+export const clearAllTokens = (): void =>
+  guarded('clear tokens', () => FIELDS.forEach((field) => sessionStorage.removeItem(STORAGE_KEYS[field])), undefined);
 
-export function getToken(type: TokenType): string | null {
-  return storage.getToken(type);
-}
+const migrateLegacyTokens = (): void =>
+  guarded(
+    'migrate tokens',
+    () => {
+      for (const field of FIELDS) {
+        const value = localStorage.getItem(LEGACY_STORAGE_KEYS[field]);
+        if (value === null) continue;
+        if (value) sessionStorage.setItem(STORAGE_KEYS[field], value);
+        localStorage.removeItem(LEGACY_STORAGE_KEYS[field]);
+      }
+    },
+    undefined
+  );
 
-export function setTimestamp(timestamp: number): void {
-  storage.setTimestamp(timestamp);
-}
-
-export function getTimestamp(): number | null {
-  return storage.getTimestamp();
-}
-
-export function clearAllTokens(): void {
-  storage.clearAll();
-}
-
-export default storage;
+if (typeof window !== 'undefined') migrateLegacyTokens();

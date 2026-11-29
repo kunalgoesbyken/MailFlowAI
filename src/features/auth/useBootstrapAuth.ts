@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useAppStore } from '@/store';
 import { createGmailService } from '@/services/gmail';
 import { getValidAccessToken, hasStoredSession } from '@/services/auth';
+import { isRevokedGrant } from '@/services/gmail/oauth';
 import { sweepSignedOutAccounts } from '@/features/accounts/vault';
 import { createAuthError, logError } from '@/lib/errors';
 
@@ -11,9 +12,15 @@ export type BootstrapState = { status: 'initializing' } | { status: 'ready' } | 
 
 export type BootstrapResult = BootstrapState & { retry: () => void };
 
+const SIGNED_OUT: RestoredSession = { kind: 'signed-out' };
+
 export const restoreSession = async (): Promise<RestoredSession> => {
-  if (!hasStoredSession()) return { kind: 'signed-out' };
-  const token = await getValidAccessToken();
+  if (!hasStoredSession()) return SIGNED_OUT;
+  const token = await getValidAccessToken().catch((error: unknown) => {
+    if (isRevokedGrant(error)) return null;
+    throw error;
+  });
+  if (token === null) return SIGNED_OUT;
   const { emailAddress } = await createGmailService(token).getUserProfile();
   return { kind: 'signed-in', emailAddress };
 };

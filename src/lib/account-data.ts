@@ -6,7 +6,7 @@ const PENDING_KEY = 'mailflow-accounts-pending-clear';
 const pendingSchema = z.array(z.string());
 const cleanups = new Set<AccountCleanup>();
 
-const normalizeAccount = (account: string): string => account.trim().toLowerCase();
+export const normalizeAccount = (account: string): string => account.trim().toLowerCase();
 
 export const registerAccountCleanup = (cleanup: AccountCleanup): void => {
   cleanups.add(cleanup);

@@ -19,7 +19,7 @@ const NEW_LABEL_VISIBILITY = { labelListVisibility: 'labelShow', messageListVisi
 
 const toLabel = ({ id, name, type }: GmailLabel): GmailLabel => ({ id, name, type });
 
-const sameName = (a: string, b: string): boolean => a.localeCompare(b, undefined, { sensitivity: 'accent' }) === 0;
+export const sameLabelName = (a: string, b: string): boolean => a.localeCompare(b, undefined, { sensitivity: 'accent' }) === 0;
 
 const labelPath = (id: string): string => `users/me/labels/${encodeURIComponent(id)}`;
 
@@ -33,7 +33,7 @@ export const createLabelMethods = (token: string): LabelMethods => {
   };
 
   const findLabel = async (name: string): Promise<GmailLabel | undefined> =>
-    (await listLabels()).find((label) => sameName(label.name, name));
+    (await listLabels()).find((label) => sameLabelName(label.name, name));
 
   const postLabel = (name: string): Promise<Response> =>
     client.post('users/me/labels', { json: { name, ...NEW_LABEL_VISIBILITY } });

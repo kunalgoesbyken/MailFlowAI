@@ -26,8 +26,6 @@ export const isEditableLabel = (label: MailLabel): boolean => !isInternalLabel(l
 export const childLabelsOf = (labels: MailLabel[], parent: MailLabel): MailLabel[] =>
   labels.filter((label) => label.id !== parent.id && label.name.startsWith(`${parent.name}${NESTING_SEPARATOR}`));
 
-export const sameName = (a: string, b: string): boolean => a.localeCompare(b, undefined, { sensitivity: 'accent' }) === 0;
-
 const byName = (a: MailLabel, b: MailLabel): number => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' });
 
 let latestLoad = 0;

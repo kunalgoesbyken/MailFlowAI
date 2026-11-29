@@ -6,7 +6,7 @@ import { refreshToken, type TokenResponse } from '@/services/gmail/oauth';
 import { getOAuthConfig, initiateOAuth } from '@/services/auth';
 import { clearAllTokens, getTimestamp, getToken, setTimestamp, storeToken } from '@/lib/token-storage';
 import { hasPendingSends } from '@/features/flow/undo-send';
-import { clearAccountData, sweepAccountData } from '@/lib/account-data';
+import { clearAccountData, normalizeAccount, sweepAccountData } from '@/lib/account-data';
 
 export const MAX_ACCOUNTS = 3;
 
@@ -25,8 +25,6 @@ const parkedSchema = z.array(
 
 type StoredAccount = z.infer<typeof parkedSchema>[number];
 type SlotTokens = Omit<StoredAccount, 'email'>;
-
-const normalize = (email: string): string => email.trim().toLowerCase();
 
 const readSession = (key: string): string | null => {
   try {
@@ -75,7 +73,7 @@ const getActiveAccount = (): string | null => {
   if (!hasSlot()) return null;
   const recorded = readSession(ACTIVE_KEY);
   const signedIn = useAppStore.getState().user?.emailAddress;
-  return recorded ?? (signedIn ? normalize(signedIn) : null);
+  return recorded ?? (signedIn ? normalizeAccount(signedIn) : null);
 };
 
 export const refreshVault = publish;
@@ -188,7 +186,7 @@ export const sweepSignedOutAccounts = (): Promise<void> =>
 
 export const completeSignIn = async (tokens: TokenResponse): Promise<string> => {
   const profile = await createGmailService(tokens.access_token).getUserProfile();
-  const email = normalize(profile.emailAddress);
+  const email = normalizeAccount(profile.emailAddress);
   const active = getActiveAccount();
   const earlier = active === email ? readSlot() : readParked().find((account) => account.email === email);
 
@@ -209,7 +207,7 @@ useAppStore.subscribe((state, previous) => {
   const email = state.user?.emailAddress;
   if (!email || email === previous.user?.emailAddress || !hasSlot()) return;
   try {
-    writeSession(ACTIVE_KEY, normalize(email));
+    writeSession(ACTIVE_KEY, normalizeAccount(email));
   } catch {
     return;
   }

@@ -2,7 +2,8 @@ import { useAppStore } from '@/store';
 import { getMailService } from '@/features/flow/mail-service';
 import { LABEL_PREFIX } from '@/features/triage/categories';
 import { endLabelSearch, renameLabelSearch } from '@/features/search/run';
-import { childLabelsOf, sameName, useLabelsStore, type MailLabel } from './store';
+import { sameLabelName } from '@/services/gmail/labels';
+import { childLabelsOf, useLabelsStore, type MailLabel } from './store';
 
 type RenameResult = { name: string; failedChildren: number };
 
@@ -10,7 +11,7 @@ const cleanName = (raw: string, labels: MailLabel[], ownId?: string): string => 
   const name = raw.trim();
   if (!name) throw new Error('Enter a label name');
   if (name.startsWith(LABEL_PREFIX)) throw new Error(`Names starting with ${LABEL_PREFIX} are reserved for MailFlowAI`);
-  if (labels.some((label) => label.id !== ownId && sameName(label.name, name))) {
+  if (labels.some((label) => label.id !== ownId && sameLabelName(label.name, name))) {
     throw new Error(`A label named "${name}" already exists`);
   }
   return name;
