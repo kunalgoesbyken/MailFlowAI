@@ -1,3 +1,5 @@
+import { Button } from '@/components/ui/button';
+import { CTA_CLASS } from './cta';
 import { CopyButton } from './CopyButton';
 import { readEnvTemplate } from './env-example';
 import { selfHost } from './content';
@@ -15,9 +17,14 @@ export async function SelfHost() {
               {paragraph}
             </p>
           ))}
-          <a className="textlink" href={selfHost.guide.href}>
-            {selfHost.guide.label}
-          </a>
+          <div className="actions">
+            <Button asChild className={CTA_CLASS}>
+              <a href={selfHost.deploy.href}>{selfHost.deploy.label}</a>
+            </Button>
+            <a className="textlink" href={selfHost.guide.href}>
+              {selfHost.guide.label}
+            </a>
+          </div>
         </div>
         <ol className="steps">
           {selfHost.steps.map((step) => {

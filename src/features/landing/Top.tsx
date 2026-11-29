@@ -1,16 +1,16 @@
 import type { CSSProperties } from 'react';
-import { Eraser, PenLine, Tags, type LucideIcon } from 'lucide-react';
+import { Eraser, MessageSquareText, Workflow, type LucideIcon } from 'lucide-react';
 import { Actions } from './Actions';
 import { Demo } from './Demo';
-import { hero, intro, signIn, tryDemo, type IntroIcon } from './content';
+import { hero, intro, tryDemo, type IntroIcon } from './content';
 import { stageWidth } from './shots';
 
 const SHEETS = ['marigold', 'blue', 'ink'] as const;
 
 const INTRO_ICONS: Record<IntroIcon, LucideIcon> = {
-  sorting: Tags,
-  replies: PenLine,
   cleanup: Eraser,
+  automations: Workflow,
+  assistant: MessageSquareText,
 };
 
 function HeroText() {
@@ -26,9 +26,6 @@ function HeroText() {
             {note}
           </p>
         ))}
-        <a className="textlink" href={signIn.href}>
-          {hero.signInLabel}
-        </a>
       </div>
     </section>
   );
