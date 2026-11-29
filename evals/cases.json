@@ -41,7 +41,12 @@
     {
       "id": "navigate-drafts",
       "prompt": "take me to drafts",
-      "expect": { "tool": "navigateView", "args": { "view": { "equals": "drafts" } } }
+      "expect": { "tool": null }
+    },
+    {
+      "id": "navigate-insights",
+      "prompt": "show me my mailbox insights",
+      "expect": { "tool": "navigateView", "args": { "view": { "equals": "insights" } } }
     },
     {
       "id": "navigate-back-to-inbox",

@@ -29,7 +29,7 @@ const STATUS_MESSAGES = new Map<number, string>([
 
 export class GmailReadError extends Error {}
 
-export type EmailSummary = {
+type EmailSummary = {
   id: string;
   threadId: string;
   from: string;
@@ -39,12 +39,12 @@ export type EmailSummary = {
   isUnread: boolean;
 };
 
-export type EmailContent = EmailSummary & {
+type EmailContent = EmailSummary & {
   to: string;
   body: string;
 };
 
-export type ThreadContent = {
+type ThreadContent = {
   totalMessages: number;
   omittedOlderMessages: number;
   messages: EmailContent[];
@@ -53,7 +53,7 @@ export type ThreadContent = {
 type MessageList = { messages?: { id: string }[] };
 type ThreadResponse = { messages?: GmailMessage[] };
 
-export type Fetcher = (input: string, init?: RequestInit) => Promise<Response>;
+type Fetcher = (input: string, init?: RequestInit) => Promise<Response>;
 
 const gmailGet = async <T>(fetcher: Fetcher, token: string, path: string, params?: URLSearchParams): Promise<T> => {
   let response: Response;

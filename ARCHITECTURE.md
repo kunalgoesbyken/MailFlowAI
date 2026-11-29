@@ -64,7 +64,7 @@ src/
   store/                  Main Zustand store and folder paging
   services/gmail/         Gmail client layer, the only code that calls Gmail from the browser
   services/auth.ts        Token lifecycle
-  lib/                    Server guards (chat-guard, ai-route), AI client, prompt helpers,
+  lib/                    AI route wrapper, rate limits, Google token check, AI client, prompt helpers,
                           IndexedDB helper, per-account cleanup registry, utilities
   types/                  Shared types and the one list of views
   features/
@@ -72,7 +72,7 @@ src/
     mail/                 Mailbox list, detail, compose, filter bar, folder fetching and mail actions
     auth/                 Session bootstrap and signed-in check
     accounts/             Account switcher, token vault for up to three accounts, per-account storage
-    assistant/            Chat UI, chat agent and tools, read tools, sanitizing, error mapping
+    assistant/            Chat UI, chat request parsing, chat agent and tools, read tools, sanitizing, error mapping
     triage/               Categories, label service, runner, digest
     cleanup/              Sender scan, bulk actions, unsubscribe, cold detection
     voice/                Style profile, drafts, smart replies, improve
@@ -126,9 +126,9 @@ All AI routes, including `/api/chat`, are wrapped by `aiRoute()` in `src/lib/ai-
 
 The client IP comes from the platform header on Vercel. Elsewhere it is read from `X-Forwarded-For`, counting `TRUSTED_PROXY_HOPS` entries from the right. Without that variable the server cannot tell clients apart, so every request shares one aggregate per-IP bucket, while the per-user and global demo limits still apply.
 
-Demo requests that use the server key get a budget per client IP and one global budget for all demo visitors together (`DEMO_LIMITS` in `src/lib/chat-guard.ts`), smaller body and output caps, and can be switched off with `MAILFLOW_DEMO_AI=off`. A demo visitor who sends their own key is not counted against those budgets.
+Demo requests that use the server key get a budget per client IP and one global budget for all demo visitors together (`DEMO_LIMITS` in `src/lib/ai-route.ts`), smaller body and output caps, and can be switched off with `MAILFLOW_DEMO_AI=off`. A demo visitor who sends their own key is not counted against those budgets.
 
-Email content is untrusted in every prompt. Handlers validate input with zod or `chat-guard` helpers, strip control and hidden characters, cap every field, escape `<` and `>` in JSON placed inside prompt tags, and discard model output that refers to ids the client never sent. The assistant can only open or reply to email ids that were in the request context. Rule parsing and search translation return output validated against a zod schema, never raw model text, and rules can only use a fixed list of actions that excludes sending, forwarding and deleting.
+Email content is untrusted in every prompt. Handlers validate input with zod or the assistant's `chat-request` parser, strip control and hidden characters, cap every field, escape `<` and `>` in JSON placed inside prompt tags, and discard model output that refers to ids the client never sent. The assistant can only open or reply to email ids that were in the request context. Rule parsing and search translation return output validated against a zod schema, never raw model text, and rules can only use a fixed list of actions that excludes sending, forwarding and deleting.
 
 ## Background work
 

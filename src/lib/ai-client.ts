@@ -1,5 +1,5 @@
 import { getValidAccessToken } from '@/services/auth';
-import { GROQ_KEY_HEADER } from '@/lib/groq-key';
+import { GROQ_KEY_HEADER } from '@/lib/groq';
 import { demoHeaders, isDemoMode } from '@/features/demo/is-demo';
 
 const GROQ_KEY_STORAGE = 'mailflow_groq_key';

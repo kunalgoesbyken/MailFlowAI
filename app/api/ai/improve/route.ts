@@ -1,6 +1,6 @@
 import { aiRoute } from '@/lib/ai-route';
 import { parseBody, runObject } from '@/lib/ai-model';
-import { HttpError } from '@/lib/chat-guard';
+import { HttpError } from '@/lib/http-error';
 import { improveOutputSchema, improveRequestSchema } from '@/features/voice/schemas';
 import { stripUnsafe } from '@/features/voice/text';
 import { buildImprovePrompt } from '@/features/voice/server/prompts';

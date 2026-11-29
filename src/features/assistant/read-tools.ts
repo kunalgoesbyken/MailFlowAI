@@ -2,9 +2,9 @@ import { tool } from 'ai';
 import { z } from 'zod';
 import { UNTRUSTED_RESULT_NOTICE } from '@/lib/prompt';
 import { GmailReadError, READ_LIMITS, type MailboxReader } from './gmail-read';
+import { CHAT_LIMITS } from './limits';
 
-
-const idSchema = z.string().trim().min(1).max(128);
+const idSchema = z.string().trim().min(1).max(CHAT_LIMITS.idChars);
 
 const success = <T>(data: T) => ({ ok: true as const, notice: UNTRUSTED_RESULT_NOTICE, data });
 const failure = (error: string) => ({ ok: false as const, error });
@@ -46,5 +46,3 @@ export const createReadTools = (reader: MailboxReader) => {
     }),
   };
 };
-
-export type ReadTools = ReturnType<typeof createReadTools>;

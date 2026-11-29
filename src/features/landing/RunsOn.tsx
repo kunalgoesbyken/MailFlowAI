@@ -1,4 +1,4 @@
-import { AI_MODEL } from '@/lib/ai-route';
+import { AI_MODEL } from '@/lib/groq';
 import { runsOn } from './content';
 
 export function RunsOn() {

@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { HttpError, clean } from '@/lib/chat-guard';
+import { HttpError } from '@/lib/http-error';
+import { clean } from '@/lib/prompt';
 import { HOURS_PER_DAY } from './format';
 import { DIGEST_DAYS, DIGEST_LIMITS, SUGGESTION_KINDS } from './limits';
 import type { DigestRequest, DigestResponse } from './types';

@@ -1,8 +1,7 @@
 import { z } from 'zod';
 import { aiRoute } from '@/lib/ai-route';
 import { keepKnown, parseBody, runObject } from '@/lib/ai-model';
-import { clean } from '@/lib/chat-guard';
-import { UNTRUSTED_DATA_RULE, toPromptBlock } from '@/lib/prompt';
+import { UNTRUSTED_DATA_RULE, clean, toPromptBlock } from '@/lib/prompt';
 import { COLD_AI_LIMITS } from '@/features/cleanup/limits';
 
 const TARGET_REASON_CHARS = 80;
