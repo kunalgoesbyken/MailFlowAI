@@ -197,7 +197,7 @@ test.describe('cold email', () => {
     const ask = page.getByRole('button', { name: /^Ask AI about \d+ unsure$/ });
     test.skip((await ask.count()) === 0, 'demo data produced no borderline mail');
     await ask.click();
-    await expect(toast(page, 'Slow down, too many requests')).toBeVisible();
+    await expect(toast(page, 'Too many AI requests. Wait a moment and try again.')).toBeVisible();
     await expect(ask).toBeEnabled();
   });
 
