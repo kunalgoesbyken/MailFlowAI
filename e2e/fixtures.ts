@@ -1,7 +1,7 @@
 import { test as base, expect, type Locator, type Page, type Request, type Route } from '@playwright/test';
-import { assistantPanel, composeDialog, paletteDialog, sidebar, tabBar } from './layout/helpers';
+import { assistantPanel, composeDialog, hasSidebar, openNavDrawer, paletteDialog, sidebar, themeToggle } from './layout/helpers';
 
-export { expect, assistantPanel, sidebar, tabBar };
+export { expect, assistantPanel, sidebar, themeToggle };
 
 export const DEMO_URL = '/app?demo=1';
 export const DEMO_ACCOUNT = 'demo@mailflow.app';
@@ -156,8 +156,6 @@ export const closeComposer = (page: Page): Promise<void> => composer(page).getBy
 
 export const palette = paletteDialog;
 
-export const themeToggle = (page: Page): Locator => page.getByRole('button', { name: /^Switch to (light|dark) theme$/ });
-
 export const paletteInput = (page: Page): Locator => palette(page).getByRole('combobox', { name: 'Search commands and emails' });
 
 export const toast = (page: Page, text: string | RegExp): Locator => page.locator('[data-sonner-toast]').filter({ hasText: text });
@@ -179,30 +177,12 @@ const SIDEBAR_LABELS = {
 
 export type View = keyof typeof SIDEBAR_LABELS;
 
-const TAB_LABELS: Partial<Record<View, string>> = {
-  inbox: 'Inbox',
-  sent: 'Sent',
-  waiting: 'Waiting',
-  snoozed: 'Snoozed',
-};
-
 const startsWith = (label: string): RegExp => new RegExp(`^${label}`);
 
-export const moreSheet = (page: Page): Locator => page.getByRole('dialog', { name: 'More' });
-
-export const navButton = (page: Page, view: View): Locator => {
-  if (isDesktop(page)) return sidebar(page).getByRole('button', { name: startsWith(SIDEBAR_LABELS[view]) });
-  const tab = TAB_LABELS[view];
-  return tab
-    ? tabBar(page).getByRole('button', { name: startsWith(tab) })
-    : moreSheet(page).getByRole('navigation', { name: 'More views' }).getByRole('button', { name: startsWith(SIDEBAR_LABELS[view]) });
-};
+export const navButton = (page: Page, view: View): Locator => sidebar(page).getByRole('button', { name: startsWith(SIDEBAR_LABELS[view]) });
 
 export const goTo = async (page: Page, view: View): Promise<void> => {
-  if (!isDesktop(page) && !TAB_LABELS[view]) {
-    await tabBar(page).getByRole('button', { name: /^More/ }).click();
-    await expect(moreSheet(page)).toBeVisible();
-  }
+  if (!hasSidebar(page)) await openNavDrawer(page);
   await navButton(page, view).click();
 };
 
@@ -241,7 +221,10 @@ export const rowAction = async (page: Page, subject: string | RegExp, action: st
 };
 
 export const unreadBadge = async (page: Page): Promise<number> => {
+  const drawerNeeded = !hasSidebar(page);
+  if (drawerNeeded) await openNavDrawer(page);
   const name = (await navButton(page, 'inbox').textContent()) ?? '';
+  if (drawerNeeded) await page.keyboard.press('Escape');
   const digits = name.replace(/\D/g, '');
   return digits ? Number(digits) : 0;
 };
@@ -265,7 +248,7 @@ export const fillComposer = async (
 };
 
 export const openComposer = async (page: Page): Promise<Locator> => {
-  if (isDesktop(page)) await sidebar(page).getByRole('button', { name: /^Compose/ }).click();
+  if (hasSidebar(page)) await sidebar(page).getByRole('button', { name: /^Compose/ }).click();
   else await page.getByRole('button', { name: 'Compose', exact: true }).click();
   await expect(composer(page)).toBeVisible();
   return composer(page);

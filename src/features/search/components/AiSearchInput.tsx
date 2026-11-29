@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Loader2, WandSparkles } from 'lucide-react';
 import { Input } from '@/components/ui/input';
+import { SEARCH_FIELD_CLASS } from '@/features/mail/filter/SearchPill';
 import { useLabelsStore } from '@/features/labels/store';
 import { SEARCH_INPUT_ID } from '@/features/mail/filter/SearchInput';
 import { SEARCH_LIMITS } from '../filters';
@@ -30,8 +31,8 @@ export function AiSearchInput() {
   };
 
   return (
-    <form role="search" onSubmit={submit} className="relative flex-1">
-      <WandSparkles className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-accent-600" />
+    <form role="search" onSubmit={submit} className="relative flex min-w-0 flex-1 items-center self-stretch">
+      <WandSparkles aria-hidden className="mx-3 size-5 shrink-0 text-accent-600 max-md:hidden" />
       <Input
         ref={inputRef}
         id={SEARCH_INPUT_ID}
@@ -42,11 +43,9 @@ export function AiSearchInput() {
         onKeyDown={(event) => event.key === 'Escape' && event.currentTarget.blur()}
         placeholder="Describe it: invoices from Acme last month with attachments"
         aria-label="Describe the mail you want to find"
-        className="pl-9 pr-9"
+        className={`${SEARCH_FIELD_CLASS} min-w-0`}
       />
-      {translating && (
-        <Loader2 aria-label="Building search" className="absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-neutral-400" />
-      )}
+      {translating && <Loader2 aria-label="Building search" className="mr-2 size-5 shrink-0 animate-spin text-neutral-600 dark:text-neutral-500" />}
     </form>
   );
 }

@@ -8,9 +8,9 @@ import {
   fillComposer,
   openComposer,
   sidebar,
-  tabBar,
   test,
 } from '../fixtures';
+import { hasSidebar, menuButton, openNavDrawer, RAIL_WIDTH_PX } from '../layout/helpers';
 
 test.skip(({ isMobile }) => !isMobile, 'touch and small-screen behaviour only');
 
@@ -44,19 +44,34 @@ const center = async (target: Locator): Promise<{ x: number; y: number; width: n
 };
 
 test.describe('mobile layout', () => {
-  test('the sidebar is replaced by a bottom tab bar pinned to the bottom edge', async ({ demoPage: page }) => {
+  test('the sidebar is a closed drawer that the menu button opens and Escape closes', async ({ demoPage: page }) => {
+    test.skip(hasSidebar(page), 'phone layout only');
     await expect(sidebar(page)).toBeHidden();
-    await expect(tabBar(page)).toBeVisible();
-    const box = await tabBar(page).boundingBox();
-    const viewport = page.viewportSize();
-    expect(box && viewport ? Math.round(box.y + box.height) : 0).toBe(viewport?.height);
+    await menuButton(page).click();
+    await expect(sidebar(page)).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(sidebar(page)).toBeHidden();
+    await expect(menuButton(page)).toBeFocused();
   });
 
-  test('every tab and the compose button meet a 44px touch target', async ({ demoPage: page }) => {
-    for (const button of await tabBar(page).getByRole('button').all()) {
+  test('on a tablet the sidebar is a 72px rail that the menu button expands over the page', async ({ demoPage: page }) => {
+    test.skip(!hasSidebar(page), 'tablet layout only');
+    const rail = await sidebar(page).boundingBox();
+    expect(Math.round(rail?.width ?? 0)).toBe(RAIL_WIDTH_PX);
+    await menuButton(page).click();
+    const expanded = await sidebar(page).boundingBox();
+    expect(expanded?.width ?? 0).toBeGreaterThan(RAIL_WIDTH_PX);
+    await page.keyboard.press('Escape');
+    await expect.poll(async () => Math.round((await sidebar(page).boundingBox())?.width ?? 0)).toBe(RAIL_WIDTH_PX);
+  });
+
+  test('every navigation control and the compose button meet a 44px touch target', async ({ demoPage: page }) => {
+    if (!hasSidebar(page)) await openNavDrawer(page);
+    for (const button of await sidebar(page).locator('nav').getByRole('button').all()) {
       const box = await button.boundingBox();
       expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
     }
+    if (!hasSidebar(page)) await page.keyboard.press('Escape');
     const compose = await page.getByRole('button', { name: 'Compose', exact: true }).boundingBox();
     expect(compose?.width ?? 0).toBeGreaterThanOrEqual(44);
     expect(compose?.height ?? 0).toBeGreaterThanOrEqual(44);
@@ -80,15 +95,17 @@ test.describe('mobile layout', () => {
   });
 
   test('the layout opts into safe-area insets so notches do not cover controls', async ({ demoPage: page }) => {
+    test.skip(hasSidebar(page), 'the floating compose button is phone-only');
     const content = (await page.locator('meta[name="viewport"]').getAttribute('content')) ?? '';
     expect(content).toContain('viewport-fit=cover');
-    const padding = await tabBar(page).evaluate((element) => getComputedStyle(element).paddingBottom);
-    expect(padding).toMatch(/px$/);
+    const bottom = await page.getByRole('button', { name: 'Compose', exact: true }).evaluate((element) => parseFloat(getComputedStyle(element).bottom));
+    expect(bottom).toBeGreaterThanOrEqual(16);
   });
 });
 
 test.describe('touch interaction', () => {
   test('tapping a row opens it and the compose button hides while reading', async ({ demoPage: page }) => {
+    test.skip(hasSidebar(page), 'the floating compose button is phone-only');
     await emailRow(page, 'Saturday hike?').tap();
     await expect(detailHeading(page, 'Saturday hike?')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Compose', exact: true })).toHaveCount(0);
@@ -168,11 +185,11 @@ test.describe('compose sheet', () => {
     await expect(composer(page).getByPlaceholder('To')).toHaveValue('leo.park@postbox.example');
   });
 
-  test('the sheet sits above the tab bar so the tab bar cannot be tapped through it', async ({ demoPage: page }) => {
+  test('the sheet sits above the navigation drawer layer', async ({ demoPage: page }) => {
     await openComposer(page);
     const z = await composer(page).evaluate((element) => Number(getComputedStyle(element).zIndex));
-    const tabZ = await tabBar(page).evaluate((element) => Number(getComputedStyle(element).zIndex) || 0);
-    expect(z).toBeGreaterThan(tabZ);
+    const drawerZ = await sidebar(page).evaluate((element) => Number(getComputedStyle(element).zIndex) || 0);
+    expect(z).toBeGreaterThan(drawerZ);
   });
 });
 

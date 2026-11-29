@@ -80,6 +80,7 @@ test.describe('plain search', () => {
   });
 
   test('the Unread toggle only keeps unread rows and is pressed while active', async ({ demoPage: page }) => {
+    await page.getByRole('button', { name: 'Filters' }).click();
     const unread = page.getByRole('button', { name: 'Unread', exact: true });
     await unread.click();
     await expect(unread).toHaveAttribute('aria-pressed', 'true');

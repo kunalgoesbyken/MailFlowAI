@@ -1,9 +1,12 @@
+import { useEffect, useRef } from 'react';
 import type { CSSProperties } from 'react';
 import { useAppStore } from '@/store';
 import { cn } from '@/lib/utils';
 import { InlineErrorBoundary } from '@/components/ErrorBoundary';
+import { AccountSwitcher } from '@/features/accounts/components/AccountSwitcher';
 import { CopilotSidebar } from '@/features/assistant/CopilotSidebar';
 import { DemoBanner } from '@/features/demo/components/DemoBanner';
+import { isDemoMode } from '@/features/demo/is-demo';
 import { FlowRoot } from '@/features/flow/components/FlowRoot';
 import { Compose } from '@/features/mail/compose/Compose';
 import { useMailboxSync } from '@/features/mail/useMailboxSync';
@@ -13,51 +16,94 @@ import { RulesRoot } from '@/features/rules/components/RulesRoot';
 import { SearchModeBar } from '@/features/search/components/SearchModeBar';
 import { TriageBar } from '@/features/triage/components/TriageBar';
 import { AppHeader } from './AppHeader';
-import { MobileTabBar } from './MobileTabBar';
+import { ComposeButton } from './ComposeButton';
 import { Sidebar } from './Sidebar';
 import { ViewRouter } from './ViewRouter';
 import { navView } from './nav';
 import { useAppHotkeys } from './useAppHotkeys';
 import { useCopilotPanel } from './useCopilotPanel';
+import { useIsScrolled } from './useIsScrolled';
+import { useShellNav } from './useShellNav';
 
 export function AppShell() {
   const view = navView(useAppStore((state) => state.currentView));
+  const hasOpenThread = useAppStore((state) => state.selectedEmailId !== null);
+  const showComposeFab = useAppStore((state) => !state.selectedEmailId && !state.compose);
+  const isSearchMode = useAppStore((state) => state.search.isSearchMode);
   const visibleEmails = useVisibleEmails();
   const copilot = useCopilotPanel();
-  const { isSyncing, sync } = useMailboxSync();
+  const nav = useShellNav();
+  const mainRef = useRef<HTMLElement>(null);
+  const isScrolled = useIsScrolled(mainRef);
+  useMailboxSync();
   useAppHotkeys(visibleEmails);
 
+  const { closeOverlay } = nav;
+  useEffect(() => closeOverlay(), [isSearchMode, closeOverlay]);
+
+  const isMobile = nav.tier === 'mobile';
+  const account = isDemoMode() ? null : <AccountSwitcher />;
+
   return (
-    <div className="flex h-dvh overflow-hidden bg-surface-muted">
-      <Sidebar />
-
-      <main
-        id="main-content"
-        className={cn('flex min-w-0 flex-1 flex-col overflow-hidden', copilot.isOpen && 'lg:mr-[var(--copilot-width)]')}
-        style={{ '--copilot-width': `${copilot.width}px` } as CSSProperties}
+    <div className="flex h-dvh overflow-hidden bg-canvas">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-surface focus:px-4 focus:py-2 focus:text-sm focus:shadow-menu"
       >
-        <DemoBanner />
-        <AppHeader
-          showFilterBar={view.showsFilterBar}
-          isCopilotOpen={copilot.isOpen}
-          isSyncing={isSyncing}
-          onToggleCopilot={copilot.toggle}
-          onSync={sync}
-        />
-        <OfflineNotice />
-        <TriageBar />
-        <SearchModeBar />
+        Skip to mail
+      </a>
 
-        <div className="min-h-0 flex-1 bg-surface">
-          <ViewRouter view={view} visibleEmails={visibleEmails} />
+      <div className={cn('shrink-0', nav.tier === 'tablet' && 'w-[72px]')}>
+        {nav.placement === 'overlay' && <div aria-hidden onClick={nav.closeOverlay} className="fixed inset-0 z-40 bg-scrim" />}
+        <Sidebar
+          placement={nav.placement}
+          isRail={nav.isRail}
+          navRef={nav.navRef}
+          toggleMenu={nav.toggleMenu}
+          closeOverlay={nav.closeOverlay}
+          account={isMobile ? account : null}
+        />
+      </div>
+
+      <div inert={nav.placement === 'overlay'} className="flex min-w-0 flex-1 flex-col">
+        <DemoBanner />
+        <OfflineNotice />
+        <AppHeader
+          view={view}
+          isMobile={isMobile}
+          isCopilotOpen={copilot.isOpen}
+          account={account}
+          onToggleCopilot={copilot.toggle}
+          onToggleMenu={nav.toggleMenu}
+        />
+
+        <div className="flex min-h-0 flex-1 md:pb-4 md:pr-4">
+          <main ref={mainRef} id="main-content" tabIndex={-1} className="flex min-w-0 flex-1 flex-col overflow-hidden bg-surface md:rounded-2xl">
+            {!hasOpenThread && <h1 className="sr-only">MailFlowAI</h1>}
+            <TriageBar />
+            <SearchModeBar />
+            <div className="min-h-0 flex-1">
+              <ViewRouter view={view} visibleEmails={visibleEmails} />
+            </div>
+          </main>
+
+          <div
+            className={cn(copilot.isOpen && 'lg:ml-4 lg:w-[var(--copilot-width)] lg:shrink-0')}
+            style={{ '--copilot-width': `${copilot.width}px` } as CSSProperties}
+          >
+            <InlineErrorBoundary componentName="Assistant">
+              <CopilotSidebar isOpen={copilot.isOpen} onClose={copilot.close} width={copilot.width} onWidthChange={copilot.setWidth} />
+            </InlineErrorBoundary>
+          </div>
         </div>
 
-        <MobileTabBar />
-      </main>
-
-      <InlineErrorBoundary componentName="Assistant">
-        <CopilotSidebar isOpen={copilot.isOpen} onClose={copilot.close} width={copilot.width} onWidthChange={copilot.setWidth} />
-      </InlineErrorBoundary>
+        {showComposeFab && (
+          <ComposeButton
+            isCompact={isScrolled}
+            className="fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] right-4 z-30 md:hidden"
+          />
+        )}
+      </div>
 
       <Compose />
       <FlowRoot onOpenAssistant={copilot.open} />

@@ -206,7 +206,7 @@ for (const [name, size] of [['mobile', CORE_SIZES.mobile], ['laptop', CORE_SIZES
   });
 }
 
-test('500 labels scroll inside the sidebar and keep the account controls on screen', async ({ page }) => {
+test('500 labels scroll inside the sidebar and keep the command and account controls on screen', async ({ page }) => {
   await openLiveMailbox(page, stressMailbox(), { size: CORE_SIZES.laptop });
   const labels = sidebar(page).getByRole('region', { name: 'Labels' });
   await expect(labels.getByRole('button', { name: LABELS[0].name })).toBeVisible();
@@ -214,7 +214,7 @@ test('500 labels scroll inside the sidebar and keep the account controls on scre
   expect(box.height, 'sidebar height').toBeLessThanOrEqual(CORE_SIZES.laptop.height);
   const commands = await rectOf(sidebar(page).getByRole('button', { name: /^Commands/ }));
   expect(commands.bottom, 'commands button stays on screen').toBeLessThanOrEqual(CORE_SIZES.laptop.height);
-  const account = await rectOf(sidebar(page).getByRole('button', { name: new RegExp(`^Account: ${ACCOUNT}`) }));
+  const account = await rectOf(page.getByRole('button', { name: new RegExp(`^Account: ${ACCOUNT}`) }));
   expect(account.bottom, 'account switcher stays on screen').toBeLessThanOrEqual(CORE_SIZES.laptop.height);
   const labelList = await labels.locator('ul').evaluate((ul) => ({ scroll: ul.scrollHeight, client: ul.clientHeight, overflowY: getComputedStyle(ul).overflowY }));
   expect(labelList.scroll, 'label list is taller than its box').toBeGreaterThan(labelList.client);

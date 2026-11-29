@@ -16,7 +16,6 @@ import {
   probe,
   rectOf,
   labelDialog,
-  tabBar,
   toastRegion,
 } from './helpers';
 
@@ -103,7 +102,7 @@ for (const [name, size] of [['mobile', CORE_SIZES.mobile], ['laptop', CORE_SIZES
     test('a toast never covers navigation or the compose button', async ({ page }) => {
       const toast = await archiveWithToast(page);
       const toastBox = await rectOf(toast);
-      const blockers = [page.getByRole('button', { name: 'Compose', exact: true }), tabBar(page), page.locator('header').first()];
+      const blockers = [page.getByRole('button', { name: 'Compose', exact: true }), page.locator('header').first()];
       for (const blocker of blockers) {
         if (!(await blocker.isVisible())) continue;
         const box = await rectOf(blocker);
@@ -155,10 +154,10 @@ test('mobile: compose stays usable when the on-screen keyboard shrinks the viewp
   await expect(body).toBeFocused();
 });
 
-test('mobile: compose covers the tab bar instead of sitting under it', async ({ page }) => {
+test('mobile: compose covers the corner where the compose button floats', async ({ page }) => {
   await openDemo(page, { size: CORE_SIZES.mobile });
   await openCompose(page);
-  const point = await centerOf(tabBar(page));
-  expect(await topIsInside(composeDialog(page), point), 'compose is above the tab bar').toBe(true);
+  const sheet = await rectOf(composeDialog(page));
+  expect(await topIsInside(composeDialog(page), { x: sheet.right - 28, y: sheet.bottom - 28 }), 'compose is above the floating button corner').toBe(true);
   expect(await topIsInside(mainRegion(page), { x: 4, y: 4 }), 'page above the sheet stays reachable').toBe(true);
 });

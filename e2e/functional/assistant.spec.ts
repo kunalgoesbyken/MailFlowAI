@@ -209,8 +209,7 @@ test.describe('assistant tool calls', () => {
     await mockChat(page, aiCalls, (route) => fulfillStream(route, uiStream(toolChunks('navigateView', { view: 'sent' }))));
     await openAssistant(page);
     await ask(page, 'show sent');
-    if (isDesktop(page)) await expect(sidebar(page).getByRole('button', { name: /^Sent/ })).toHaveAttribute('aria-current', 'page');
-    else await expect(page.getByRole('navigation', { name: 'Mailboxes' }).getByRole('button', { name: /^Sent/ })).toHaveAttribute('aria-current', 'page');
+    await expect(sidebar(page).locator('nav button').filter({ hasText: /^Sent/ })).toHaveAttribute('aria-current', 'page');
   });
 
   test('navigateView to drafts lands on a real view instead of an empty unknown one', async ({ demoPage: page, aiCalls }) => {
@@ -218,10 +217,7 @@ test.describe('assistant tool calls', () => {
     await openAssistant(page);
     await ask(page, 'show drafts');
     await expect(sendButton(page)).toBeVisible();
-    const current = isDesktop(page)
-      ? sidebar(page).locator('nav [aria-current="page"]')
-      : page.getByRole('navigation', { name: 'Mailboxes' }).locator('[aria-current="page"]');
-    await expect(current).toHaveCount(1);
+    await expect(sidebar(page).locator('nav [aria-current="page"]')).toHaveCount(1);
   });
 
   test('replyToEmail opens the message and a reply draft addressed to the sender', async ({ demoPage: page, aiCalls }) => {
