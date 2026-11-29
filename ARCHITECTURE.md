@@ -4,7 +4,7 @@ MailFlowAI is a Next.js 15 (App Router) and React 19 app. The browser talks to t
 
 ```mermaid
 graph TD
-    Browser["Browser: React UI, Zustand, IndexedDB"]
+    Browser["Browser: React UI, Zustand, IndexedDB, service worker"]
     Gmail["Gmail API"]
     Token["/api/auth/token"]
     Chat["/api/chat"]
@@ -30,14 +30,18 @@ graph TD
 | State | Location |
 | :-- | :-- |
 | Mail, labels, drafts | Gmail |
-| Triage categories, snoozed and cold flags | Gmail labels under `MailFlow/` |
-| Tokens | `sessionStorage` |
-| UI state, profile, voice profile, snippets, triage settings, Groq key | `localStorage` |
-| Snoozed records and follow-up reminders | IndexedDB (`src/features/flow/idb.ts`) |
-| Saved inbox for offline reading, rules, insights | IndexedDB, through the shared helper in `src/lib/idb.ts` |
+| Triage categories, snoozed and cold flags, labels added by rules | Gmail labels under `MailFlow/` |
+| Tokens of the active account and of up to two parked accounts | `sessionStorage` (`src/lib/token-storage.ts`, `src/features/accounts/vault.ts`) |
+| Voice profile and triage settings, per account | `localStorage` through `accountScopedStorage()` in `src/features/accounts/scoped-storage.ts` |
+| Snippets, remote image choices, Groq key | `localStorage` |
+| Snoozed records and follow-up reminders | IndexedDB `mailflow-flow` |
+| Rules, applied ledger, run history, auto-draft setting | IndexedDB `mailflow-rules` |
+| Insights scan | IndexedDB `mailflow-insights` |
+| Last 100 inbox messages for offline reading | IndexedDB `mailflow-offline` |
+| App shell and static assets | Service worker cache (`public/sw.js`), never mail |
 | Rate-limit counters, verified-token cache | Server memory, per instance |
 
-Every feature that keeps data per account registers a cleanup with `registerAccountCleanup()` in `src/lib/account-data.ts`. Signing out of an account awaits all of them before the page reloads, and a startup sweep retries any cleanup that did not finish.
+Every IndexedDB store goes through the small typed helper in `src/lib/idb.ts`. Every feature that keeps data per account registers a cleanup with `registerAccountCleanup()` in `src/lib/account-data.ts`. Signing out of an account awaits all of them before the page reloads, and a startup sweep retries any cleanup that did not finish.
 
 Exact keys and what is sent to Groq are in [docs/privacy.md](docs/privacy.md).
 
@@ -45,74 +49,106 @@ Exact keys and what is sent to Groq are in [docs/privacy.md](docs/privacy.md).
 
 ```
 app/                      Next.js routes
-  page.tsx                Start page
+  page.tsx                Landing page
   app/page.tsx            The mail client (client component)
   auth/callback/          OAuth redirect target
+  manifest.ts             PWA manifest
   api/chat/               Assistant, streaming
-  api/ai/*                One route per AI task (triage, digest, cold, draft, smart-replies, improve, style)
+  api/ai/*                One route per AI task: triage, digest, cold, draft, smart-replies,
+                          improve, style, rule, search, insights
   api/auth/token/         Code exchange and refresh, holds the client secret
   api/unsubscribe/        One-click unsubscribe POST with SSRF guard
 src/
   App.tsx                 Session bootstrap, then the app shell
-  components/             Shared primitives only (ui/, error boundary, theme)
-  store/useAppStore.ts    Main Zustand store
+  components/             Shared primitives only (ui/, error boundary, loading and error screens, theme)
+  store/                  Main Zustand store and folder paging
   services/gmail/         Gmail client layer, the only code that calls Gmail from the browser
   services/auth.ts        Token lifecycle
-  lib/                    Server guards (chat-guard, ai-route), AI client, utilities
+  lib/                    Server guards (chat-guard, ai-route), AI client, prompt helpers,
+                          IndexedDB helper, per-account cleanup registry, utilities
+  types/                  Shared types and the one list of views
   features/
-    shell/                App shell, sidebar, mobile tab bar with the More sheet, view registry (nav.ts), hotkeys
-    mail/                 Mailbox list, detail, compose, filters, folder fetching and mail actions
+    shell/                App shell, sidebar, view router, mobile tab bar and More sheet, view registry (nav.ts), hotkeys
+    mail/                 Mailbox list, detail, compose, filter bar, folder fetching and mail actions
     auth/                 Session bootstrap and signed-in check
-    assistant/            Chat UI, chat hook, read tools, sanitizing, error mapping
+    accounts/             Account switcher, token vault for up to three accounts, per-account storage
+    assistant/            Chat UI, chat agent and tools, read tools, sanitizing, error mapping
     triage/               Categories, label service, runner, digest
     cleanup/              Sender scan, bulk actions, unsubscribe, cold detection
     voice/                Style profile, drafts, smart replies, improve
     flow/                 Command palette, snooze, reminders, snippets, undo send
+    rules/                Automations: rule parsing, matching, runner, ledger, history and undo
+    search/               Natural-language search turned into a Gmail query
+    labels/               Labels section in the sidebar, label picker and dialogs
+    bulk/                 Multi-select and bulk actions in the list
+    attachments/          Attachment list, preview, download, compose attachments
+    safe-html/            Sanitizing and sandboxed rendering of HTML mail, tracker and image blocking
+    insights/             Mailbox statistics, charts and the weekly AI digest
+    offline/              Saved inbox for offline reading and the offline notice
+    pwa/                  Service worker registration and app metadata
     demo/                 Sample mailbox that answers Gmail requests in memory
+    landing/              The landing page
+e2e/                      Playwright specs that drive the demo mailbox
+evals/                    Assistant tool-calling eval (npm run eval)
+public/sw.js              Service worker
 ```
 
-New features go in `src/features/<name>/` and plug into shared files with small additive edits. The command palette is extended through `registerCommands()` in `src/features/flow/commands.ts`.
+New features go in `src/features/<name>/` and plug into shared files with small additive edits. Views are declared once in `VIEWS` (`src/types/email.ts`) and described in `src/features/shell/nav.ts`, which feeds the sidebar, the mobile tab bar and the More sheet. The command palette is extended through `registerCommands()` in `src/features/flow/commands.ts`.
 
 ## Gmail access
 
-Every Gmail call from the browser goes through `src/services/gmail/`. `client.ts` builds the `ky` client, and in demo mode swaps in an in-memory fake so no request leaves the page. Feature code uses the service layer (`getMailService()` in `features/flow/mail-service.ts`, `cleanupService`, the triage `LabelService`) and never calls `googleapis.com` itself. The one exception is the server-side assistant read tools in `features/assistant/gmail-read.ts`, which call Gmail with the user's token.
+Every Gmail call from the browser goes through `src/services/gmail/`. `client.ts` builds the `ky` client, and in demo mode swaps in an in-memory fake that is loaded with a dynamic import, so no request leaves the page and real users never download the sample mailbox. Feature code uses the service layer (`getMailService()` in `features/flow/mail-service.ts`, `cleanupService`, the triage `LabelService`) and never calls `googleapis.com` itself. The one exception is the server-side assistant read tools in `features/assistant/gmail-read.ts`, which call Gmail with the user's token.
 
-`api.ts` builds outgoing messages by hand. Header values are stripped of control characters, the subject is MIME encoded, and `In-Reply-To` and `References` only accept well-formed message ids, so a recipient or subject cannot inject headers.
+`api.ts` and `mime.ts` build outgoing messages by hand. Header values are stripped of control characters, the subject is MIME encoded, attachment file names use RFC 2231 encoding, attachments are capped at 18 MB in total, and `In-Reply-To` and `References` only accept well-formed message ids, so a recipient, subject or file name cannot inject headers.
+
+## Rendering mail
+
+HTML bodies are sanitized with DOMPurify (`features/safe-html/sanitize.ts`) and shown in an iframe whose `sandbox` has no `allow-scripts`, with a strict Content Security Policy in the `srcdoc`. Links open in a new tab. Remote images and known tracking pixels are blocked by default. The reader can load images for one sender, and that choice is remembered in the browser. Quoted text is collapsed behind "Show trimmed content".
 
 ## Auth
 
 1. The browser sends the user to Google with the `gmail.modify` scope, `access_type=offline` and a random `state`.
 2. Google redirects to `/auth/callback`, which posts the code to `/api/auth/token`.
 3. The route adds the client secret and exchanges the code (and later the refresh token) with Google. Nothing is stored server side.
-4. Tokens go to `sessionStorage`. `getValidAccessToken()` refreshes when a token is older than 55 minutes.
+4. Tokens go to `sessionStorage`. `getValidAccessToken()` refreshes a token once it is 55 minutes old.
+5. Adding another account parks the current tokens in the vault and runs the same flow with Google's account chooser. Switching swaps the tokens and reloads the mailbox. At most three accounts are signed in at once.
 
 ## AI routes
 
-All AI routes are wrapped by `aiRoute()` in `src/lib/ai-route.ts`, which in order:
+All AI routes, including `/api/chat`, are wrapped by `aiRoute()` in `src/lib/ai-route.ts`, which in order:
 
-1. rate limits by IP,
-2. verifies the Google bearer token (`tokeninfo` audience must equal the configured client id, then the Gmail profile gives the address) and rate limits by user,
-3. picks the Groq key: the visitor's `x-groq-key` header when present and well formed, otherwise `GROQ_API_KEY`,
-4. reads the JSON body with a byte cap,
-5. hands a ready model to the handler and maps any thrown `HttpError` to a JSON error.
+1. rate limits by client IP,
+2. reads the visitor's `x-groq-key` header and rejects it if it is not a well-formed Groq key,
+3. identifies the caller: demo requests (`x-mailflow-demo: 1`) are checked against the demo budgets, every other request needs a Google bearer token (`tokeninfo` audience must equal the configured client id, then the Gmail profile gives the address) and is rate limited by user,
+4. picks the Groq key: the visitor's key when present, otherwise `GROQ_API_KEY`,
+5. reads the JSON body with a byte cap,
+6. hands a ready model to the handler and maps any thrown `HttpError` to a JSON error.
 
-Demo requests (`x-mailflow-demo: 1`) skip Google verification, use stricter caps and a per-IP budget, and can be switched off with `MAILFLOW_DEMO_AI=off`.
+The client IP comes from the platform header on Vercel. Elsewhere it is read from `X-Forwarded-For`, counting `TRUSTED_PROXY_HOPS` entries from the right. Without that variable the server cannot tell clients apart, so every request shares one aggregate per-IP bucket, while the per-user and global demo limits still apply.
 
-Email content is untrusted in every prompt. Handlers validate input with zod or `chat-guard` helpers, strip control and hidden characters, cap every field, escape `<` and `>` in JSON placed inside prompt tags, and discard model output that refers to ids the client never sent. The assistant can only open or reply to email ids that were in the request context.
+Demo requests that use the server key get a budget per client IP and one global budget for all demo visitors together (`DEMO_LIMITS` in `src/lib/chat-guard.ts`), smaller body and output caps, and can be switched off with `MAILFLOW_DEMO_AI=off`. A demo visitor who sends their own key is not counted against those budgets.
+
+Email content is untrusted in every prompt. Handlers validate input with zod or `chat-guard` helpers, strip control and hidden characters, cap every field, escape `<` and `>` in JSON placed inside prompt tags, and discard model output that refers to ids the client never sent. The assistant can only open or reply to email ids that were in the request context. Rule parsing and search translation return output validated against a zod schema, never raw model text, and rules can only use a fixed list of actions that excludes sending, forwarding and deleting.
 
 ## Background work
 
-There is no server job runner. `useFlowBackground` checks for due snoozes and reminders every 60 seconds and when the tab becomes visible, and auto-triage runs from the open inbox. If the app is closed, nothing runs.
+There is no server job runner. Everything below runs in an open tab and stops when the app is closed.
+
+- `useFlowBackground` checks for due snoozes and reminders every 60 seconds and when the tab becomes visible.
+- Auto-triage runs from the open inbox when it is turned on.
+- The automations runner applies rules to the inbox mail loaded in the tab when the app loads, after each inbox sync, every 3 minutes and when the tab becomes visible. A Web Lock keeps two tabs from running at the same time, the applied ledger keeps a message from being handled twice by the same rule, and each run is capped (`RUN_LIMITS` in `features/rules/runner.ts`).
 
 ## Tests, CI, deploy
 
 - `npm test` runs Vitest unit tests next to the code (`*.test.ts`). They cover the pure logic and the server guards, run offline and need no keys.
-- `.github/workflows/ci.yml` runs type check, lint, tests and `next build` with dummy environment values.
+- `e2e/` holds Playwright specs that drive the demo mailbox against a production server.
+- `.github/workflows/ci.yml` runs type check, lint, unit tests and `next build` with dummy environment values. A second job builds the app, installs Chromium and runs `npx playwright test` against `next start` when `playwright.config.ts` is present.
 - Vercel needs no configuration beyond environment variables. The `Dockerfile` builds a standalone server (`NEXT_STANDALONE=1`). See [docs/self-hosting.md](docs/self-hosting.md).
 
 ## Known limitations
 
 - Gmail only, behind a restricted OAuth scope. See [docs/self-hosting.md](docs/self-hosting.md) for the verification caveats.
-- Snooze, reminders and triage state are per browser. Another browser does not see them.
+- Snoozes, reminders, rules and settings are per browser. Another browser does not see them.
+- Automations only see inbox mail loaded in the open tab, not older pages or other folders.
+- Offline mode covers reading the last saved inbox. Sending and other changes need a connection.
 - Rate limiters are in memory, so they are per server instance.
-- No attachment handling and no offline mode.
