@@ -30,7 +30,7 @@ test.describe('selection', () => {
     await select(page, 'Saturday hike?').check();
     await toolbar(page).getByRole('checkbox', { name: 'Select all loaded messages' }).check();
     await expect(toolbar(page)).toContainText(`${rows} messages selected`);
-    await toolbar(page).getByRole('checkbox', { name: 'Deselect all messages' }).uncheck();
+    await toolbar(page).getByRole('checkbox', { name: 'Deselect all messages' }).click();
     await expect(toolbar(page)).toHaveCount(0);
   });
 

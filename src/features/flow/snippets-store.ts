@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import { accountScopedStorage, rehydrateOnAccountChange } from '@/features/accounts/scoped-storage';
+import { accountScopedStorage, rehydrateOnAccountChange, rehydrateOnStorageChange } from '@/features/accounts/scoped-storage';
 import { normalizeTrigger, type Snippet, type SnippetDraft } from './snippets';
 
 const STORAGE_KEY = 'mailflow-snippets';
@@ -49,3 +49,4 @@ export const useSnippetsStore = create<SnippetsState>()(
 );
 
 rehydrateOnAccountChange(() => useSnippetsStore.persist.rehydrate());
+rehydrateOnStorageChange(STORAGE_KEY, () => useSnippetsStore.persist.rehydrate());

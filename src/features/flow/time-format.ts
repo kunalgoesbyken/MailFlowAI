@@ -22,8 +22,16 @@ const WHEN_FORMAT: Intl.DateTimeFormatOptions = {
 export const formatWhen = (value: Date | number, locale?: string): string =>
   new Intl.DateTimeFormat(locale, WHEN_FORMAT).format(value);
 
+const snapToFinerUnit = (distance: number, index: number): number => {
+  const finer = RELATIVE_UNITS[index + 1];
+  return finer ? Math.round(distance / finer.ms) * finer.ms : distance;
+};
+
+const largestReachedUnit = (distance: number) =>
+  RELATIVE_UNITS.find((item, index) => snapToFinerUnit(distance, index) >= item.ms) ?? RELATIVE_UNITS[RELATIVE_UNITS.length - 1];
+
 export const formatFromNow = (value: Date | number, now: number = Date.now(), locale?: string): string => {
   const diff = new Date(value).getTime() - now;
-  const { unit, ms } = RELATIVE_UNITS.find((item) => Math.abs(diff) >= item.ms) ?? RELATIVE_UNITS[RELATIVE_UNITS.length - 1];
+  const { unit, ms } = largestReachedUnit(Math.abs(diff));
   return new Intl.RelativeTimeFormat(locale, { numeric: 'auto' }).format(Math.round(diff / ms), unit);
 };

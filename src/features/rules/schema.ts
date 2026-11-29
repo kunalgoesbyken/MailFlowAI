@@ -17,8 +17,9 @@ export const RULE_LIMITS = {
 } as const;
 
 const MATCH_MODES = ['all', 'any'] as const;
-const TEXT_FIELDS = ['from', 'to', 'subject', 'body'] as const;
-const CONDITION_FIELDS = [...TEXT_FIELDS, 'listUnsubscribe', 'category', 'olderThanDays'] as const;
+const ADDRESS_FIELDS = ['from', 'to'] as const;
+const CONTENT_FIELDS = ['subject', 'body'] as const;
+const CONDITION_FIELDS = [...ADDRESS_FIELDS, ...CONTENT_FIELDS, 'listUnsubscribe', 'category', 'olderThanDays'] as const;
 const FLAG_ACTIONS = ['archive', 'markRead', 'star'] as const;
 const ACTION_TYPES = ['label', ...FLAG_ACTIONS, 'snooze', 'draftReply'] as const;
 export const SNOOZE_UNTIL = ['tomorrow', 'weekend', 'next-week'] as const;
@@ -46,8 +47,13 @@ const line = (max: number) =>
     .transform((value) => cleanLine(value, max))
     .pipe(z.string().min(1));
 
+const addressValue = line(RULE_LIMITS.valueChars).refine((value) => addressPattern(value).value !== '', {
+  message: 'An address condition needs a sender, an address or a domain',
+});
+
 const conditionSchema = z.discriminatedUnion('field', [
-  z.object({ field: z.enum(TEXT_FIELDS), value: line(RULE_LIMITS.valueChars) }),
+  z.object({ field: z.enum(ADDRESS_FIELDS), value: addressValue }),
+  z.object({ field: z.enum(CONTENT_FIELDS), value: line(RULE_LIMITS.valueChars) }),
   z.object({ field: z.literal('listUnsubscribe') }),
   z.object({ field: z.literal('category'), value: z.enum(TRIAGE_CATEGORIES) }),
   z.object({ field: z.literal('olderThanDays'), days: z.number().int().min(1).max(RULE_LIMITS.maxOlderThanDays) }),

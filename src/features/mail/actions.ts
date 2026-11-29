@@ -1,7 +1,7 @@
 import { toast } from 'sonner';
 import { useAppStore } from '@/store';
+import { withoutEmail } from '@/store/folder-pages';
 import { createGmailApiError, logError } from '@/lib/errors';
-import type { Email } from '@/types/email';
 import { getMailService } from '@/features/flow/mail-service';
 import { findEmail } from '@/features/flow/selection';
 import { errorDetails } from './mailbox';
@@ -9,8 +9,6 @@ import { errorDetails } from './mailbox';
 const STARRED = 'STARRED';
 const INBOX = 'INBOX';
 const TRASH = 'TRASH';
-
-const withoutEmail = (list: Email[], emailId: string): Email[] => list.filter((email) => email.id !== emailId);
 
 const setStarred = (emailId: string, starred: boolean): void => {
   const others = (findEmail(emailId)?.labels ?? []).filter((label) => label !== STARRED);

@@ -1,4 +1,5 @@
 import { useAppStore } from '@/store';
+import { withEmailFirst, withoutEmail } from '@/store/folder-pages';
 import type { GmailService } from '@/services/gmail';
 import { INBOX_LABEL, UNREAD_LABEL } from './labels';
 
@@ -10,7 +11,7 @@ export const applyLocalChange = (id: string, added: string[], removed: string[])
   if (!email) return;
 
   if (removed.includes(INBOX_LABEL)) {
-    state.setEmails('inbox', state.emails.inbox.filter((item) => item.id !== id));
+    state.setEmails('inbox', withoutEmail(state.emails.inbox, id));
     return;
   }
 
@@ -22,5 +23,5 @@ export const restoreToInbox = async (gmail: GmailService, id: string): Promise<v
   const email = await gmail.getMessage(id).then(gmail.parseMessage, () => null);
   if (!email || !email.labels.includes(INBOX_LABEL)) return;
   const state = useAppStore.getState();
-  state.setEmails('inbox', [email, ...state.emails.inbox.filter((item) => item.id !== id)]);
+  state.setEmails('inbox', withEmailFirst(state.emails.inbox, email));
 };

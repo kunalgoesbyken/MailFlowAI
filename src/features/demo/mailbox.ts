@@ -4,12 +4,15 @@ import { DEMO_SEEDS, type DemoSeed } from './data';
 import {
   batchModify,
   createLabel,
+  deleteLabel,
   failure,
+  getLabel,
   getThread,
   json,
   listMessages,
   modifyMessage,
   notFound,
+  renameLabel,
   sendMessage,
 } from './handlers';
 import { DEMO_ACCOUNT } from './is-demo';
@@ -111,6 +114,14 @@ const route = async (mailbox: DemoMailbox, request: Request): Promise<Response> 
   if (resource === 'labels' && segments.length === 1) {
     if (method === 'GET') return json({ labels: [...mailbox.labels.values()] });
     if (method === 'POST') return createLabel(mailbox, await readBody());
+  }
+
+  if (resource === 'labels' && id !== undefined && segments.length === 2) {
+    const label = mailbox.labels.get(id);
+    if (!label) return notFound();
+    if (method === 'GET') return getLabel(mailbox, label);
+    if (method === 'PATCH' || method === 'PUT') return renameLabel(mailbox, label, await readBody());
+    if (method === 'DELETE') return deleteLabel(mailbox, label);
   }
 
   if (method === 'POST' && (resource === 'watch' || resource === 'stop') && segments.length === 1) return json({});

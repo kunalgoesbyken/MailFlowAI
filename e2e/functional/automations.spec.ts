@@ -1,5 +1,6 @@
 import type { Page, Route } from '@playwright/test';
 import {
+  DEMO_ACCOUNT,
   emailRow,
   emailRows,
   expect,
@@ -244,7 +245,7 @@ test.describe('running rules', () => {
   test('a rule that matches everything stays inside the per-run limit', async ({ demoPage: page, aiCalls }) => {
     await loadAllPages(page);
     expect(await emailRows(page).count()).toBeGreaterThan(40);
-    await saveRule(page, aiCalls, { ...STAR_HIKES, name: 'Everything', conditions: [{ field: 'from', value: '@' }], actions: [{ type: 'markRead' }] });
+    await saveRule(page, aiCalls, { ...STAR_HIKES, name: 'Everything', conditions: [{ field: 'to', value: DEMO_ACCOUNT }], actions: [{ type: 'markRead' }] });
     await applyNow(page, 'Everything');
     await expect(toast(page, 'Applied to 40 emails')).toBeVisible();
     await expect(toast(page, 'Stopped at 40 changes for one run. Apply again for the rest.')).toBeVisible();
@@ -253,7 +254,7 @@ test.describe('running rules', () => {
   });
 
   test('matching ignores case and full-width characters', async ({ demoPage: page, aiCalls }) => {
-    await describeRule(page, aiCalls, 'shouty', respondWith({ ...STAR_HIKES, conditions: [{ field: 'subject', value: 'ï¼³ï¼¡ï¼´ï¼µï¼²ï¼¤ï¼¡ï¼¹ HIKE' }] }));
+    await describeRule(page, aiCalls, 'shouty', respondWith({ ...STAR_HIKES, conditions: [{ field: 'subject', value: '\uFF33\uFF21\uFF34\uFF35\uFF32\uFF24\uFF21\uFF39 HIKE' }] }));
     await expect(composerBox(page)).toContainText(/: 1 match\./);
   });
 

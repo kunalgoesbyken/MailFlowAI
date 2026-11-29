@@ -20,6 +20,7 @@ const HEADER_SEPARATOR = '\r\n\r\n';
 const LINE_SEPARATOR = '\r\n';
 const ENCODED_WORD_PREFIX = '=?utf-8?b?';
 const ENCODED_WORD_SUFFIX = '?=';
+const UNREAD_LABEL = 'UNREAD';
 
 export const json = (data: unknown, status = 200): Response =>
   new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json' } });
@@ -157,6 +158,35 @@ export const createLabel = (mailbox: DemoMailbox, payload: unknown): Response =>
   const label: StoredLabel = { id: `Label_${mailbox.sequence}`, name, type: 'user' };
   mailbox.labels.set(label.id, label);
   return json(label);
+};
+
+const isSystemLabel = (label: StoredLabel): boolean => label.type === 'system';
+
+export const getLabel = (mailbox: DemoMailbox, label: StoredLabel): Response => {
+  const tagged = [...mailbox.messages.values()].filter((message) => message.labelIds.has(label.id));
+  return json({
+    ...label,
+    messagesTotal: tagged.length,
+    messagesUnread: tagged.filter((message) => message.labelIds.has(UNREAD_LABEL)).length,
+  });
+};
+
+export const renameLabel = (mailbox: DemoMailbox, label: StoredLabel, payload: unknown): Response => {
+  if (isSystemLabel(label)) return failure(400, 'Invalid label');
+  const name = isRecord(payload) && typeof payload.name === 'string' ? payload.name.trim() : '';
+  if (!name) return failure(400, 'Invalid label name');
+  const existing = findLabelByName(mailbox, name);
+  if (existing && existing.id !== label.id) return failure(409, 'Label name exists or conflicts');
+
+  label.name = name;
+  return json(label);
+};
+
+export const deleteLabel = (mailbox: DemoMailbox, label: StoredLabel): Response => {
+  if (isSystemLabel(label)) return failure(400, 'Invalid label');
+  for (const message of mailbox.messages.values()) message.labelIds.delete(label.id);
+  mailbox.labels.delete(label.id);
+  return noContent();
 };
 
 export const getThread = (mailbox: DemoMailbox, threadId: string, params: URLSearchParams): Response => {

@@ -2,6 +2,10 @@ import type { Email, FolderPage } from '@/types/email';
 
 const timeOf = (email: Email): number => new Date(email.date).getTime();
 
+export const withoutEmail = (emails: Email[], emailId: string): Email[] => emails.filter((email) => email.id !== emailId);
+
+export const withEmailFirst = (emails: Email[], email: Email): Email[] => [email, ...withoutEmail(emails, email.id)];
+
 export const mergeFirstPage = (loaded: FolderPage, first: FolderPage): FolderPage => {
   if (first.nextPageToken === null || first.emails.length === 0) return first;
 

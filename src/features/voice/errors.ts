@@ -7,6 +7,7 @@ const GROQ_KEY_HINT = 'If you added your own Groq key, check that it is correct.
 const MESSAGES_BY_STATUS: Record<number, string> = {
   400: `The request was rejected. ${GROQ_KEY_HINT}`,
   401: 'Your Google session expired. Sign in again.',
+  403: 'The demo AI limit is reached or it is turned off here. Add your own free Groq key to keep going.',
   413: 'That is too much text for one request. Try a smaller part.',
   429: 'Too many AI requests. Wait a moment and try again.',
   500: `AI is not available right now. You can add your own Groq key to use it. ${GROQ_KEY_HINT}`,

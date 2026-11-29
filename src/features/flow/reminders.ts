@@ -33,7 +33,7 @@ const checkReminders = async (account: string, reminders: Reminder[]): Promise<W
   const entries = await Promise.all(
     reminders.map(async (reminder): Promise<WaitingEntry | null> => {
       const status = await gmail.getThread(reminder.threadId).then(
-        (thread) => getThreadStatus(thread, account),
+        (thread) => getThreadStatus(thread, account, reminder.sentAt),
         (): ThreadStatus => 'unknown'
       );
       if (status !== 'replied') return { reminder, status };
