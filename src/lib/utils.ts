@@ -1,15 +1,32 @@
-import { clsx, type ClassValue } from 'clsx';
-import { extendTailwindMerge } from 'tailwind-merge';
+import { clsx, type ClassValue } from "clsx";
+import { extendTailwindMerge } from "tailwind-merge";
 
-export { formatDate, formatDateTime as formatFullDate } from './format';
-export { base64UrlToBytes } from './base64';
+export { formatDate, formatDateTime as formatFullDate } from "./format";
+export { base64UrlToBytes } from "./base64";
 
-const ELLIPSIS = '...';
+const ELLIPSIS = "...";
 const HIGH_SURROGATE_START = 0xd800;
 const HIGH_SURROGATE_END = 0xdbff;
 
 const twMerge = extendTailwindMerge({
-  extend: { theme: { shadow: ['row-hover', 'menu', 'search'] } },
+  extend: {
+    theme: {
+      shadow: ["row-hover", "menu", "search"],
+      text: ["title"],
+      radius: ["dialog"],
+      spacing: [
+        "main-min",
+        "list-min",
+        "sender-min",
+        "sender-max",
+        "rail",
+        "row",
+        "row-tall",
+        "compose-width",
+        "compose-height",
+      ],
+    },
+  },
 });
 
 export function cn(...inputs: ClassValue[]) {
@@ -35,7 +52,7 @@ export function isWithinRange(date: Date, start?: Date, end?: Date): boolean {
 
 export function debounce<Args extends unknown[]>(
   func: (...args: Args) => void,
-  wait: number
+  wait: number,
 ): ((...args: Args) => void) & { cancel: () => void } {
   let timeoutId: ReturnType<typeof setTimeout> | null = null;
 
