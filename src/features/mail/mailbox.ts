@@ -2,11 +2,13 @@ import { useAppStore } from '@/store';
 import { appendPage, mergeFirstPage } from '@/store/folder-pages';
 import { getMailService } from '@/features/flow/mail-service';
 import { createEmailFetchError, logError } from '@/lib/errors';
-import type { Folder } from '@/types/email';
+import type { Folder, FolderPage } from '@/types/email';
 
 const PAGE_SIZE = 30;
 
 const FOLDER_LABEL: Record<Folder, string> = { inbox: 'INBOX', sent: 'SENT' };
+
+const NOTHING_LOADED: FolderPage = { emails: [], nextPageToken: null };
 
 type LoadMode = 'refresh' | 'more';
 
@@ -26,7 +28,8 @@ const loadFolder = async (folder: Folder, mode: LoadMode): Promise<void> => {
     const gmail = await getMailService();
     const page = await gmail.listEmails([FOLDER_LABEL[folder]], PAGE_SIZE, mode === 'more' ? (nextPageToken ?? undefined) : undefined);
     const state = useAppStore.getState();
-    const loaded = { emails: state.emails[folder], nextPageToken: state.pagination[folder].nextPageToken };
+    const { lastLoadedAt, nextPageToken: loadedToken } = state.pagination[folder];
+    const loaded = lastLoadedAt === null ? NOTHING_LOADED : { emails: state.emails[folder], nextPageToken: loadedToken };
     state.setFolderPage(folder, mode === 'more' ? appendPage(loaded, page) : mergeFirstPage(loaded, page));
   } catch (error) {
     logError(createEmailFetchError({ userMessage: `Failed to load ${folder} emails.`, ...errorDetails(error, 'Fetch failed') }));

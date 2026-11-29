@@ -1,12 +1,13 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ImageOff, ShieldCheck } from 'lucide-react';
 import { useTheme } from 'next-themes';
-import type { Email } from '@/types/email';
+import type { Email, EmailAttachment } from '@/types/email';
 import { useAppStore } from '@/store';
 import { Button } from '@/components/ui/button';
-import { MAX_HTML_CHARS, sanitizeEmailHtml } from '../sanitize';
+import { MAX_HTML_CHARS, NO_INLINE_IMAGES, sanitizeEmailHtml, type InlineImages } from '../sanitize';
 import { buildSrcdoc } from '../srcdoc';
 import { useImagePrefs, useSenderImagesAllowed } from '../image-prefs';
+import { inlineImageParts, loadInlineImages } from '../inline-images';
 import { splitTextQuote } from '../text-quote';
 import { SafeHtmlFrame } from './SafeHtmlFrame';
 
@@ -35,7 +36,27 @@ function TextBody({ text, note }: { text: string; note?: string }) {
   );
 }
 
-function HtmlBody({ html, sender, title }: { html: string; sender: string; title: string }) {
+function useInlineImages(html: string, attachments?: EmailAttachment[]): InlineImages {
+  const parts = useMemo(() => inlineImageParts(html, attachments), [html, attachments]);
+  const [images, setImages] = useState<InlineImages>(NO_INLINE_IMAGES);
+
+  useEffect(() => {
+    if (!parts.length) return;
+    let cancelled = false;
+    void loadInlineImages(parts).then((loaded) => {
+      if (!cancelled) setImages(loaded);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [parts]);
+
+  return images;
+}
+
+type HtmlBodyProps = { html: string; sender: string; title: string; attachments?: EmailAttachment[] };
+
+function HtmlBody({ html, sender, title, attachments }: HtmlBodyProps) {
   const account = useAppStore((state) => state.user?.emailAddress ?? null);
   const senderAllowed = useSenderImagesAllowed(account, sender);
   const allow = useImagePrefs((state) => state.allow);
@@ -44,8 +65,12 @@ function HtmlBody({ html, sender, title }: { html: string; sender: string; title
   const [loadOnce, setLoadOnce] = useState(false);
   const [showQuotes, setShowQuotes] = useState(false);
   const allowRemoteImages = senderAllowed || loadOnce;
+  const inlineImages = useInlineImages(html, attachments);
 
-  const sanitized = useMemo(() => sanitizeEmailHtml(html, allowRemoteImages), [html, allowRemoteImages]);
+  const sanitized = useMemo(
+    () => sanitizeEmailHtml(html, allowRemoteImages, inlineImages),
+    [html, allowRemoteImages, inlineImages]
+  );
   const paper = sanitized.hasCustomColors;
   const theme = resolvedTheme === 'dark' && !paper ? 'dark' : 'light';
   const srcDoc = useMemo(
@@ -104,7 +129,15 @@ export function MessageBody({ msg }: { msg: Email }) {
   const oversizedText = useMemo(() => (html && !fitsFrame && text === null ? htmlToText(html) : null), [html, fitsFrame, text]);
 
   if (html && fitsFrame) {
-    return <HtmlBody key={msg.id} html={html} sender={msg.from.email} title={`Message from ${msg.from.name || msg.from.email}`} />;
+    return (
+      <HtmlBody
+        key={msg.id}
+        html={html}
+        sender={msg.from.email}
+        title={`Message from ${msg.from.name || msg.from.email}`}
+        attachments={msg.attachments}
+      />
+    );
   }
   if (oversizedText !== null) {
     return <TextBody text={oversizedText} note="This message is too large to show with formatting, so it is shown as plain text." />;

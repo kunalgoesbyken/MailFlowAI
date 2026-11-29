@@ -4,6 +4,8 @@ import { cn } from '@/lib/utils';
 const FRAME_SANDBOX = 'allow-same-origin allow-popups allow-popups-to-escape-sandbox';
 const INITIAL_HEIGHT_PX = 120;
 const MAX_HEIGHT_PX = 30_000;
+const SRCDOC_URL = 'about:srcdoc';
+const LOADED_STATE = 'complete';
 
 type SafeHtmlFrameProps = {
   srcDoc: string;
@@ -35,6 +37,8 @@ export function SafeHtmlFrame({ srcDoc, title, paper }: SafeHtmlFrameProps) {
     };
 
     frame.addEventListener('load', handleLoad);
+    const loaded = frame.contentDocument;
+    if (loaded?.URL === SRCDOC_URL && loaded.readyState === LOADED_STATE) handleLoad();
     return () => {
       frame.removeEventListener('load', handleLoad);
       observer?.disconnect();

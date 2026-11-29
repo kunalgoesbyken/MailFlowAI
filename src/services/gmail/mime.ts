@@ -80,7 +80,7 @@ const extendedParam = (param: string, value: string): string => {
   if (tokens.join('').length <= HEADER_PARAM_SEGMENT) return `${param}*=${prefix}${tokens.join('')}`;
 
   const segments: string[] = [];
-  let current = '';
+  let current = prefix;
   for (const token of tokens) {
     if (current.length + token.length > HEADER_PARAM_SEGMENT) {
       segments.push(current);
@@ -90,9 +90,7 @@ const extendedParam = (param: string, value: string): string => {
   }
   if (current) segments.push(current);
 
-  return segments
-    .map((segment, index) => `${param}*${index}*=${index === 0 ? prefix : ''}${segment}`)
-    .join(`;${CRLF} `);
+  return segments.map((segment, index) => `${param}*${index}*=${segment}`).join(`;${CRLF} `);
 };
 
 const attachmentHeaders = (attachment: MimeAttachment): string[] => {

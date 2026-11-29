@@ -87,6 +87,13 @@ describe('folder loading', () => {
     expect(mocks.calls).toHaveLength(1);
   });
 
+  it('replaces mail restored from the offline cache with the first real page', async () => {
+    useAppStore.getState().setEmails('inbox', ['m3', 'm2', 'm1'].map(makeEmail));
+    await refreshFolder('inbox');
+    expect(inboxIds()).toEqual(['m6', 'm5', 'm4']);
+    expect(useAppStore.getState().pagination.inbox.nextPageToken).toBe('page-2');
+  });
+
   it('loads each folder with its own label', async () => {
     await refreshFolder('sent');
     expect(mocks.calls[0].labelIds).toEqual(['SENT']);
