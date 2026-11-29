@@ -123,7 +123,7 @@ test.describe('natural-language search', () => {
     expect(call?.headers[DEMO_HEADER]).toBe('1');
     expect(call?.headers[PROVIDER_HEADER]).toBe('gmail');
     expect(call?.headers.authorization).toBeUndefined();
-    expect(call?.body).toMatchObject({ text: 'mail from Hannah about the bakery', labels: [], categories: true });
+    expect(call?.body).toMatchObject({ text: 'mail from Hannah about the bakery', labels: ['Hiking', 'Receipts', 'Travel'], categories: true });
     expect((call?.body as { searchFields: string[] }).searchFields).toEqual(
       expect.arrayContaining(['words', 'from', 'to', 'subject', 'labels', 'folder', 'category', 'after', 'before'])
     );

@@ -5,7 +5,7 @@ import { aiPost } from '@/lib/ai-client';
 import { toastError } from '@/lib/error-message';
 import { getCapabilities, getMailProvider } from '@/features/flow/mail-service';
 import { appendPage } from '@/store/folder-pages';
-import type { Email, FolderPage, ViewType } from '@/types/email';
+import { isFolder, type Email, type FolderPage } from '@/types/email';
 import { EMPTY_FILTERS, hasFilters } from '@/services/mail/search/empty-filters';
 import {
   SEARCH_LIMITS,
@@ -18,7 +18,6 @@ import type { Page } from '@/services/mail/types';
 import { activeLabelId, isSameScope, useSearchStore, type ActiveSearch, type SearchScope } from './store';
 
 const RESULT_PAGE_SIZE = 50;
-const LIST_VIEWS: ViewType[] = ['inbox', 'sent'];
 const aiUnavailable = (nativeSearch: boolean): string =>
   `AI search is unavailable right now, so this ran as a plain ${nativeSearch ? 'Gmail ' : ''}search.`;
 
@@ -46,7 +45,7 @@ const loadPage = async (scope: SearchScope, cursor?: string): Promise<LoadedPage
 
 const showList = (): void => {
   const app = useAppStore.getState();
-  if (!LIST_VIEWS.includes(app.currentView)) app.setCurrentView('inbox');
+  if (!isFolder(app.currentView)) app.setCurrentView('inbox');
   app.setSelectedEmailId(null);
 };
 

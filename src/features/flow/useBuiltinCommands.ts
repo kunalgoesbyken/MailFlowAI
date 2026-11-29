@@ -106,7 +106,7 @@ export function useBuiltinCommands(onOpenAssistant: () => void): void {
   useEffect(() => {
     const flow = useFlowStore.getState();
 
-    return registerCommands([
+    const builtin: Command[] = [
       { id: 'compose', title: 'New message', group: 'Compose', shortcut: SHORTCUT_KEYS.compose, keywords: ['write', 'email'], run: startCompose },
       ...goToCommands(),
       { id: 'reply', title: 'Reply', group: 'Email', shortcut: SHORTCUT_KEYS.reply, isAvailable: hasSingleTarget, run: onSingleTarget(startReply) },
@@ -174,7 +174,9 @@ export function useBuiltinCommands(onOpenAssistant: () => void): void {
       },
       { id: 'snippets', title: 'Settings: Snippets', group: 'Settings', keywords: ['templates', 'canned', 'text expander'], run: () => flow.openOverlay('snippets') },
       { id: 'shortcuts', title: 'Settings: Keyboard shortcuts', group: 'Settings', shortcut: SHORTCUT_KEYS.help, keywords: ['help', 'keys'], run: () => flow.openOverlay('help') },
-    ]);
+    ];
+
+    return registerCommands(builtin.map((command, priority) => ({ ...command, priority })));
   }, []);
 
   const snippets = useSnippetsStore((state) => state.snippets);

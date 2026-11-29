@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { WandSparkles } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Spinner } from '@/components/ui/spinner';
+import { AiCost } from '@/features/assistant/AiCost';
 import { SEARCH_FIELD_CLASS } from '@/features/mail/filter/SearchPill';
 import { useLabelsStore } from '@/features/labels/store';
 import { SEARCH_INPUT_ID } from '@/features/mail/filter/SearchInput';
@@ -46,6 +47,9 @@ export function AiSearchInput() {
         aria-label="Describe the mail you want to find"
         className={`${SEARCH_FIELD_CLASS} min-w-0`}
       />
+      <span className="shrink-0 pr-2 text-ink-muted max-md:hidden">
+        <AiCost per="search" />
+      </span>
       {translating && <Spinner size="md" role="img" aria-label="Building search" aria-hidden={false} className="mr-2 text-ink-muted" />}
     </form>
   );

@@ -28,8 +28,15 @@ test.describe('reply', () => {
     const dialog = composer(page);
     await expect(dialog.getByPlaceholder('To')).toHaveValue('leo.park@postbox.example');
     await expect(dialog.getByPlaceholder('Subject')).toHaveValue('Re: Saturday hike?');
-    await expect(dialog.getByPlaceholder('Write your message')).toHaveValue(/Leo Park wrote:\nyo! weather looks good for Saturday/);
     await expect(dialog.getByPlaceholder('Write your message')).toBeFocused();
+    await expect(dialog.getByPlaceholder('Write your message')).toHaveValue('');
+    await expect(dialog.getByRole('textbox', { name: 'Quoted text' })).toHaveCount(0);
+    await dialog.getByRole('button', { name: 'Show quoted text' }).click();
+    await expect(dialog.getByRole('textbox', { name: 'Quoted text' })).toHaveValue(
+      /On .+, Leo Park <leo\.park@postbox\.example> wrote:\n> yo! weather looks good for Saturday/
+    );
+    await dialog.getByRole('button', { name: 'Hide quoted text' }).click();
+    await expect(dialog.getByRole('textbox', { name: 'Quoted text' })).toHaveCount(0);
   });
 
   test('replying to a message that already starts with Re: does not stack prefixes', async ({ demoPage: page }) => {
@@ -79,8 +86,12 @@ test.describe('forward', () => {
     const dialog = composer(page);
     await expect(dialog.getByPlaceholder('To')).toHaveValue('');
     await expect(dialog.getByPlaceholder('Subject')).toHaveValue('Fwd: Two receipts missing for October');
-    await expect(dialog.getByPlaceholder('Write your message')).toHaveValue(/Forwarded message:\nFrom: Ruth Abernathy\nSubject: Two receipts missing for October/);
-    await expect(dialog.getByPlaceholder('Write your message')).toHaveValue(/Cloudnest Hosting, 24\.00/);
+    await dialog.getByRole('button', { name: 'Show quoted text' }).click();
+    const forwarded = dialog.getByRole('textbox', { name: 'Quoted text' });
+    await expect(forwarded).toHaveValue(
+      /Forwarded message:\nFrom: Ruth Abernathy <ruth@abernathybooks\.example>\nDate: .+\nSubject: Two receipts missing for October\nTo: Jordan Avery <demo@mailflow\.app>\n\n/
+    );
+    await expect(forwarded).toHaveValue(/Cloudnest Hosting, 24\.00/);
   });
 
   test('forwarding needs a recipient before it can be sent', async ({ demoPage: page }) => {
@@ -94,7 +105,8 @@ test.describe('forward', () => {
     await page.getByRole('button', { name: /^Load more/ }).click();
     await openEmail(page, 'Phishing sample');
     await footer(page).getByRole('button', { name: 'Forward', exact: true }).click();
-    const body = composer(page).getByPlaceholder('Write your message');
+    await composer(page).getByRole('button', { name: 'Show quoted text' }).click();
+    const body = composer(page).getByRole('textbox', { name: 'Quoted text' });
     await expect(body).toHaveValue(/Phishing sample\. MailFlow strips/);
     const subject = (await composer(page).getByPlaceholder('Subject').inputValue()).replace(/^Fwd: /, '');
     const forwardedBody = (await body.inputValue()).replace(`Subject: ${subject}`, '');
@@ -108,6 +120,37 @@ test.describe('forward', () => {
     await footer(page).getByRole('button', { name: 'Forward', exact: true }).click();
     await expect(composer(page).getByPlaceholder('To')).toHaveValue('');
     await expect(composer(page).getByPlaceholder('Subject')).toHaveValue('Fwd: Saturday hike?');
+  });
+});
+
+test.describe('quoted original', () => {
+  test('the quote is complete, not cut at 300 characters, and goes out with the reply', async ({ page }) => {
+    await openClockedDemo(page);
+    await openEmail(page, 'Re: Quote for a new ordering site?');
+    await footer(page).getByRole('button', { name: 'Reply', exact: true }).click();
+    const dialog = composer(page);
+    await dialog.getByRole('button', { name: 'Show quoted text' }).click();
+    const quoted = dialog.getByRole('textbox', { name: 'Quoted text' });
+    await expect(quoted).toHaveValue(
+      /What would something like this cost, and how long would it take\? If it helps, we can do a call this week\.\n>\n> Hannah$/
+    );
+    await dialog.getByPlaceholder('Write your message').fill('Four weeks.');
+    await sendComposer(page);
+    await page.clock.fastForward(UNDO_WINDOW_MS + 1_000);
+    await expect(toast(page, 'Demo: not sent.')).toBeVisible();
+    await page.locator('#main-content').getByRole('button', { name: 'Back' }).click();
+    await openEmail(page, 'Re: Quote for a new ordering site?');
+    await expect(page.getByRole('article').last()).toContainText('Four weeks.');
+    await expect(page.getByRole('article').last()).toContainText('wrote:');
+  });
+
+  test('the collapsed quote does not stop a reply from being sent', async ({ demoPage: page }) => {
+    await openEmail(page, 'Saturday hike?');
+    await footer(page).getByRole('button', { name: 'Reply', exact: true }).click();
+    await composer(page).getByPlaceholder('Write your message').fill('Count me in');
+    await expect(composer(page).getByRole('textbox', { name: 'Quoted text' })).toHaveCount(0);
+    await sendComposer(page);
+    await expect(toast(page, /^Sending to leo\.park@postbox\.example/)).toBeVisible();
   });
 });
 

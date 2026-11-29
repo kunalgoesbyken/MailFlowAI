@@ -25,7 +25,10 @@ export const EmailDetail = memo(function EmailDetail({ email }: { email: Email }
   const onBack = () => setSelectedEmailId(null);
 
   useEffect(() => {
-    scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight });
+    const scroller = scrollRef.current;
+    const newest = scroller?.querySelector('article:last-of-type');
+    if (!scroller || !newest) return;
+    scroller.scrollTo({ top: newest.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop });
   }, [thread]);
 
   const displayEmails = useMemo(

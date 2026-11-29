@@ -1,5 +1,6 @@
 import { useRef, useEffect, useState, type KeyboardEvent } from 'react';
-import { Maximize2, Minimize2, Minus, X } from 'lucide-react';
+import { ChevronDown, ChevronUp, Maximize2, Minimize2, Minus, X } from 'lucide-react';
+import { toast } from 'sonner';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useAppStore } from '@/store';
@@ -7,6 +8,7 @@ import type { ComposeDraft, ComposeExit } from '@/store/types';
 import { cn } from '@/lib/utils';
 import { useReturnFocus } from '@/lib/focus';
 import { showSendError } from '@/features/flow/send-toasts';
+import { Button } from '@/components/ui/button';
 import { Chip } from '@/components/ui/chip';
 import { IconButton } from '@/components/ui/icon-button';
 import { Input } from '@/components/ui/input';
@@ -19,18 +21,20 @@ import { clearComposeAttachments, getComposeAttachments } from '@/features/attac
 import { emailSchema, optionalRecipientList, type EmailForm } from './compose-schema';
 import { ComposeToolbar } from './ComposeToolbar';
 import { FIELD_CLASS, FieldError, FieldRow, RecipientField } from './RecipientField';
+import { discardSavedDraft } from './drafts';
+import { contentOf, formValues, hasText, joinedBody } from './form-values';
 import { normalizeRecipients } from './recipients';
+import { useDraftPersistence } from './useDraftPersistence';
 
 const DEFAULT_TITLE = 'New Message';
 const HEADER_ACTION_CLASS = 'max-sm:hidden';
 
-const formValues = ({ to, subject, body, cc, bcc }: ComposeDraft): EmailForm => ({ to, subject, body, cc, bcc });
-
-const hasText = (values: EmailForm): boolean => Object.values(values).some((value) => value.trim() !== '');
+const ATTACHMENTS_NOT_SAVED = 'Draft saved. Attachments are not saved with drafts.';
 
 const closingExit = (draft: ComposeDraft, values: EmailForm, isDirty: boolean): ComposeExit => {
-  if (!isDirty) return { kind: 'untouched' };
-  return { kind: 'edited', draft: hasText(values) ? { ...draft, ...values, isAIComposed: false } : null };
+  if (!isDirty && !draft.isAIComposed) return { kind: 'untouched' };
+  const content = { to: values.to, cc: values.cc, bcc: values.bcc, subject: values.subject, body: joinedBody(values) };
+  return { kind: 'edited', draft: hasText(content) ? { ...draft, ...content, isAIComposed: false } : null };
 };
 
 export function ComposeWindow({ draft }: { draft: ComposeDraft }) {
@@ -41,6 +45,7 @@ export function ComposeWindow({ draft }: { draft: ComposeDraft }) {
   const [showBcc, setShowBcc] = useState(!!draft.bcc);
   const [isMinimized, setIsMinimized] = useState(false);
   const [isFullScreen, setIsFullScreen] = useState(false);
+  const [showQuote, setShowQuote] = useState(false);
   const bodyRef = useRef<HTMLTextAreaElement>(null);
   useReturnFocus();
   const { isDragging, dropHandlers, onPaste } = useAttachmentDrop();
@@ -55,18 +60,31 @@ export function ComposeWindow({ draft }: { draft: ComposeDraft }) {
     formState: { errors, isSubmitting, isDirty },
   } = useForm<EmailForm>({ resolver: zodResolver(emailSchema), defaultValues: formValues(draft) });
 
+  const { persist, settle } = useDraftPersistence(draft, isDirty, () => contentOf(getValues(), draft.replyTo));
+
   const exit = (how: ComposeExit) => {
+    settle();
     clearComposeAttachments();
     closeCompose(how);
   };
 
-  const close = () => exit(closingExit(draft, getValues(), isDirty));
+  const close = () => {
+    const how = closingExit(draft, getValues(), isDirty);
+    if (how.kind === 'edited') {
+      persist(contentOf(getValues(), draft.replyTo));
+      if (getComposeAttachments().length > 0) toast.info(ATTACHMENTS_NOT_SAVED);
+    }
+    exit(how);
+  };
 
-  const discard = () => exit({ kind: 'edited', draft: null });
+  const discard = () => {
+    void discardSavedDraft(draft.draftKey);
+    exit({ kind: 'edited', draft: null });
+  };
 
   const { to, subject, body, cc, bcc } = draft;
   useEffect(() => {
-    reset({ to, subject, body, cc, bcc });
+    reset(formValues({ to, subject, body, cc, bcc }));
     setShowCc(!!cc);
     setShowBcc(!!bcc);
   }, [to, subject, body, cc, bcc, reset, restoreNonce]);
@@ -80,12 +98,14 @@ export function ComposeWindow({ draft }: { draft: ComposeDraft }) {
       queueEmail({
         to: normalizeRecipients(data.to),
         subject: data.subject,
-        body: data.body,
+        body: joinedBody(data),
         cc: optionalRecipientList(data.cc),
         bcc: optionalRecipientList(data.bcc),
         attachments: getComposeAttachments(),
         replyTo: draft.replyTo,
+        draftKey: draft.draftKey,
       });
+      void discardSavedDraft(draft.draftKey);
       exit({ kind: 'sent' });
     } catch (error) {
       showSendError(error, submit);
@@ -102,8 +122,10 @@ export function ComposeWindow({ draft }: { draft: ComposeDraft }) {
   };
 
   const currentBody = watch('body') ?? '';
+  const quotedLength = (watch('quoted') ?? '').length;
   const currentSubject = watch('subject') ?? '';
   const bodyField = register('body');
+  const hasQuote = quotedLength > 0;
 
   return (
     <div
@@ -201,11 +223,35 @@ export function ComposeWindow({ draft }: { draft: ComposeDraft }) {
         />
         <FieldError id="compose-body-error" message={errors.body?.message} />
 
+        {hasQuote && (
+          <div className="px-4 pb-2">
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              aria-expanded={showQuote}
+              onClick={() => setShowQuote((value) => !value)}
+            >
+              {showQuote ? <ChevronUp aria-hidden /> : <ChevronDown aria-hidden />}
+              {showQuote ? 'Hide quoted text' : 'Show quoted text'}
+            </Button>
+            {showQuote && (
+              <Textarea
+                {...register('quoted')}
+                dir="auto"
+                aria-label="Quoted text"
+                className="mt-1 h-40 resize-y border-0 bg-transparent px-0 text-ink-muted"
+              />
+            )}
+          </div>
+        )}
+
         <ComposeAttachmentChips />
 
         <ComposeToolbar
           bodyRef={bodyRef}
           body={currentBody}
+          totalLength={currentBody.length + quotedLength}
           onBodyChange={(next) => setValue('body', next, { shouldDirty: true })}
           onDiscard={discard}
           isSubmitting={isSubmitting}

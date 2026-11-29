@@ -7,13 +7,19 @@ const INVALID_ADDRESS = 'Enter valid email addresses, separated by commas';
 
 const recipients = z.string().refine(isValidRecipientList, INVALID_ADDRESS);
 
-export const emailSchema = z.object({
-  to: recipients.refine(hasRecipient, 'Recipient is required'),
-  subject: z.string().trim().min(1, 'Subject is required'),
-  body: z.string().max(MAX_BODY_LENGTH, 'Message is too long'),
-  cc: recipients,
-  bcc: recipients,
-});
+export const emailSchema = z
+  .object({
+    to: recipients.refine(hasRecipient, 'Recipient is required'),
+    subject: z.string().trim().min(1, 'Subject is required'),
+    body: z.string(),
+    quoted: z.string(),
+    cc: recipients,
+    bcc: recipients,
+  })
+  .refine(({ body, quoted }) => body.length + quoted.length <= MAX_BODY_LENGTH, {
+    message: 'Message is too long',
+    path: ['body'],
+  });
 
 export type EmailForm = z.infer<typeof emailSchema>;
 

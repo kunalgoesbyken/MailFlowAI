@@ -6,7 +6,7 @@ import { collectAttachments } from './attachments';
 
 const PLAIN = 'text/plain';
 const HTML = 'text/html';
-const NO_SUBJECT = '(No subject)';
+export const NO_SUBJECT = '(No subject)';
 const UNKNOWN_SENDER: EmailAddress = { email: 'unknown@example.com', name: 'Unknown' };
 
 type ExtractedBody = { body: string; isHtml: boolean };

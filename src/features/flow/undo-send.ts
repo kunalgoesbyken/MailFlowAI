@@ -15,6 +15,7 @@ export type OutgoingEmail = {
   bcc?: string;
   attachments?: ComposeAttachment[];
   replyTo?: ReplyTarget;
+  draftKey?: string;
 };
 
 export type SendOptions = {

@@ -4,6 +4,7 @@ export type Command = {
   group: string;
   keywords?: string[];
   shortcut?: string;
+  priority?: number;
   isAvailable?: () => boolean;
   run: () => void | Command[] | Promise<void | Command[]>;
 };
@@ -49,5 +50,7 @@ const groupRank = (group: string): number => {
   return rank === -1 ? GROUP_ORDER.length : rank;
 };
 
+const priorityOf = ({ priority }: Command): number => priority ?? Number.MAX_SAFE_INTEGER;
+
 export const byGroupOrder = (commands: Command[]): Command[] =>
-  [...commands].sort((a, b) => groupRank(a.group) - groupRank(b.group));
+  [...commands].sort((a, b) => groupRank(a.group) - groupRank(b.group) || priorityOf(a) - priorityOf(b));

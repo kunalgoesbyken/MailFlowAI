@@ -70,7 +70,7 @@ src/
   types/                  Shared types and the one list of views
   features/
     shell/                App shell, sidebar, view router, mobile tab bar and More sheet, view registry (nav.ts), hotkeys
-    mail/                 Mailbox list, detail, compose, filter bar, folder fetching and mail actions
+    mail/                 Mailbox list, detail, compose with Gmail drafts, filter bar, folder views (Inbox to Trash) and mail actions
     auth/                 Session bootstrap, signed-in check and the sign-in screen
     accounts/             Account switcher, token vault for up to three accounts, per-account storage
     assistant/            Chat UI, chat request parsing, chat agent and tools, read tools, sanitizing, error mapping
@@ -81,7 +81,7 @@ src/
     rules/                Automations: rule parsing, matching, runner, ledger, history and undo
     search/               Natural-language search turned into a Gmail query
     labels/               Labels section in the sidebar, label picker and dialogs
-    bulk/                 Multi-select and bulk actions in the list
+    bulk/                 Multi-select, bulk actions and the one undoable label-change path (undo toasts) used by every mail action
     attachments/          Attachment list, preview, download, compose attachments
     safe-html/            Sanitizing and sandboxed rendering of HTML mail, tracker and image blocking
     insights/             Mailbox statistics, charts and the weekly AI digest

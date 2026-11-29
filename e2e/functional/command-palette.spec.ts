@@ -15,6 +15,7 @@ import {
   toast,
   xssMarker,
 } from '../fixtures';
+import { hasSidebar, openNavDrawer } from '../layout/helpers';
 
 const options = (page: Page) => palette(page).getByRole('option');
 const activeOption = (page: Page) => palette(page).locator('[role="option"][aria-selected="true"]');
@@ -129,7 +130,24 @@ test.describe('command palette', () => {
     await expect(composer(page).getByPlaceholder('Subject')).toHaveValue('Re: Saturday hike?');
   });
 
+  test('Apply label lists the labels you can apply, never system ones', async ({ demoPage: page }) => {
+    await openEmail(page, 'Saturday hike?');
+    await openPalette(page);
+    await paletteInput(page).fill('Apply label');
+    await paletteOption(page, 'Apply label...').click();
+    await expect(options(page)).toHaveText([/^Hiking/, /^Receipts/, /^Travel/]);
+  });
+
   test('Apply label with no labels explains and closes', async ({ demoPage: page }) => {
+    if (!hasSidebar(page)) await openNavDrawer(page);
+    const labelsRegion = sidebar(page).getByRole('region', { name: 'Labels' });
+    for (const name of ['Hiking', 'Receipts', 'Travel']) {
+      await labelsRegion.getByRole('button', { name: `More actions for ${name}` }).click();
+      await page.getByRole('menuitem', { name: 'Delete' }).click();
+      await page.getByRole('dialog', { name: `Delete label “${name}”?` }).getByRole('button', { name: 'Delete label' }).click();
+      await expect(labelsRegion.getByRole('button', { name, exact: true })).toHaveCount(0);
+    }
+    if (!hasSidebar(page)) await page.keyboard.press('Escape');
     await openEmail(page, 'Saturday hike?');
     await openPalette(page);
     await paletteInput(page).fill('Apply label');
