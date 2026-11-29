@@ -1,22 +1,20 @@
 import { GMAIL_API_BASE } from '@/services/gmail/types';
 import { parseMessage } from '@/services/gmail/parsers';
+import { compileGmail } from '@/services/mail/gmail/search';
+import type { SearchCompilation } from '@/services/mail/search/compilation';
 import type { GmailMessage } from '@/types/email';
+import {
+  MailboxReadError,
+  READ_LIMITS,
+  type EmailContent,
+  type EmailSummary,
+  type MailboxReader,
+  type MailboxSearch,
+  type ThreadContent,
+} from './mailbox-reader';
 import { htmlToText, sanitizeLine, sanitizeText } from './sanitize';
 
-export const READ_LIMITS = {
-  defaultResults: 5,
-  maxResults: 10,
-  maxQueryChars: 300,
-  callsPerRequest: 8,
-  snippetChars: 160,
-  headerChars: 200,
-  dateChars: 64,
-  recipientChars: 300,
-  bodyChars: 3000,
-  threadMessages: 8,
-  threadBodyChars: 1200,
-  timeoutMs: 8000,
-} as const;
+const AUTOMATED_EXCLUSION = '-category:promotions -category:social';
 
 const SUMMARY_HEADERS = ['From', 'Subject', 'Date'];
 
@@ -26,29 +24,6 @@ const STATUS_MESSAGES = new Map<number, string>([
   [404, 'Email not found'],
   [429, 'Gmail is rate limiting requests. Try again shortly.'],
 ]);
-
-export class GmailReadError extends Error {}
-
-type EmailSummary = {
-  id: string;
-  threadId: string;
-  from: string;
-  subject: string;
-  date: string;
-  snippet: string;
-  isUnread: boolean;
-};
-
-type EmailContent = EmailSummary & {
-  to: string;
-  body: string;
-};
-
-type ThreadContent = {
-  totalMessages: number;
-  omittedOlderMessages: number;
-  messages: EmailContent[];
-};
 
 type MessageList = { messages?: { id: string }[] };
 type ThreadResponse = { messages?: GmailMessage[] };
@@ -64,15 +39,15 @@ const gmailGet = async <T>(fetcher: Fetcher, token: string, path: string, params
       signal: AbortSignal.timeout(READ_LIMITS.timeoutMs),
     });
   } catch {
-    throw new GmailReadError('Gmail request failed');
+    throw new MailboxReadError('Gmail request failed');
   }
   if (!response.ok) {
-    throw new GmailReadError(STATUS_MESSAGES.get(response.status) ?? 'Gmail request failed');
+    throw new MailboxReadError(STATUS_MESSAGES.get(response.status) ?? 'Gmail request failed');
   }
   try {
     return (await response.json()) as T;
   } catch {
-    throw new GmailReadError('Gmail request failed');
+    throw new MailboxReadError('Gmail request failed');
   }
 };
 
@@ -89,6 +64,11 @@ const toSummary = (message: GmailMessage): EmailSummary => ({
   isUnread: message.labelIds?.includes('UNREAD') ?? false,
 });
 
+const toQuery = ({ filters, excludeAutomated }: MailboxSearch): SearchCompilation<string> => {
+  const { query, ignored } = compileGmail(filters);
+  return { query: [query, excludeAutomated ? AUTOMATED_EXCLUSION : ''].filter(Boolean).join(' '), ignored };
+};
+
 const toContent = (message: GmailMessage, bodyChars: number): EmailContent => {
   const { body, bodyIsHtml } = parseMessage(message);
   return {
@@ -98,8 +78,10 @@ const toContent = (message: GmailMessage, bodyChars: number): EmailContent => {
   };
 };
 
-export const createMailboxReader = (token: string, fetcher: Fetcher = fetch) => ({
-  search: async (query: string, max: number): Promise<EmailSummary[]> => {
+export const createGmailMailboxReader = (token: string, fetcher: Fetcher = fetch): MailboxReader => ({
+  search: async (request) => {
+    const { max } = request;
+    const { query, ignored } = toQuery(request);
     const list = await gmailGet<MessageList>(
       fetcher,
       token,
@@ -117,7 +99,7 @@ export const createMailboxReader = (token: string, fetcher: Fetcher = fetch) => 
     const found = settled.filter((result) => result.status === 'fulfilled');
     const failed = settled.find((result) => result.status === 'rejected');
     if (found.length === 0 && failed) throw failed.reason;
-    return found.map((result) => toSummary(result.value));
+    return { emails: found.map((result) => toSummary(result.value)), ignoredFilters: ignored };
   },
 
   read: async (emailId: string): Promise<EmailContent> => {
@@ -145,5 +127,3 @@ export const createMailboxReader = (token: string, fetcher: Fetcher = fetch) => 
     };
   },
 });
-
-export type MailboxReader = ReturnType<typeof createMailboxReader>;

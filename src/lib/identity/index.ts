@@ -1,9 +1,8 @@
 import { HttpError } from '@/lib/http-error';
 import { DEFAULT_PROVIDER_ID, isProviderId, type ProviderId } from '@/services/mail/provider-id';
 import { verifyGoogleIdentity } from './google';
+import { PROVIDER_HEADER } from './provider-header';
 import type { IdentityVerifier, VerifiedIdentity } from './types';
-
-export const PROVIDER_HEADER = 'x-mailflow-provider';
 
 const VERIFIERS: Record<ProviderId, IdentityVerifier> = { gmail: verifyGoogleIdentity };
 

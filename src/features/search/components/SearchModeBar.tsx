@@ -4,15 +4,51 @@ import { useAppStore } from '@/store';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { registerCommands } from '@/features/flow/commands';
+import { getProviderId } from '@/features/flow/account';
 import { SEARCH_LIMITS } from '@/services/mail/search/filters';
-import { cancelTranslation, loadMoreResults, openAiSearch, runQuery, scopeTitle } from '../run';
+import { notAppliedText, toFilterChips } from '../filter-chips';
+import { nativeQueryOf } from '../native-query';
+import { cancelTranslation, loadMoreResults, openAiSearch, runFilters, runQuery, scopeTitle } from '../run';
 import { useSearchStore, type SearchDraft } from '../store';
 
 const BAR_CLASS =
   'flex items-center gap-2 border-b border-neutral-200 bg-neutral-50 px-4 py-2 text-sm dark:border-neutral-800 dark:bg-neutral-900/60';
 
-function DraftBar({ draft }: { draft: SearchDraft }) {
-  const [query, setQuery] = useState(draft.query);
+const NOTE_CLASS = 'w-full text-xs text-neutral-500';
+
+function ChipsDraftBar({ draft }: { draft: SearchDraft }) {
+  const submit = (event: FormEvent): void => {
+    event.preventDefault();
+    void runFilters(draft.filters, draft.text);
+  };
+
+  return (
+    <form onSubmit={submit} className={`${BAR_CLASS} flex-wrap`} aria-label="Review the search">
+      <p className={NOTE_CLASS}>
+        {draft.isFallback
+          ? 'The AI found no filters in that description, so this runs as a plain search.'
+          : `Search built from "${draft.text}". Check it, then run it.`}
+      </p>
+      <ul aria-label="Search filters" className="flex min-w-0 flex-1 flex-wrap gap-1.5">
+        {toFilterChips(draft.filters).map((chip) => (
+          <li key={chip.field} className="max-w-full truncate rounded-full border border-neutral-300 px-2.5 py-0.5 text-xs dark:border-neutral-700">
+            {chip.text}
+          </li>
+        ))}
+      </ul>
+      <Button type="submit" size="sm">
+        <Search />
+        Search
+      </Button>
+      <Button type="button" variant="ghost" size="sm" onClick={cancelTranslation}>
+        Cancel
+      </Button>
+    </form>
+  );
+}
+
+function NativeDraftBar({ draft, nativeQuery }: { draft: SearchDraft; nativeQuery: string }) {
+  const [query, setQuery] = useState(draft.isFallback ? draft.text : nativeQuery);
 
   const submit = (event: FormEvent): void => {
     event.preventDefault();
@@ -21,7 +57,7 @@ function DraftBar({ draft }: { draft: SearchDraft }) {
 
   return (
     <form onSubmit={submit} className={`${BAR_CLASS} flex-wrap`} aria-label="Review the Gmail search">
-      <p className="w-full text-xs text-neutral-500">
+      <p className={NOTE_CLASS}>
         {draft.isFallback
           ? 'The AI found no filters in that description, so this runs as a plain Gmail search. Edit it if you like.'
           : `Gmail search built from "${draft.text}". Check or edit it, then run it.`}
@@ -43,6 +79,11 @@ function DraftBar({ draft }: { draft: SearchDraft }) {
       </Button>
     </form>
   );
+}
+
+function DraftBar({ draft }: { draft: SearchDraft }) {
+  const nativeQuery = nativeQueryOf(getProviderId(), draft.filters);
+  return nativeQuery === null ? <ChipsDraftBar draft={draft} /> : <NativeDraftBar draft={draft} nativeQuery={nativeQuery} />;
 }
 
 export function SearchModeBar() {
@@ -88,7 +129,7 @@ export function SearchModeBar() {
     );
   }
 
-  if (draft) return <DraftBar key={draft.query} draft={draft} />;
+  if (draft) return <DraftBar key={draft.text} draft={draft} />;
 
   if (running) {
     return (
@@ -109,6 +150,7 @@ export function SearchModeBar() {
           {' '}
           &middot; {resultCount === 1 ? '1 message' : `${resultCount} messages`}
           {active?.nextPageToken ? ' loaded, more in Gmail' : ''}
+          {active?.ignored.length ? ` · ${notAppliedText(active.ignored)}` : ''}
         </span>
       </span>
       {active?.nextPageToken && (

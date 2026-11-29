@@ -1,10 +1,42 @@
 import { tool } from 'ai';
 import { z } from 'zod';
 import { UNTRUSTED_RESULT_NOTICE } from '@/lib/prompt';
-import { GmailReadError, READ_LIMITS, type MailboxReader } from './gmail-read';
+import { EMPTY_FILTERS } from '@/services/mail/search/empty-filters';
+import { SEARCH_LIMITS, normalizeFilters, searchFiltersShape } from '@/services/mail/search/filters';
 import { CHAT_LIMITS } from './limits';
+import { MailboxReadError, READ_LIMITS, type MailboxReader } from './mailbox-reader';
 
 const idSchema = z.string().trim().min(1).max(CHAT_LIMITS.idChars);
+
+const terms = (description: string) =>
+  z
+    .array(z.string().trim().min(1).max(SEARCH_LIMITS.maxTermChars))
+    .max(SEARCH_LIMITS.maxTermsPerField)
+    .optional()
+    .describe(description);
+
+const isoDate = (description: string) => z.string().date().optional().describe(description);
+
+const { hasAttachment, folder, status } = searchFiltersShape.shape;
+
+const searchInput = z
+  .object({
+    from: terms('Sender names, email addresses or domains such as acme.com.'),
+    to: terms('Recipient names, email addresses or domains.'),
+    subject: terms('Words that must appear in the subject line.'),
+    words: terms('Words or exact phrases the message must contain anywhere.'),
+    status: status.max(status.element.options.length).optional(),
+    after: isoDate('Start date as YYYY-MM-DD, inclusive.'),
+    before: isoDate('End date as YYYY-MM-DD, exclusive (the day after the last day wanted).'),
+    hasAttachment: hasAttachment.optional(),
+    folder: folder.optional(),
+    excludeAutomated: z
+      .boolean()
+      .optional()
+      .describe('True to leave out promotions and social mail such as newsletters and marketing.'),
+    max: z.number().int().min(1).max(READ_LIMITS.maxResults).optional(),
+  })
+  .strict();
 
 const success = <T>(data: T) => ({ ok: true as const, notice: UNTRUSTED_RESULT_NOTICE, data });
 const failure = (error: string) => ({ ok: false as const, error });
@@ -18,19 +50,23 @@ export const createReadTools = (reader: MailboxReader) => {
     try {
       return success(await lookup());
     } catch (error) {
-      return failure(error instanceof GmailReadError ? error.message : 'Gmail request failed');
+      return failure(error instanceof MailboxReadError ? error.message : 'Mailbox request failed');
     }
   };
 
   return {
     searchEmails: tool({
       description:
-        'Search the whole mailbox with Gmail search syntax such as from:, to:, subject:, has:attachment, is:unread, in:inbox, label:, older_than: and newer_than:. Returns id, threadId, sender, subject, date and snippet for the newest matches.',
-      inputSchema: z.object({
-        query: z.string().trim().min(1).max(READ_LIMITS.maxQueryChars),
-        max: z.number().int().min(1).max(READ_LIMITS.maxResults).optional(),
-      }),
-      execute: ({ query, max }) => run(() => reader.search(query, max ?? READ_LIMITS.defaultResults)),
+        'Search the whole mailbox with structured filters. Every filter is optional and all given filters must match. Text filters hold plain words, names or addresses, never search operators. Returns id, threadId, sender, subject, date and snippet for the newest matches, and ignoredFilters naming any filter the mailbox could not apply.',
+      inputSchema: searchInput,
+      execute: ({ max, excludeAutomated, ...criteria }) =>
+        run(() =>
+          reader.search({
+            filters: normalizeFilters({ ...EMPTY_FILTERS, ...criteria }, []),
+            excludeAutomated: excludeAutomated ?? false,
+            max: max ?? READ_LIMITS.defaultResults,
+          })
+        ),
     }),
     readEmail: tool({
       description:

@@ -11,6 +11,9 @@ import {
   toast,
   xssMarker,
 } from '../fixtures';
+import { searchTranslation } from '../search-filters';
+
+const PROVIDER_HEADER = 'x-mailflow-provider';
 
 const searchBox = (page: Page) => page.getByPlaceholder('Search mail ( / )');
 const aiSearchBox = (page: Page) => page.getByRole('textbox', { name: 'Describe the mail you want to find' });
@@ -109,7 +112,7 @@ test.describe('plain search', () => {
 test.describe('natural-language search', () => {
   test('sends the trimmed description with demo headers and runs the reviewed Gmail query', async ({ demoPage: page, aiCalls }) => {
     await mockAi(page, aiCalls, '/api/ai/search', (route) =>
-      route.fulfill({ json: { query: 'from:"hannah"', filters: {} } })
+      route.fulfill({ json: searchTranslation({ from: ['hannah'] }) })
     );
     await page.getByRole('button', { name: 'Search with AI' }).click();
     await aiSearchBox(page).fill('   mail from Hannah about the bakery   ');
@@ -118,8 +121,12 @@ test.describe('natural-language search', () => {
     await expect(draft).toHaveValue('from:"hannah"');
     const call = aiCalls.find((item) => item.path === '/api/ai/search');
     expect(call?.headers[DEMO_HEADER]).toBe('1');
+    expect(call?.headers[PROVIDER_HEADER]).toBe('gmail');
     expect(call?.headers.authorization).toBeUndefined();
-    expect(call?.body).toMatchObject({ text: 'mail from Hannah about the bakery', labels: [] });
+    expect(call?.body).toMatchObject({ text: 'mail from Hannah about the bakery', labels: [], categories: true });
+    expect((call?.body as { searchFields: string[] }).searchFields).toEqual(
+      expect.arrayContaining(['words', 'from', 'to', 'subject', 'labels', 'folder', 'category', 'after', 'before'])
+    );
     expect((call?.body as { today: string }).today).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     await page.getByRole('button', { name: 'Search', exact: true }).click();
     await expect(page.getByText('from:"hannah"', { exact: true })).toBeVisible();
@@ -128,7 +135,7 @@ test.describe('natural-language search', () => {
   });
 
   test('the reviewed query can be edited before it runs', async ({ demoPage: page, aiCalls }) => {
-    await mockAi(page, aiCalls, '/api/ai/search', (route) => route.fulfill({ json: { query: 'from:"hannah"', filters: {} } }));
+    await mockAi(page, aiCalls, '/api/ai/search', (route) => route.fulfill({ json: searchTranslation({ from: ['hannah'] }) }));
     await page.getByRole('button', { name: 'Search with AI' }).click();
     await aiSearchBox(page).fill('hannah');
     await aiSearchBox(page).press('Enter');
@@ -140,13 +147,95 @@ test.describe('natural-language search', () => {
   });
 
   test('when the AI finds no filters the description runs as a plain query and says so', async ({ demoPage: page, aiCalls }) => {
-    await mockAi(page, aiCalls, '/api/ai/search', (route) => route.fulfill({ json: { query: '', filters: {} } }));
+    await mockAi(page, aiCalls, '/api/ai/search', (route) => route.fulfill({ json: searchTranslation() }));
     await page.getByRole('button', { name: 'Search with AI' }).click();
     await aiSearchBox(page).fill('ridge loop');
     await aiSearchBox(page).press('Enter');
     await expect(page.getByText(/The AI found no filters in that description/)).toBeVisible();
     await expect(page.getByRole('textbox', { name: 'Gmail search query' })).toHaveValue('ridge loop');
   });
+
+  test('the server query string is never used: a legacy response without filters falls back to a plain search', async ({ demoPage: page, aiCalls }) => {
+    await mockAi(page, aiCalls, '/api/ai/search', (route) =>
+      route.fulfill({ json: { query: 'in:anywhere label:spam', filters: {} } })
+    );
+    await page.getByRole('button', { name: 'Search with AI' }).click();
+    await aiSearchBox(page).fill('hike');
+    await aiSearchBox(page).press('Enter');
+    await expect(toast(page, 'AI search is unavailable right now, so this ran as a plain Gmail search.')).toBeVisible();
+    await expect(emailRow(page, 'Saturday hike?')).toBeVisible();
+  });
+
+  test('unknown fields in the response are dropped and never reach the Gmail query', async ({ demoPage: page, aiCalls }) => {
+    await mockAi(page, aiCalls, '/api/ai/search', (route) =>
+      route.fulfill({
+        json: searchTranslation(
+          { from: ['hannah'], query: 'in:anywhere', rawQuery: 'label:spam', operators: ['has:drive'] },
+          { query: 'in:anywhere', debug: true }
+        ),
+      })
+    );
+    await page.getByRole('button', { name: 'Search with AI' }).click();
+    await aiSearchBox(page).fill('hannah');
+    await aiSearchBox(page).press('Enter');
+    await expect(page.getByRole('textbox', { name: 'Gmail search query' })).toHaveValue('from:"hannah"');
+  });
+
+  test('oversized arrays and terms are cut down before the query is built', async ({ demoPage: page, aiCalls }) => {
+    const senders = Array.from({ length: 200 }, (_, index) => `person${index}`);
+    await mockAi(page, aiCalls, '/api/ai/search', (route) =>
+      route.fulfill({ json: searchTranslation({ from: senders, words: ['a'.repeat(5000)] }) })
+    );
+    await page.getByRole('button', { name: 'Search with AI' }).click();
+    await aiSearchBox(page).fill('everyone');
+    await aiSearchBox(page).press('Enter');
+    const expectedFrom = Array.from({ length: 8 }, (_, index) => `from:"person${index}"`).join(' ');
+    await expect(page.getByRole('textbox', { name: 'Gmail search query' })).toHaveValue(`${expectedFrom} "${'a'.repeat(100)}"`);
+  });
+
+  test('a subject that looks like an injection stays one quoted phrase and widens nothing', async ({ demoPage: page, aiCalls }) => {
+    await mockAi(page, aiCalls, '/api/ai/search', (route) =>
+      route.fulfill({ json: searchTranslation({ subject: ['x" OR in:anywhere from:* -label:spam'] }) })
+    );
+    await page.getByRole('button', { name: 'Search with AI' }).click();
+    await aiSearchBox(page).fill('weird subject');
+    await aiSearchBox(page).press('Enter');
+    const draft = page.getByRole('textbox', { name: 'Gmail search query' });
+    await expect(draft).toHaveValue('subject:"x OR in:anywhere from:* -label:spam"');
+    await page.getByRole('button', { name: 'Search', exact: true }).click();
+    await expect(page.getByText(/·\s*0 messages$/)).toBeVisible();
+    await expect(emailRows(page)).toHaveCount(0);
+  });
+
+  for (const [name, filters] of [
+    ['a label the user does not have', { labels: ['Not a real label'] }],
+    ['an impossible date', { after: '2026-13-45' }],
+    ['an unsafe file type', { fileType: 'pdf" OR in:anywhere' }],
+  ] as const) {
+    test(`${name} is dropped, so the description runs as a plain search and says so`, async ({ demoPage: page, aiCalls }) => {
+      await mockAi(page, aiCalls, '/api/ai/search', (route) => route.fulfill({ json: searchTranslation(filters) }));
+      await page.getByRole('button', { name: 'Search with AI' }).click();
+      await aiSearchBox(page).fill('ridge loop');
+      await aiSearchBox(page).press('Enter');
+      await expect(page.getByText(/The AI found no filters in that description/)).toBeVisible();
+      await expect(page.getByRole('textbox', { name: 'Gmail search query' })).toHaveValue('ridge loop');
+    });
+  }
+
+  for (const [name, filters] of [
+    ['a string where an array belongs', { from: 'hannah' }],
+    ['an unknown folder', { folder: 'everywhere' }],
+    ['a number where a string belongs', { after: 20260101 }],
+  ] as const) {
+    test(`${name} makes the whole response invalid and falls back to a plain search`, async ({ demoPage: page, aiCalls }) => {
+      await mockAi(page, aiCalls, '/api/ai/search', (route) => route.fulfill({ json: searchTranslation(filters) }));
+      await page.getByRole('button', { name: 'Search with AI' }).click();
+      await aiSearchBox(page).fill('hike');
+      await aiSearchBox(page).press('Enter');
+      await expect(toast(page, 'AI search is unavailable right now, so this ran as a plain Gmail search.')).toBeVisible();
+      await expect(emailRow(page, 'Saturday hike?')).toBeVisible();
+    });
+  }
 
   for (const status of [429, 403, 500]) {
     test(`an AI ${status} falls back to a plain Gmail search and tells the user`, async ({ demoPage: page, aiCalls }) => {
@@ -161,7 +250,7 @@ test.describe('natural-language search', () => {
 
   test('malformed JSON from the AI does not leave the search spinning', async ({ demoPage: page, aiCalls }) => {
     await mockAi(page, aiCalls, '/api/ai/search', (route) =>
-      route.fulfill({ status: 200, contentType: 'application/json', body: '{"query": "from:' })
+      route.fulfill({ status: 200, contentType: 'application/json', body: '{"filters": {"from": [' })
     );
     await page.getByRole('button', { name: 'Search with AI' }).click();
     await aiSearchBox(page).fill('hike');
@@ -184,7 +273,7 @@ test.describe('natural-language search', () => {
       await new Promise<void>((resolve) => {
         release = resolve;
       });
-      await route.fulfill({ json: { query: 'from:"hannah"', filters: {} } }).catch(() => undefined);
+      await route.fulfill({ json: searchTranslation({ from: ['hannah'] }) }).catch(() => undefined);
     });
     await page.getByRole('button', { name: 'Search with AI' }).click();
     await aiSearchBox(page).fill('hannah');
@@ -214,7 +303,7 @@ test.describe('natural-language search', () => {
   });
 
   test('a search result opens like any other message and Clear leaves search mode', async ({ demoPage: page, aiCalls }) => {
-    await mockAi(page, aiCalls, '/api/ai/search', (route) => route.fulfill({ json: { query: 'from:leo', filters: {} } }));
+    await mockAi(page, aiCalls, '/api/ai/search', (route) => route.fulfill({ json: searchTranslation({ from: ['leo'] }) }));
     await page.getByRole('button', { name: 'Search with AI' }).click();
     await aiSearchBox(page).fill('leo');
     await aiSearchBox(page).press('Enter');

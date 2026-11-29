@@ -2,11 +2,18 @@ import { getValidAccessToken } from '@/services/auth';
 import { AI_ERROR } from '@/lib/ai-errors';
 import { recordAiCredits } from '@/lib/ai-credits-store';
 import { demoHeaders, isDemoMode } from '@/features/demo/is-demo';
+import { getProviderId } from '@/features/flow/account';
+import { PROVIDER_HEADER } from '@/lib/identity/provider-header';
 
 const CREDITS_PATH = '/api/ai/credits';
 
-const identityHeaders = async (): Promise<Record<string, string>> =>
+const credentialHeaders = async (): Promise<Record<string, string>> =>
   isDemoMode() ? demoHeaders() : { Authorization: `Bearer ${await getValidAccessToken()}` };
+
+const identityHeaders = async (): Promise<Record<string, string>> => ({
+  ...(await credentialHeaders()),
+  [PROVIDER_HEADER]: getProviderId(),
+});
 
 export const aiFetch: typeof fetch = async (input, init) => {
   const headers = new Headers(init?.headers);

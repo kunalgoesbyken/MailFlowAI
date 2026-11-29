@@ -11,6 +11,7 @@ import {
   toast,
   unreadBadge,
 } from '../fixtures';
+import { searchTranslation } from '../search-filters';
 
 const SUBJECT = 'Saturday hike?';
 const main = (page: Page) => page.locator('#main-content');
@@ -145,7 +146,7 @@ test.describe('snooze', () => {
 
   test('a snoozed message that was trashed meanwhile does not wake back into the inbox', async ({ page, aiCalls }) => {
     await openClockedDemo(page);
-    await mockAi(page, aiCalls, '/api/ai/search', (route) => route.fulfill({ json: { query: 'subject:"Saturday hike"', filters: {} } }));
+    await mockAi(page, aiCalls, '/api/ai/search', (route) => route.fulfill({ json: searchTranslation({ subject: ['Saturday hike'] }) }));
     await openSnooze(page);
     await presets(page).getByRole('button', { name: /^Later today/ }).click();
     await page.getByRole('button', { name: 'Search with AI' }).click();
