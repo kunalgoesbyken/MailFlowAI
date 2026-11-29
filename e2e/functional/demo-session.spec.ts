@@ -28,6 +28,7 @@ import {
 const banner = (page: Page) => page.getByRole('status').filter({ hasText: "You're in the demo." });
 const landing = (page: Page) => page.getByRole('link', { name: 'Try the demo' }).first();
 const demoDatabase = (name: string): string => `${name}-demo`;
+const REMOTE_IMAGE_HOSTS = /^https?:\/\/([a-z0-9-]+\.)*billing-cloudnest\.example\//;
 const isDemoKey = (key: string): boolean => key.endsWith('-demo') || key.includes(DEMO_ACCOUNT);
 
 const exitDemo = async (page: Page): Promise<void> => {
@@ -138,6 +139,7 @@ test.describe('nothing from the demo is left behind after Exit demo', () => {
 
   test('a remote-image allowance granted in the demo does not survive', async ({ demoPage: page, consoleGuard }) => {
     consoleGuard.allow(SANDBOX_SCRIPT_BLOCKED);
+    await page.context().route(REMOTE_IMAGE_HOSTS, (route) => route.fulfill({ status: 204, body: '' }));
     await loadAllPages(page);
     await openEmail(page, 'Phishing sample');
     await page.getByRole('button', { name: 'Always load from alerts@billing-cloudnest.example' }).click();

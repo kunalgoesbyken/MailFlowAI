@@ -1,4 +1,6 @@
+import { SYSTEM_LABEL } from '@/services/mail/system-labels';
 import { DEMO_ACCOUNT } from './is-demo';
+import { CATEGORY_LABEL } from './label-ids';
 
 export const DEMO_USER_NAME = 'Jordan Avery';
 
@@ -30,16 +32,8 @@ const DAY = 24 * HOUR;
 
 const ME = `${DEMO_USER_NAME} <${DEMO_ACCOUNT}>`;
 
-const INBOX = 'INBOX';
-const SENT = 'SENT';
-const UNREAD = 'UNREAD';
-const STARRED = 'STARRED';
-const IMPORTANT = 'IMPORTANT';
-const PERSONAL = 'CATEGORY_PERSONAL';
-const PROMOTIONS = 'CATEGORY_PROMOTIONS';
-const UPDATES = 'CATEGORY_UPDATES';
-const SOCIAL = 'CATEGORY_SOCIAL';
-const FORUMS = 'CATEGORY_FORUMS';
+const { inbox: INBOX, sent: SENT, unread: UNREAD, starred: STARRED, important: IMPORTANT } = SYSTEM_LABEL;
+const { personal: PERSONAL, promotions: PROMOTIONS, updates: UPDATES, social: SOCIAL, forums: FORUMS } = CATEGORY_LABEL;
 
 const oneClick = (domain: string, token: string): Record<string, string> => ({
   'List-Unsubscribe': `<https://${domain}/unsubscribe/${token}>, <mailto:unsubscribe@${domain}?subject=unsubscribe>`,

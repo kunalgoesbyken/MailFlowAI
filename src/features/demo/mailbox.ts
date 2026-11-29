@@ -1,5 +1,6 @@
 import type { GmailHeader } from '@/types/email';
 import { GMAIL_API_BASE, GMAIL_UPLOAD_BASE } from '@/services/gmail/types';
+import { SYSTEM_LABEL } from '@/services/mail/system-labels';
 import { DEMO_SEEDS, type DemoSeed } from './data';
 import {
   batchModify,
@@ -18,22 +19,19 @@ import {
   sendUpload,
 } from './handlers';
 import { DEMO_ACCOUNT } from './is-demo';
+import { CATEGORY_LABEL } from './label-ids';
 import { ME, headerOf, latestInThread, messageIdFor, toResource, toSnippet, type DemoMailbox, type StoredMessage } from './model';
 
-const SYSTEM_LABELS = [
-  'INBOX',
-  'SENT',
-  'UNREAD',
-  'STARRED',
-  'IMPORTANT',
-  'TRASH',
-  'SPAM',
-  'DRAFT',
-  'CATEGORY_PERSONAL',
-  'CATEGORY_SOCIAL',
-  'CATEGORY_PROMOTIONS',
-  'CATEGORY_UPDATES',
-  'CATEGORY_FORUMS',
+const SYSTEM_LABELS: string[] = [
+  SYSTEM_LABEL.inbox,
+  SYSTEM_LABEL.sent,
+  SYSTEM_LABEL.unread,
+  SYSTEM_LABEL.starred,
+  SYSTEM_LABEL.important,
+  SYSTEM_LABEL.trash,
+  SYSTEM_LABEL.spam,
+  SYSTEM_LABEL.draft,
+  ...Object.values(CATEGORY_LABEL),
 ];
 
 const API_PATH = `${new URL(GMAIL_API_BASE).pathname}/users/me/`;

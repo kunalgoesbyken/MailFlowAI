@@ -1,5 +1,6 @@
 import type { GmailHeader } from '@/types/email';
 import { base64UrlDecode } from '@/lib/utils';
+import { SYSTEM_LABEL } from '@/services/mail/system-labels';
 import { parseMessage, parseUpload } from './mime';
 import {
   ME,
@@ -18,8 +19,6 @@ import { HIDDEN_LABELS, compileQuery } from './search';
 
 const DEFAULT_PAGE_SIZE = 100;
 const MAX_PAGE_SIZE = 500;
-const SENT_LABEL = 'SENT';
-const UNREAD_LABEL = 'UNREAD';
 const SERVER_SET_HEADERS = ['from', 'date', 'message-id'];
 
 export const json = (data: unknown, status = 200): Response =>
@@ -119,7 +118,7 @@ const storeSent = (mailbox: DemoMailbox, raw: string, metadata: unknown): Respon
   mailbox.messages.set(id, {
     id,
     threadId,
-    labelIds: new Set([SENT_LABEL]),
+    labelIds: new Set([SYSTEM_LABEL.sent]),
     time,
     headers: stored,
     body,
@@ -127,7 +126,7 @@ const storeSent = (mailbox: DemoMailbox, raw: string, metadata: unknown): Respon
     snippet: toSnippet(body),
     files,
   });
-  return json({ id, threadId, labelIds: [SENT_LABEL] });
+  return json({ id, threadId, labelIds: [SYSTEM_LABEL.sent] });
 };
 
 export const sendMessage = (mailbox: DemoMailbox, payload: unknown): Response => {
@@ -164,7 +163,7 @@ export const getLabel = (mailbox: DemoMailbox, label: StoredLabel): Response => 
   return json({
     ...label,
     messagesTotal: tagged.length,
-    messagesUnread: tagged.filter((message) => message.labelIds.has(UNREAD_LABEL)).length,
+    messagesUnread: tagged.filter((message) => message.labelIds.has(SYSTEM_LABEL.unread)).length,
   });
 };
 

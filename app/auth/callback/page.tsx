@@ -97,7 +97,7 @@ function AuthCallbackContent() {
       if (error) return fail(error);
       try {
         const tokens = await exchangeCodeForToken(searchParams.get('code') ?? '', getOAuthConfig().redirectUri);
-        await completeSignIn(tokens);
+        await completeSignIn('gmail', tokens);
         setStatus({ kind: 'success' });
         setTimeout(() => router.replace(APP_PATH), REDIRECT_DELAY_MS);
       } catch (err) {

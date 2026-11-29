@@ -4,6 +4,7 @@ import { assistantPanel, composeDialog, hasSidebar, openNavDrawer, paletteDialog
 export { expect, assistantPanel, sidebar, themeToggle };
 
 export const DEMO_URL = '/app?demo=1';
+export const demoProfileUrl = (provider: string): string => `${DEMO_URL}&provider=${provider}`;
 export const DEMO_ACCOUNT = 'demo@mailflow.app';
 export const DEMO_HEADER = 'x-mailflow-demo';
 export const UNDO_WINDOW_MS = 10_000;
@@ -147,8 +148,8 @@ export const emailRows = (page: Page): Locator => page.locator('#main-content').
 
 export const emailRow = (page: Page, text: string | RegExp): Locator => emailRows(page).filter({ hasText: text });
 
-export const openDemo = async (page: Page): Promise<void> => {
-  await page.goto(DEMO_URL);
+export const openDemo = async (page: Page, url: string = DEMO_URL): Promise<void> => {
+  await page.goto(url);
   await expect(emailRows(page).first()).toBeVisible({ timeout: 20_000 });
 };
 

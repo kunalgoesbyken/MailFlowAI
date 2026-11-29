@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { Check, LogOut, UserPlus } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAppStore } from '@/store';
-import { normalizeAccount } from '@/lib/account-data';
+import { parseAccountKey, toAccountKey, type AccountKey } from '@/services/mail/account-key';
+import { DEFAULT_PROVIDER_ID } from '@/services/mail/provider-id';
 import { signIn } from '../sign-in';
 import { Button } from '@/components/ui/button';
 import {
@@ -37,29 +38,31 @@ const attempt = async (action: () => void | Promise<void>, pending?: string): Pr
 
 const initialOf = (account: string): string => Array.from(account)[0]?.toLocaleUpperCase() ?? '';
 
-const switchTo = (email: string): Promise<void> => attempt(() => switchAccount(email), `Opening ${email}`);
-const signOut = (email: string): Promise<void> => attempt(() => signOutAccount(email), `Signing out of ${email}`);
+const addressOf = (key: AccountKey): string => parseAccountKey(key).address;
+
+const switchTo = (key: AccountKey): Promise<void> => attempt(() => switchAccount(key), `Opening ${addressOf(key)}`);
+const signOut = (key: AccountKey): Promise<void> => attempt(() => signOutAccount(key), `Signing out of ${addressOf(key)}`);
 
 export function AccountSwitcher() {
   const isAuthenticated = useAppStore((state) => state.isAuthenticated);
-  const userEmail = useAppStore((state) => state.user?.emailAddress);
+  const user = useAppStore((state) => state.user);
   const active = useVaultStore((state) => state.active);
   const parked = useVaultStore((state) => state.parked);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     refreshVault();
-  }, [userEmail]);
+  }, [user]);
 
   useEffect(
     () =>
       registerCommands([
-        ...parked.map((email) => ({
-          id: `switch-account:${email}`,
-          title: `Switch to ${email}`,
+        ...parked.map((key) => ({
+          id: `switch-account:${key}`,
+          title: `Switch to ${addressOf(key)}`,
           group: 'Accounts',
           keywords: ['account', 'mailbox', 'profile'],
-          run: () => switchTo(email),
+          run: () => switchTo(key),
         })),
         {
           id: 'add-account',
@@ -81,7 +84,8 @@ export function AccountSwitcher() {
     );
   }
 
-  const current = active ?? (userEmail ? normalizeAccount(userEmail) : '');
+  const currentKey = active ?? (user ? toAccountKey(user.provider ?? DEFAULT_PROVIDER_ID, user.emailAddress) : null);
+  const current = currentKey ? addressOf(currentKey) : '';
   const canAdd = hasRoomForAccount(parked.length);
   const run = (action: () => Promise<void>) => async () => {
     setBusy(true);
@@ -109,10 +113,10 @@ export function AccountSwitcher() {
           <Check className="h-4 w-4" />
           <span className="truncate">{current}</span>
         </DropdownMenuItem>
-        {parked.map((email) => (
-          <DropdownMenuItem key={email} onSelect={run(() => switchTo(email))}>
+        {parked.map((key) => (
+          <DropdownMenuItem key={key} onSelect={run(() => switchTo(key))}>
             <span className="w-4" />
-            <span className="truncate">{email}</span>
+            <span className="truncate">{addressOf(key)}</span>
           </DropdownMenuItem>
         ))}
         <DropdownMenuSeparator />
@@ -125,14 +129,14 @@ export function AccountSwitcher() {
           <p className="px-4 py-2 text-xs text-neutral-600 dark:text-neutral-500">Up to {MAX_ACCOUNTS} accounts at a time</p>
         )}
         <DropdownMenuSeparator />
-        <DropdownMenuItem onSelect={run(() => signOut(current))}>
+        <DropdownMenuItem disabled={!currentKey} onSelect={currentKey ? run(() => signOut(currentKey)) : undefined}>
           <LogOut className="h-4 w-4" />
           <span className="truncate">Sign out of {current}</span>
         </DropdownMenuItem>
-        {parked.map((email) => (
-          <DropdownMenuItem key={`sign-out:${email}`} onSelect={run(() => signOut(email))}>
+        {parked.map((key) => (
+          <DropdownMenuItem key={`sign-out:${key}`} onSelect={run(() => signOut(key))}>
             <LogOut className="h-4 w-4" />
-            <span className="truncate">Sign out of {email}</span>
+            <span className="truncate">Sign out of {addressOf(key)}</span>
           </DropdownMenuItem>
         ))}
         {parked.length > 0 && (
