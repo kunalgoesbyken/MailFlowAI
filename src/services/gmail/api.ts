@@ -17,6 +17,7 @@ import { EmailError, GMAIL_UPLOAD_BASE } from './types';
 const CRLF = '\r\n';
 const BATCH_CONCURRENCY = 8;
 const UPLOAD_TIMEOUT_MS = 180_000;
+const NOT_FOUND_STATUS = 404;
 
 export interface SendEmailOptions {
   to: string[];
@@ -114,13 +115,16 @@ export interface ApiMethods {
   getBatchMessages(ids: string[]): Promise<GmailMessage[]>;
   searchMessages(
     query: string,
-    maxResults?: number
+    maxResults?: number,
+    pageToken?: string
   ): Promise<{
     messages: { id: string; threadId: string }[];
+    nextPageToken?: string;
     resultSizeEstimate: number;
   }>;
   sendEmail(options: SendEmailOptions): Promise<{ id: string; threadId: string }>;
   createDraft(options: SendEmailOptions): Promise<{ id: string }>;
+  deleteDraft(id: string): Promise<void>;
   getAttachment(messageId: string, attachmentId: string): Promise<Uint8Array<ArrayBuffer>>;
   modifyMessage(
     id: string,
@@ -185,11 +189,11 @@ export function createApiMethods(getToken: () => string | null): ApiMethods {
         .map((r) => r.value);
     },
 
-    async searchMessages(query: string, maxResults = 50) {
+    async searchMessages(query: string, maxResults = 50, pageToken?: string) {
       const token = ensureAuthenticated();
-      const res = await api(token).get('users/me/messages', {
-        searchParams: { q: query, maxResults: String(maxResults) },
-      });
+      const searchParams: Record<string, string> = { q: query, maxResults: String(maxResults) };
+      if (pageToken) searchParams.pageToken = pageToken;
+      const res = await api(token).get('users/me/messages', { searchParams });
       return json(res);
     },
 
@@ -237,6 +241,14 @@ export function createApiMethods(getToken: () => string | null): ApiMethods {
       }
       const data = (await res.json()) as { id: string };
       return { id: data.id };
+    },
+
+    async deleteDraft(id) {
+      const token = ensureAuthenticated();
+      const res = await api(token).delete(`users/me/drafts/${encodeURIComponent(id)}`);
+      if (!res.ok && res.status !== NOT_FOUND_STATUS) {
+        throw new EmailError(`Failed to delete draft: ${res.statusText}`);
+      }
     },
 
     async getAttachment(messageId, attachmentId) {

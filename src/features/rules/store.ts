@@ -38,6 +38,7 @@ type RulesActions = {
   setRunning: (running: boolean) => void;
   setLastRun: (summary: RunSummary) => void;
   addRule: (text: string, rule: Rule, enabled: boolean) => Promise<void>;
+  updateRule: (id: string, text: string, rule: Rule) => Promise<void>;
   setEnabled: (id: string, enabled: boolean) => Promise<void>;
   removeRule: (id: string) => Promise<void>;
   setAutoDraft: (enabled: boolean) => Promise<void>;
@@ -52,6 +53,11 @@ const initial: RulesState = {
   history: [],
   running: false,
   lastRun: null,
+};
+
+const assertUsable = (rule: Rule): void => {
+  const problem = reservedLabelProblem(rule);
+  if (problem) throw new Error(problem);
 };
 
 export const useRulesStore = create<RulesState & RulesActions>()((set, get) => {
@@ -97,8 +103,7 @@ export const useRulesStore = create<RulesState & RulesActions>()((set, get) => {
 
     addRule: async (text, rule, enabled) => {
       const account = requireAccount();
-      const problem = reservedLabelProblem(rule);
-      if (problem) throw new Error(problem);
+      assertUsable(rule);
       if (get().rules.length >= RULE_LIMITS.maxRules) throw new Error(`You can keep up to ${RULE_LIMITS.maxRules} rules`);
       const now = Date.now();
       await saveRule({
@@ -111,6 +116,13 @@ export const useRulesStore = create<RulesState & RulesActions>()((set, get) => {
         createdAt: now,
       });
       await reloadRules(account);
+    },
+
+    updateRule: async (id, text, rule) => {
+      const stored = ownedRule(id);
+      assertUsable(rule);
+      await saveRule({ ...stored, text, rule });
+      await reloadRules(stored.account);
     },
 
     setEnabled: async (id, enabled) => {

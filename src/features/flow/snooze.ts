@@ -7,6 +7,8 @@ import { listSnoozed, removeSnoozed, saveSnoozed, type SnoozedRecord } from './s
 
 export const SNOOZE_LABEL = 'MailFlow/Snoozed';
 
+const NOT_FOUND_STATUS = 404;
+
 let wakeInFlight: Promise<number> | null = null;
 
 const dropFromInbox = (emailId: string) => {
@@ -57,6 +59,9 @@ export const unsnoozeNow = async (record: SnoozedRecord): Promise<void> => {
   await returnToInbox(await getMailService(), record, false);
 };
 
+const isMissingMessage = (error: unknown): boolean =>
+  typeof error === 'object' && error !== null && 'status' in error && error.status === NOT_FOUND_STATUS;
+
 const wakeDue = async (): Promise<number> => {
   const account = getAccount();
   if (!account) return 0;
@@ -72,7 +77,8 @@ const wakeDue = async (): Promise<number> => {
       await returnToInbox(gmail, record, true);
       woken += 1;
     } catch (error) {
-      console.error('Failed to wake snoozed email', error);
+      if (isMissingMessage(error)) await removeSnoozed(record.id);
+      else console.error('Failed to wake snoozed email', error);
     }
   }
   return woken;

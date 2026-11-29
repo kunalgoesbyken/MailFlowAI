@@ -2,7 +2,8 @@ import { useCallback, useEffect } from 'react';
 import { toast } from 'sonner';
 import { useAppStore } from '@/store';
 import { registerCommands } from '@/features/flow/commands';
-import { RUN_INTERVAL_MS, runAutomations } from '../runner';
+import { RUN_INTERVAL_MS } from '../runner';
+import { runAutomations } from '../schedule';
 import { useRulesStore, type RunSummary } from '../store';
 import { useDraftVoice } from '../useDraftVoice';
 

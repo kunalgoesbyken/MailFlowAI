@@ -8,7 +8,7 @@ export const AUTO_DRAFT_ID = 'auto-draft';
 export const DRAFTED_ID = 'drafted';
 export const AUTO_DRAFT_NAME = 'Auto-draft replies';
 
-export const CLOCK_SKEW_MS = 15 * 60 * 1000;
+const CLOCK_SKEW_MS = 15 * 60 * 1000;
 export const LEDGER_RETENTION_MS = 120 * 24 * 60 * 60 * 1000;
 
 export type RunLimits = { maxActions: number; maxDrafts: number };
@@ -32,7 +32,7 @@ export type PlanSource = {
   since: number | null;
 };
 
-export type PlanInput = {
+type PlanInput = {
   account: string;
   emails: readonly Email[];
   sources: PlanSource[];
@@ -41,7 +41,7 @@ export type PlanInput = {
   limits: RunLimits;
 };
 
-export type PlanResult = { plans: EmailPlan[]; capped: boolean };
+type PlanResult = { plans: EmailPlan[]; capped: boolean };
 
 const emptyPlan = (email: Email): EmailPlan => ({
   email,

@@ -93,8 +93,8 @@ export class GmailService {
   /**
    * Search messages
    */
-  searchMessages(query: string, maxResults?: number) {
-    return this.api.searchMessages(query, maxResults);
+  searchMessages(query: string, maxResults?: number, pageToken?: string) {
+    return this.api.searchMessages(query, maxResults, pageToken);
   }
 
   /**
@@ -113,6 +113,10 @@ export class GmailService {
    */
   createDraft(options: SendEmailOptions) {
     return this.api.createDraft(options);
+  }
+
+  deleteDraft(id: string) {
+    return this.api.deleteDraft(id);
   }
 
   /**

@@ -1,9 +1,9 @@
 import type { GmailService } from '@/services/gmail';
 import { useAppStore } from '@/store';
-import { getAccount, requireAccount } from '@/features/flow/account';
+import { foldText } from '@/lib/text-fold';
+import { getAccount } from '@/features/flow/account';
 import { getMailService } from '@/features/flow/mail-service';
-import { listSnoozed } from '@/features/flow/snooze-store';
-import { snoozeEmail, unsnoozeNow } from '@/features/flow/snooze';
+import { snoozeEmail } from '@/features/flow/snooze';
 import { getSnoozePresets } from '@/features/flow/snooze-times';
 import type { LabelIndex } from '@/features/triage/label-service';
 import { categoryOf } from '@/features/triage/selectors';
@@ -24,7 +24,7 @@ import {
 } from './db';
 import { createReplyDraft, type DraftVoice } from './draft';
 import { errorMessage } from './errors';
-import { applyLocalChange, findInInbox, restoreToInbox } from './inbox-sync';
+import { applyLocalChange, findInInbox } from './inbox-sync';
 import { AI_DRAFT_LABEL, INBOX_LABEL, STARRED_LABEL, UNREAD_LABEL } from './labels';
 import { usesCategory, type MatchContext } from './match';
 import {
@@ -38,18 +38,17 @@ import {
   type RunLimits,
 } from './plan';
 import { fullLabelName, type SnoozeUntil } from './schema';
-import { useRulesStore, type RunSummary } from './store';
+import type { RunSummary } from './store';
 
 export const RUN_LIMITS: RunLimits = { maxActions: 40, maxDrafts: 3 };
 export const RUN_INTERVAL_MS = 3 * 60 * 1000;
 
 const HISTORY_LIMIT = 200;
-const LOCK_NAME = 'mailflow-automations';
 const SUMMARY_TEXT_CHARS = 200;
 
 type RunOptions = { voice: DraftVoice; onlyRuleId?: string };
 
-const emptySummary = (): RunSummary => ({ at: Date.now(), emails: 0, failed: 0, capped: false });
+export const emptySummary = (): RunSummary => ({ at: Date.now(), emails: 0, failed: 0, capped: false });
 
 const wakeAtFor = (until: SnoozeUntil): Date => {
   const presets = getSnoozePresets();
@@ -91,10 +90,10 @@ const pruneHistory = async (account: string): Promise<void> => {
 const createLabelResolver = (gmail: GmailService): ((name: string) => Promise<string>) => {
   const cache = new Map<string, string>();
   return async (name) => {
-    const known = cache.get(name.toLowerCase());
+    const known = cache.get(foldText(name));
     if (known) return known;
     const id = await gmail.ensureLabel(name);
-    cache.set(name.toLowerCase(), id);
+    cache.set(foldText(name), id);
     return id;
   };
 };
@@ -171,7 +170,7 @@ const applyPlan = async (
   return entry;
 };
 
-const execute = async ({ voice, onlyRuleId }: RunOptions): Promise<RunSummary> => {
+export const execute = async ({ voice, onlyRuleId }: RunOptions): Promise<RunSummary> => {
   const summary = emptySummary();
   const account = getAccount();
   if (!account) return summary;
@@ -228,62 +227,4 @@ const execute = async ({ voice, onlyRuleId }: RunOptions): Promise<RunSummary> =
     await pruneHistory(account);
   }
   return summary;
-};
-
-const withLock = async (task: () => Promise<RunSummary>, wait: boolean): Promise<RunSummary> => {
-  if (typeof navigator === 'undefined' || !navigator.locks) return task();
-  const result = await navigator.locks.request(LOCK_NAME, { ifAvailable: !wait }, (lock) => (lock ? task() : null));
-  return result ?? emptySummary();
-};
-
-let queue: Promise<unknown> = Promise.resolve();
-let pendingScheduled: Promise<RunSummary> | null = null;
-
-const report = async (task: () => Promise<RunSummary>): Promise<RunSummary> => {
-  const store = useRulesStore.getState();
-  store.setRunning(true);
-  try {
-    const summary = await task();
-    store.setLastRun(summary);
-    await store.refreshHistory();
-    return summary;
-  } finally {
-    store.setRunning(false);
-  }
-};
-
-const enqueue = (task: () => Promise<RunSummary>): Promise<RunSummary> => {
-  const next = queue.then(task, task);
-  queue = next.catch(() => undefined);
-  return next;
-};
-
-export const runAutomations = (voice: DraftVoice): Promise<RunSummary> => {
-  pendingScheduled ??= enqueue(() => {
-    pendingScheduled = null;
-    return report(() => withLock(() => execute({ voice }), false));
-  });
-  return pendingScheduled;
-};
-
-export const applyRuleNow = (ruleId: string, voice: DraftVoice): Promise<RunSummary> =>
-  enqueue(() => report(() => withLock(() => execute({ voice, onlyRuleId: ruleId }), true)));
-
-export const undoHistoryEntry = async (entry: HistoryEntry): Promise<void> => {
-  const account = requireAccount();
-  if (entry.account !== account || entry.undoneAt !== null) return;
-  const gmail = await getMailService();
-
-  if (entry.snoozedUntil !== null) {
-    const record = (await listSnoozed(account)).find((item) => item.id === entry.messageId);
-    if (record) await unsnoozeNow(record);
-  }
-  if (entry.added.length > 0 || entry.removed.length > 0) {
-    await gmail.modifyMessage(entry.messageId, entry.removed, entry.added);
-  }
-  if (entry.removed.includes(INBOX_LABEL)) await restoreToInbox(gmail, entry.messageId);
-  else applyLocalChange(entry.messageId, entry.removed, entry.added);
-
-  await putHistory([{ ...entry, undoneAt: Date.now() }]);
-  await useRulesStore.getState().refreshHistory();
 };

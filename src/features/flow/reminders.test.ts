@@ -36,8 +36,9 @@ vi.mock('./mail-service', () => ({
   }),
 }));
 
-import { DAY_MS, buildNudgeDraft, countDueReminders, loadWaiting, notifyDueReminders, stopWaiting, trackReply } from './reminders';
+import { buildNudgeDraft, countDueReminders, loadWaiting, notifyDueReminders, stopWaiting, trackReply } from './reminders';
 
+const DAY_MS = 24 * 60 * 60 * 1000;
 const NOW = Date.UTC(2026, 10, 25, 12);
 
 const reminder = (threadId: string, overrides: Partial<Reminder> = {}): Reminder => ({
@@ -80,6 +81,13 @@ describe('trackReply', () => {
     expect(mocks.stored).toEqual([
       { threadId: 't1', account: 'me@example.com', to: 'them@x.io', subject: 'Hi', sentAt: NOW, remindAt: NOW + 3 * DAY_MS },
     ]);
+  });
+
+  it('keeps the local time of day when the reminder crosses a daylight saving change', async () => {
+    vi.stubEnv('TZ', 'America/New_York');
+    vi.setSystemTime(new Date(2026, 9, 30, 9));
+    await trackReply({ threadId: 't1', to: 'a', subject: 's', afterDays: 3 });
+    expect(mocks.stored[0].remindAt).toBe(new Date(2026, 10, 2, 9).getTime());
   });
 
   it('refuses to track when signed out', async () => {

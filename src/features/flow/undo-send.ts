@@ -3,7 +3,7 @@ import { getMailService } from './mail-service';
 import { resolveAttachments } from '@/features/attachments/fetch';
 import type { ComposeAttachment } from '@/features/attachments/types';
 
-export const SEND_HOLD_MS = 10_000;
+const SEND_HOLD_MS = 10_000;
 
 export type OutgoingEmail = {
   to: string;

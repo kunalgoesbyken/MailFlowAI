@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { foldText } from '@/lib/text-fold';
 
 export const SEARCH_LIMITS = {
   maxTextChars: 300,
@@ -11,13 +12,14 @@ export const SEARCH_LIMITS = {
   maxQueryChars: 1500,
 } as const;
 
-export const FOLDERS = ['any', 'inbox', 'sent', 'trash', 'spam', 'anywhere'] as const;
-export const CATEGORIES = ['any', 'primary', 'social', 'promotions', 'updates', 'forums'] as const;
-export const STATUSES = ['unread', 'read', 'starred', 'important'] as const;
+const FOLDERS = ['any', 'inbox', 'sent', 'trash', 'spam', 'anywhere'] as const;
+const CATEGORIES = ['any', 'primary', 'social', 'promotions', 'updates', 'forums'] as const;
+const STATUSES = ['unread', 'read', 'starred', 'important'] as const;
 
 const ANY = 'any';
 const QUOTE = '"';
 const LABEL_SEPARATORS = new Set([' ', '/']);
+const LABEL_JOINER = '-';
 const LABEL_STRIPPED = new Set(['"', '(', ')', '{', '}']);
 
 const terms = (description: string) => z.array(z.string()).describe(description);
@@ -63,7 +65,7 @@ const cleanTerms = (values: string[]): string[] => {
   const kept: string[] = [];
   for (const value of values) {
     const term = collapse(value, SEARCH_LIMITS.maxTermChars);
-    const key = term.toLowerCase();
+    const key = foldText(term);
     if (!term || seen.has(key)) continue;
     seen.add(key);
     kept.push(term);
@@ -84,10 +86,10 @@ const cleanFileType = (value: string): string => {
 const cleanDate = (value: string): string => (isoDate.safeParse(value.trim()).success ? value.trim() : '');
 
 const matchLabels = (values: string[], known: readonly string[]): string[] => {
-  const byKey = new Map(known.map((name) => [name.toLowerCase(), name]));
+  const byKey = new Map(known.map((name) => [foldText(name), name]));
   const kept = new Set<string>();
   for (const value of values) {
-    const name = byKey.get(value.trim().toLowerCase());
+    const name = byKey.get(foldText(value.trim()));
     if (name) kept.add(name);
   }
   return [...kept].slice(0, SEARCH_LIMITS.maxTermsPerField);
@@ -117,11 +119,13 @@ export const normalizeFilters = (raw: SearchFilters, knownLabels: readonly strin
 
 const quote = (value: string): string => `${QUOTE}${value}${QUOTE}`;
 
-const labelToken = (name: string): string =>
-  Array.from(name.toLowerCase())
+const hyphenatedLabel = (name: string): string =>
+  Array.from(foldText(name))
     .filter((char) => !LABEL_STRIPPED.has(char))
-    .map((char) => (LABEL_SEPARATORS.has(char) ? '-' : char))
+    .map((char) => (LABEL_SEPARATORS.has(char) ? LABEL_JOINER : char))
     .join('');
+
+const labelOperand = (name: string): string => (name.includes(QUOTE) ? hyphenatedLabel(name) : quote(name));
 
 const toGmailDate = (value: string): string => value.split('-').join('/');
 
@@ -132,7 +136,7 @@ export const toGmailQuery = (filters: SearchFilters): string => {
   add('from:', filters.from);
   add('to:', filters.to);
   add('subject:', filters.subject);
-  filters.labels.map(labelToken).filter(Boolean).forEach((token) => parts.push(`label:${token}`));
+  filters.labels.map(labelOperand).filter(Boolean).forEach((operand) => parts.push(`label:${operand}`));
   add('', filters.words);
   add('-', filters.excludeWords);
   if (filters.hasAttachment || filters.fileType) parts.push('has:attachment');

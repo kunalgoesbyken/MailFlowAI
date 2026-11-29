@@ -1,9 +1,10 @@
+import { addLocalDays } from '@/lib/local-date';
+import { replySubject } from '@/features/voice/reply-compose';
 import { getAccount, requireAccount } from './account';
 import { getMailService } from './mail-service';
 import { getThreadStatus, type ThreadStatus } from './thread-status';
 import { listReminders, removeReminder, saveReminder, type Reminder } from './reminder-store';
 
-export const DAY_MS = 24 * 60 * 60 * 1000;
 export const REMINDER_DAY_OPTIONS = [1, 2, 3, 5, 7, 14];
 
 export type WaitingEntry = {
@@ -19,7 +20,7 @@ export const trackReply = async (input: { threadId: string; to: string; subject:
     to: input.to,
     subject: input.subject,
     sentAt,
-    remindAt: sentAt + input.afterDays * DAY_MS,
+    remindAt: addLocalDays(sentAt, input.afterDays).getTime(),
   });
 };
 
@@ -68,6 +69,6 @@ export const notifyDueReminders = async (): Promise<number> => {
 
 export const buildNudgeDraft = (reminder: Reminder): { to: string; subject: string; body: string } => ({
   to: reminder.to,
-  subject: reminder.subject.startsWith('Re:') ? reminder.subject : `Re: ${reminder.subject}`,
+  subject: replySubject(reminder.subject),
   body: 'Hi,\n\nJust following up on my last message. Do you have an update?\n\nThanks',
 });
