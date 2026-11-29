@@ -45,15 +45,15 @@
 
 .dark .landing {
   color-scheme: dark;
-  --paper: #1b1814; --paper-2: #221e19; --card: #2a251f;
+  --paper: #100e0b; --paper-2: #1b1814; --card: #2a251f;
   --ink: #f3ece0; --ink-2: #d5cbb9; --muted: #b3a893;
   --rule: #3a342b; --rule-2: #544c3f; --tint: rgb(243 236 224 / 0.08);
   --marigold: #8a6420; --marigold-ink: #fbf3e0;
   --glow: rgb(138 100 32 / 0.32);
-  --sheet-marigold: #8a6420; --sheet-blue: #3a5aa8; --sheet-ink: #4a4338;
+  --sheet-marigold: #6b4d18; --sheet-blue: #2d4685; --sheet-ink: #3a342b;
   --window-line: rgb(243 236 224 / 0.16);
   --shadow-window: 0 1px 2px rgb(0 0 0 / 0.4), 0 24px 48px -16px rgb(0 0 0 / 0.6);
   --shadow-nav: 0 1px 2px rgb(0 0 0 / 0.4), 0 6px 20px rgb(0 0 0 / 0.4);
-  --dark-bg: #100e0b; --dark-ink: #f3ece0; --dark-ink-2: #d5cbb9; --dark-muted: #b3a893; --dark-rule: #3a342b; --dark-card: #1b1814;
+  --dark-bg: #0a0907; --dark-ink: #f3ece0; --dark-ink-2: #d5cbb9; --dark-muted: #b3a893; --dark-rule: #3a342b; --dark-card: #1b1814;
   --color-bg: #4b3716; --color-ink: #fbf3e0; --color-ink-2: #ecdfc2; --color-muted: #e0d3b8; --color-rule: rgb(251 243 224 / 0.3); --color-card: #2f2410;
 }

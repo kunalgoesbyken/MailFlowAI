@@ -140,8 +140,10 @@ test.describe('quoted original', () => {
     await expect(toast(page, 'Demo: not sent.')).toBeVisible();
     await page.locator('#main-content').getByRole('button', { name: 'Back' }).click();
     await openEmail(page, 'Re: Quote for a new ordering site?');
-    await expect(page.getByRole('article').last()).toContainText('Four weeks.');
-    await expect(page.getByRole('article').last()).toContainText('wrote:');
+    const sent = page.getByRole('article').last();
+    await expect(sent).toContainText('Four weeks.');
+    await sent.getByRole('button', { name: 'Show trimmed content' }).click();
+    await expect(sent).toContainText('wrote:');
   });
 
   test('the collapsed quote does not stop a reply from being sent', async ({ demoPage: page }) => {

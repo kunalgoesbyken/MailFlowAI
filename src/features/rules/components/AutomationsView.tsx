@@ -45,7 +45,7 @@ function AutoDraftCard() {
         <Switch id={AUTO_DRAFT_ID} checked={enabled} onCheckedChange={toggle} />
       </label>
       <p className="text-xs text-ink-muted">
-        New emails sorted as Needs reply get a draft in your voice in Gmail Drafts, labelled <code>{AI_DRAFT_LABEL}</code>. Drafts are
+        New emails sorted as Needs reply get a draft in your voice in Gmail Drafts, labelled <code className="whitespace-nowrap">{AI_DRAFT_LABEL}</code>. Drafts are
         never sent. They are written only when you press Run now: up to {RUN_LIMITS.maxDrafts} per run, <AiCost /> each.
       </p>
       {enabled && triageMode !== 'on' && (

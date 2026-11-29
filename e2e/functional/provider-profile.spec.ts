@@ -52,7 +52,7 @@ const openLabelPicker = async (page: Page): Promise<void> => {
 const applyFolder = async (page: Page, name: string): Promise<void> => {
   await openLabelPicker(page);
   await labelOption(page, name).click();
-  await page.keyboard.press('Escape');
+  await expect(page.getByRole('menu')).toBeHidden();
 };
 
 const mockFilters = (page: Page, aiCalls: Parameters<typeof mockAi>[1]) =>

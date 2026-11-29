@@ -40,6 +40,7 @@ const DRAFT_GARETH = 'Joinery site: two follow-up questions';
 const DRAFT_STANDUP = 'Notes for Thursday standup';
 
 const main = (page: Page) => page.locator('#main-content');
+const footer = (page: Page) => main(page).locator('footer');
 const toolbar = (page: Page) => page.getByRole('toolbar', { name: 'Selected messages' });
 const select = (page: Page, subject: string) => page.getByRole('checkbox', { name: `Select ${subject}` });
 const checkboxes = (page: Page) => page.getByRole('checkbox', { name: /^Select (?!all)/ });
@@ -313,7 +314,7 @@ test.describe('drafts never lose work', () => {
 
   test('closing an untouched reply or an empty composer saves nothing', async ({ demoPage: page }) => {
     await openEmail(page, HIKE);
-    await main(page).getByRole('button', { name: 'Reply', exact: true }).click();
+    await footer(page).getByRole('button', { name: 'Reply', exact: true }).click();
     await closeComposer(page);
     await openComposer(page);
     await composer(page).getByPlaceholder('Subject').fill('    ');
@@ -325,7 +326,7 @@ test.describe('drafts never lose work', () => {
 
   test('starting another message while one is half written saves the first as a draft', async ({ demoPage: page }) => {
     await openEmail(page, HIKE);
-    await main(page).getByRole('button', { name: 'Reply', exact: true }).click();
+    await footer(page).getByRole('button', { name: 'Reply', exact: true }).click();
     await composer(page).getByPlaceholder('Write your message').fill('Draft one, do not lose me');
     await openPalette(page);
     await paletteInput(page).fill('Forward');
@@ -542,7 +543,7 @@ test.describe('open thread position', () => {
     await expect(messages).toHaveCount(3);
     const newest = messages.last();
     await expect(newest).toBeInViewport();
-    const scroller = main(page).locator('div.overflow-y-auto').filter({ has: messages.first() }).first();
+    const scroller = main(page).locator('div.overflow-y-auto').filter({ has: page.getByRole('article') }).first();
     const [scrollerBox, newestBox] = [await scroller.boundingBox(), await newest.boundingBox()];
     expect((newestBox?.y ?? 0) - (scrollerBox?.y ?? 0)).toBeGreaterThanOrEqual(-4);
   });

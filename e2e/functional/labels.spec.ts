@@ -268,10 +268,10 @@ test.describe('demo labels', () => {
   test('the label picker opens right under its button, not over the subject', async ({ demoPage: page }) => {
     await openEmail(page, 'Saturday hike?');
     const button = page.locator('#main-content header').getByRole('button', { name: 'Labels' });
+    const trigger = await button.boundingBox();
     await button.click();
     const menu = page.getByRole('menu');
     await expect(menu).toBeVisible();
-    const trigger = await button.boundingBox();
     const box = await menu.boundingBox();
     const viewportWidth = page.viewportSize()?.width ?? 0;
     const startsAtButton = (box?.x ?? 0) >= (trigger?.x ?? 0) - 8;

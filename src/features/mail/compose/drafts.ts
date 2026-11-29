@@ -5,6 +5,7 @@ import { toastError } from '@/lib/error-message';
 import { htmlToText } from '@/lib/html-text';
 import { senderWithAddress } from '@/lib/sender';
 import { clearComposeAttachments } from '@/features/attachments/compose-store';
+import { ALL_LISTS, hideFrom, refsFor } from '@/features/bulk/list-refs';
 import { getMailProvider } from '@/features/flow/mail-service';
 import { NO_SUBJECT } from '@/services/gmail/parsers';
 import type { OutgoingMessage } from '@/services/mail/types';
@@ -22,6 +23,7 @@ export type DraftContent = {
 type SavedId = Promise<string | null>;
 
 const saved = new Map<string, SavedId>();
+const listedAs = new Map<string, string>();
 
 const recipientList = (value: string): string[] => {
   const normalized = normalizeRecipients(value);
@@ -64,12 +66,20 @@ export const saveDraft = async (key: string, content: DraftContent): Promise<voi
   if (id) toast('Draft saved');
 };
 
+const hideListedDraft = (key: string): void => {
+  const messageId = listedAs.get(key);
+  if (messageId === undefined) return;
+  listedAs.delete(key);
+  hideFrom(refsFor(ALL_LISTS), new Set([messageId]));
+};
+
 export const discardSavedDraft = async (key: string): Promise<void> => {
   const settled = enqueue(key, async (previousId) => {
     if (!previousId) return null;
     try {
       const { writer } = await getMailProvider();
       await writer.deleteDraft(previousId);
+      hideListedDraft(key);
       return null;
     } catch {
       return previousId;
@@ -87,6 +97,7 @@ const dropDuplicateKey = async (draftId: string): Promise<void> => {
   const other = await keyHolding(draftId);
   if (!other) return;
   saved.delete(other);
+  listedAs.delete(other);
   useAppStore.setState((state) => (state.unsentDraft?.draftKey === other ? { unsentDraft: null } : state));
 };
 
@@ -107,6 +118,7 @@ export const openDraftInCompose = async (email: Email): Promise<void> => {
   if (draftId) {
     await dropDuplicateKey(draftId);
     registerSavedDraft(draftKey, draftId);
+    listedAs.set(draftKey, email.id);
   }
   clearComposeAttachments();
   useAppStore.getState().openCompose({

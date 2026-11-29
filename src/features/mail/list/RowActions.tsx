@@ -47,7 +47,7 @@ const actionsFor = (email: Email): RowAction[] => {
 
 export function RowActions({ email, once }: RowActionsProps) {
   return (
-    <div className="absolute inset-y-0 end-0 z-10 hidden items-center gap-0.5 bg-inherit pe-2 ps-1 @xl:pointer-fine:group-focus-within:flex @xl:pointer-fine:group-hover:flex">
+    <div className="absolute inset-y-0 end-0 z-10 hidden items-center gap-0.5 bg-inherit pe-2 ps-1 md:@xl:pointer-fine:group-focus-within:flex md:@xl:pointer-fine:group-hover:flex">
       {actionsFor(email).map(({ icon, name, run }) => (
         <IconButton key={name} icon={icon} label={rowActionName(name, email)} tabIndex={-1} onClick={once(run)} />
       ))}

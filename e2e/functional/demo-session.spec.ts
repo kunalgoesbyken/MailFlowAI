@@ -36,6 +36,7 @@ const isDemoKey = (key: string): boolean => key.endsWith('-demo') || key.include
 
 const exitDemo = async (page: Page): Promise<void> => {
   await page.getByRole('button', { name: 'Exit demo' }).first().click();
+  await expect(page).toHaveURL((url) => url.pathname === '/');
   await expect(landing(page)).toBeVisible();
 };
 
