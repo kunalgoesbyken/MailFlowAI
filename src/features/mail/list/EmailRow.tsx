@@ -12,9 +12,10 @@ import { isStarred } from '../email-state';
 import { rowOpenerProps } from '../row-focus';
 import { selectEmail } from '../select';
 import { useProviderCapabilities } from '../useProviderCapabilities';
-import { RowActions, rowActionName } from './RowActions';
+import { RowActions, rowActionName, swipeActionOf } from './RowActions';
 import { RowLabels } from './RowLabels';
 import { RowParticipants } from './RowParticipants';
+import { SwipeRow } from './SwipeRow';
 import { useLongPress } from './useLongPress';
 
 type EmailRowProps = {
@@ -65,69 +66,71 @@ export const EmailRow = memo(function EmailRow({ email, isSelected }: EmailRowPr
   };
 
   return (
-    <div data-testid="email-row" {...handlers} className={cn(ROW_SHAPE, ROW_ELEVATION, tintOf(email, isChecked))}>
-      <RowCheckbox emailId={email.id} subject={email.subject} sender={email.from} />
+    <SwipeRow action={swipeActionOf(email)}>
+      <div data-testid="email-row" {...handlers} className={cn(ROW_SHAPE, ROW_ELEVATION, tintOf(email, isChecked))}>
+        <RowCheckbox emailId={email.id} subject={email.subject} sender={email.from} />
 
-      {canStar && (
-        <IconButton
-          size="sm"
-          icon={Star}
-          label={rowActionName(starred ? 'Unstar' : 'Star', email)}
-          aria-pressed={starred}
-          onClick={always(() => starEmail(email.id))}
-          className={cn(
-            ABOVE_OVERLAY,
-            'max-md:absolute max-md:bottom-0.5 max-md:end-1 [&_svg]:size-5',
-            starred ? 'text-warning [&_svg]:fill-current' : 'text-ink-muted hover:text-ink'
-          )}
-        />
-      )}
-
-      <button
-        type="button"
-        onClick={open}
-        aria-current={isSelected ? 'true' : undefined}
-        {...rowOpenerProps(email.id)}
-        className="flex h-full min-w-0 flex-1 text-start after:absolute after:inset-0 max-md:flex-col max-md:justify-center max-md:ps-2 max-md:pe-16 md:items-center md:gap-3 md:ps-2"
-      >
-        <span dir="auto" className={cn('truncate', SENDER_COLUMN)}>
-          <RowParticipants email={email} />
-        </span>
-        <span dir="auto" className="min-w-0 max-md:flex max-md:flex-col md:flex-1 md:truncate">
-          <bdi className="max-md:truncate">{email.subject || '(no subject)'}</bdi>
-          <span aria-hidden className="max-md:hidden">
-            {' – '}
-          </span>
-          <span className="font-normal text-ink-muted max-md:truncate">
-            {truncate(email.snippet || email.body, SNIPPET_CHARS)}
-          </span>
-        </span>
-      </button>
-
-      <RowLabels labelIds={email.labels} />
-
-      {!!email.attachments?.length && (
-        <Paperclip
-          className="size-4 shrink-0 text-ink-muted max-md:absolute max-md:bottom-3.5 max-md:end-12"
-          role="img"
-          aria-label="Has attachments"
-        />
-      )}
-
-      <span className={ABOVE_OVERLAY}>
-        <CategoryMenu emailId={email.id} labels={email.labels} />
-      </span>
-
-      <span
-        className={cn(
-          'min-w-16 shrink-0 whitespace-nowrap text-end text-xs tabular-nums max-md:absolute max-md:end-4 max-md:top-2 max-md:min-w-0',
-          !email.isUnread && 'text-ink-muted'
+        {canStar && (
+          <IconButton
+            size="sm"
+            icon={Star}
+            label={rowActionName(starred ? 'Unstar' : 'Star', email)}
+            aria-pressed={starred}
+            onClick={always(() => starEmail(email.id))}
+            className={cn(
+              ABOVE_OVERLAY,
+              'max-md:absolute max-md:bottom-0.5 max-md:end-1 [&_svg]:size-5',
+              starred ? 'text-warning [&_svg]:fill-current' : 'text-ink-muted hover:text-ink'
+            )}
+          />
         )}
-      >
-        {formatDate(email.date)}
-      </span>
 
-      <RowActions email={email} once={once} />
-    </div>
+        <button
+          type="button"
+          onClick={open}
+          aria-current={isSelected ? 'true' : undefined}
+          {...rowOpenerProps(email.id)}
+          className="flex h-full min-w-0 flex-1 text-start after:absolute after:inset-0 max-md:flex-col max-md:justify-center max-md:ps-2 max-md:pe-16 md:items-center md:gap-3 md:ps-2"
+        >
+          <span dir="auto" className={cn('truncate', SENDER_COLUMN)}>
+            <RowParticipants email={email} />
+          </span>
+          <span dir="auto" className="min-w-0 max-md:flex max-md:flex-col md:flex-1 md:truncate">
+            <bdi className="max-md:truncate">{email.subject || '(no subject)'}</bdi>
+            <span aria-hidden className="max-md:hidden">
+              {' – '}
+            </span>
+            <span className="font-normal text-ink-muted max-md:truncate">
+              {truncate(email.snippet || email.body, SNIPPET_CHARS)}
+            </span>
+          </span>
+        </button>
+
+        <RowLabels labelIds={email.labels} />
+
+        {!!email.attachments?.length && (
+          <Paperclip
+            className="size-4 shrink-0 text-ink-muted max-md:absolute max-md:bottom-3.5 max-md:end-12"
+            role="img"
+            aria-label="Has attachments"
+          />
+        )}
+
+        <span className={ABOVE_OVERLAY}>
+          <CategoryMenu emailId={email.id} labels={email.labels} />
+        </span>
+
+        <span
+          className={cn(
+            'min-w-16 shrink-0 whitespace-nowrap text-end text-xs tabular-nums max-md:absolute max-md:end-4 max-md:top-2 max-md:min-w-0',
+            !email.isUnread && 'text-ink-muted'
+          )}
+        >
+          {formatDate(email.date)}
+        </span>
+
+        <RowActions email={email} once={once} />
+      </div>
+    </SwipeRow>
   );
 });

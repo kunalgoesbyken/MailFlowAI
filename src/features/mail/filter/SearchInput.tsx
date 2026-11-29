@@ -8,6 +8,8 @@ import { useFilterText } from './useFilterText';
 
 export const SEARCH_INPUT_ID = 'search-input';
 
+export const focusSearch = (): void => document.getElementById(SEARCH_INPUT_ID)?.focus();
+
 type SearchInputProps = {
   filters: FilterState;
   onFiltersChange: (filters: FilterState) => void;
