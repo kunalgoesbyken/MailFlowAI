@@ -3,7 +3,9 @@ import { persist } from 'zustand/middleware';
 import { isDemoMode } from '@/features/demo/is-demo';
 import { accountScopedStorage, rehydrateOnAccountChange } from '@/features/accounts/scoped-storage';
 
-export type ReplyTrackingMode = 'unset' | 'on' | 'off';
+export const REPLY_TRACKING_MODES = ['unset', 'on', 'off'] as const;
+
+export type ReplyTrackingMode = (typeof REPLY_TRACKING_MODES)[number];
 
 type ReplyTrackingState = {
   mode: ReplyTrackingMode;

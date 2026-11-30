@@ -57,6 +57,7 @@ test.describe('command palette', () => {
     const count = await options(page).count();
     expect(count).toBeGreaterThan(2);
     await expect(options(page).first()).toHaveAttribute('aria-selected', 'true');
+    await expect(paletteInput(page)).toHaveAttribute('aria-activedescendant', (await options(page).first().getAttribute('id')) ?? '');
     await page.keyboard.press('ArrowDown');
     await expect(options(page).nth(1)).toHaveAttribute('aria-selected', 'true');
     await page.keyboard.press('ArrowUp');

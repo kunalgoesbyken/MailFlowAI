@@ -17,6 +17,7 @@ import {
   storedRuleSchema,
 } from '@/features/rules/db';
 import { useRulesStore } from '@/features/rules/store';
+import { REPLY_TRACKING_MODES, useReplyTrackingStore } from '@/features/replies/store';
 import { reservedLabelProblem } from '@/features/rules/labels';
 import { TRIAGE_MODES, useTriageStore } from '@/features/triage/store';
 import { readStoredVoice, storedVoiceSchema, writeStoredVoice } from '@/features/voice/store';
@@ -87,14 +88,17 @@ const ruleSchemas = {
 };
 
 const triageSchema = z.object({ mode: z.enum(TRIAGE_MODES), lastDigestAt: z.number().nullable() });
+const replyTrackingSchema = z.object({ mode: z.enum(REPLY_TRACKING_MODES) });
 const voiceSchema = storedVoiceSchema.nullable();
 
 type RuleSettingsBody = z.infer<typeof ruleSchemas.settings>;
 type Triage = z.infer<typeof triageSchema>;
+type ReplyTracking = z.infer<typeof replyTrackingSchema>;
 type Voice = z.infer<typeof voiceSchema>;
 
 const DEFAULT_RULE_SETTINGS: RuleSettingsBody = { autoDraft: false, autoDraftEnabledAt: null };
 const DEFAULT_TRIAGE: Triage = { mode: 'unset', lastDigestAt: null };
+const DEFAULT_REPLY_TRACKING: ReplyTracking = { mode: 'unset' };
 const reloadRules = (): Promise<void> => useRulesStore.getState().load();
 
 export const SECTIONS: readonly SyncSection[] = [
@@ -129,6 +133,19 @@ export const SECTIONS: readonly SyncSection[] = [
       useTriageStore.setState(triage);
     },
     merge: incomingUnlessEmpty(DEFAULT_TRIAGE),
+  }),
+  defineSection({
+    key: 'replyTracking',
+    schema: replyTrackingSchema,
+    empty: DEFAULT_REPLY_TRACKING,
+    read: async () => {
+      await useReplyTrackingStore.persist.rehydrate();
+      return { mode: useReplyTrackingStore.getState().mode };
+    },
+    write: async (_account, { mode }) => {
+      useReplyTrackingStore.setState({ mode });
+    },
+    merge: incomingUnlessEmpty(DEFAULT_REPLY_TRACKING),
   }),
   defineSection({
     key: 'rules',

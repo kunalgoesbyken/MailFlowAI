@@ -237,6 +237,7 @@ test.describe('a new device', () => {
       snoozed: [
         { id: 'snooze-known', threadId: 'snooze-known', subject: KNOWN_SNOOZE, from: 'Leo Park', wakeAt: Date.now() + 3 * DAY_MS },
       ],
+      replyTracking: { mode: 'on' },
     },
   });
 
@@ -258,6 +259,16 @@ test.describe('a new device', () => {
     await goTo(page, 'snoozed');
     const snoozed = page.getByRole('region', { name: 'Snoozed' });
     await expect(snoozed.getByRole('listitem').filter({ hasText: KNOWN_SNOOZE })).toContainText('Returns');
+  });
+
+  test('the reply tracking choice comes back from Gmail', async ({ page }) => {
+    await openLiveMailbox(page, newDeviceMailbox());
+    await openSync(page);
+    await expect(syncDialog(page).getByRole('status')).toContainText('Last synced');
+    await page.keyboard.press('Escape');
+    await goTo(page, 'automations');
+    const card = page.getByRole('region', { name: 'Reply tracking settings' });
+    await expect(card.getByRole('switch', { name: 'Track replies in Gmail' })).toBeChecked();
   });
 
   test('mail left under Snoozed with no wake time is listed and can be unsnoozed', async ({ page }) => {

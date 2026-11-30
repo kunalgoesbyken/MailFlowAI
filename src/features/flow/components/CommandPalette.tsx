@@ -66,7 +66,6 @@ function PaletteBody({ onOpenEmail }: { onOpenEmail: (email: Email) => void }) {
   const closeOverlay = useFlowStore((state) => state.closeOverlay);
 
   const [query, setQuery] = useState('');
-  const [selected, setSelected] = useState('');
   const [nested, setNested] = useState<Nested | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -77,7 +76,6 @@ function PaletteBody({ onOpenEmail }: { onOpenEmail: (email: Email) => void }) {
       if (Array.isArray(result)) {
         setNested({ title: command.title, commands: result });
         setQuery('');
-        setSelected('');
       } else if (useFlowStore.getState().overlay?.kind === 'palette') {
         closeOverlay();
       }
@@ -119,8 +117,6 @@ function PaletteBody({ onOpenEmail }: { onOpenEmail: (email: Email) => void }) {
     return [...commandItems, ...emailItems];
   }, [query, nested, commands, loadedEmails, searchResults, selectedEmailId]);
 
-  const activeKey = items.some((item) => item.key === selected) ? selected : (items[0]?.key ?? '');
-
   const choose = (item: PaletteItem): void => {
     if (!busy) void item.select();
   };
@@ -129,7 +125,6 @@ function PaletteBody({ onOpenEmail }: { onOpenEmail: (email: Email) => void }) {
     if (event.nativeEvent.isComposing || event.key !== 'Backspace' || query || !nested) return;
     event.preventDefault();
     setNested(null);
-    setSelected('');
   };
 
   return (
@@ -138,8 +133,6 @@ function PaletteBody({ onOpenEmail }: { onOpenEmail: (email: Email) => void }) {
       shouldFilter={false}
       loop
       vimBindings={false}
-      value={activeKey}
-      onValueChange={setSelected}
       onKeyDown={handleKeyDown}
     >
       <div className="flex h-16 items-center gap-2 border-b border-line pl-3 pr-14">
@@ -147,10 +140,7 @@ function PaletteBody({ onOpenEmail }: { onOpenEmail: (email: Email) => void }) {
         <CommandPrimitive.Input
           autoFocus
           value={query}
-          onValueChange={(next) => {
-            setQuery(next);
-            setSelected('');
-          }}
+          onValueChange={setQuery}
           placeholder={nested ? 'Filter...' : 'Type a command or search your email'}
           className="h-10 w-full rounded-md bg-transparent px-3 text-sm placeholder:text-ink-muted pointer-coarse:h-11 pointer-coarse:text-base"
         />

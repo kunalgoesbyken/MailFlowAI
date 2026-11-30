@@ -7,7 +7,6 @@ import { buildImprovePrompt } from '@/features/voice/server/prompts';
 
 const OUTPUT_HEADROOM_TOKENS = 400;
 const MAX_OUTPUT_TOKENS = 4000;
-const TYPED_FIELDS = ['text', 'action', 'language'];
 
 export const POST = aiRoute(
   async ({ body, model }) => {
@@ -23,6 +22,5 @@ export const POST = aiRoute(
     const edited = stripUnsafe(text).trim();
     if (!edited) throw new HttpError(502, 'The AI returned empty text');
     return Response.json({ text: edited });
-  },
-  { typedFields: TYPED_FIELDS }
+  }
 );
