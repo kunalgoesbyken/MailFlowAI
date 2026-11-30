@@ -26,8 +26,7 @@ export type ShotSpec = {
   state: ShotState;
   crop: Rect;
   alt: string;
-  place?: Point;
-  pill?: true;
+  viewport?: Size;
 };
 
 export const SCALE = 2;
@@ -38,11 +37,13 @@ export const VIEWPORTS: Record<Device, Size> = {
   phone: { width: 390, height: 844 },
 };
 
+const HERO_VIEWPORT: Size = { width: 1040, height: 680 };
+
 export const STAGES: Record<StageId, Partial<Record<Device, Rect>>> = {
-  hero: { desktop: { x: 0, y: 0, width: 720, height: 520 }, phone: { x: 0, y: 0, width: 390, height: 600 } },
+  hero: { desktop: { x: 0, y: 0, ...HERO_VIEWPORT }, phone: { x: 0, y: 0, width: 390, height: 600 } },
   replies: { desktop: { x: 256, y: 272, width: 1008, height: 528 }, phone: { x: 0, y: 0, width: 390, height: 600 } },
   cleanup: { desktop: { x: 256, y: 64, width: 1008, height: 560 }, phone: { x: 0, y: 0, width: 390, height: 600 } },
-  palette: { desktop: { x: 272, y: 120, width: 672, height: 480 } },
+  palette: { desktop: { x: 280, y: 120, width: 720, height: 480 } },
 };
 
 const frame = (stage: StageId, device: Device): Rect => {
@@ -52,10 +53,10 @@ const frame = (stage: StageId, device: Device): Rect => {
 };
 
 export const SHOTS = [
-  { id: 'hero-unsorted', stage: 'hero', device: 'desktop', state: 'inbox-unsorted', crop: frame('hero', 'desktop'), alt: 'The MailFlowAI inbox with the sample mailbox from the demo.' },
-  { id: 'hero-sorting', stage: 'hero', device: 'desktop', state: 'inbox-sorting', crop: { x: 968, y: 76, width: 144, height: 32 }, place: { x: 288, y: 448 }, pill: true, alt: '' },
-  { id: 'hero-sorted-tabs', stage: 'hero', device: 'desktop', state: 'inbox-sorted', crop: { x: 256, y: 64, width: 464, height: 56 }, alt: '' },
-  { id: 'hero-needs-reply', stage: 'hero', device: 'desktop', state: 'inbox-needs-reply', crop: frame('hero', 'desktop'), alt: '' },
+  { id: 'hero-unsorted', stage: 'hero', device: 'desktop', state: 'inbox-unsorted', crop: frame('hero', 'desktop'), viewport: HERO_VIEWPORT, alt: 'The MailFlowAI inbox with the sample mailbox from the demo.' },
+  { id: 'hero-sorting', stage: 'hero', device: 'desktop', state: 'inbox-sorting', crop: { x: 256, y: 120, width: 768, height: 36 }, viewport: HERO_VIEWPORT, alt: '' },
+  { id: 'hero-sorted', stage: 'hero', device: 'desktop', state: 'inbox-sorted', crop: frame('hero', 'desktop'), viewport: HERO_VIEWPORT, alt: '' },
+  { id: 'hero-needs-reply', stage: 'hero', device: 'desktop', state: 'inbox-needs-reply', crop: frame('hero', 'desktop'), viewport: HERO_VIEWPORT, alt: '' },
   { id: 'replies-thread', stage: 'replies', device: 'desktop', state: 'thread', crop: frame('replies', 'desktop'), alt: 'An open email thread with the Reply, Forward and Reply with AI buttons.' },
   { id: 'replies-menu', stage: 'replies', device: 'desktop', state: 'thread-draft-menu', crop: { x: 492, y: 343, width: 408, height: 397 }, alt: '' },
   { id: 'replies-draft', stage: 'replies', device: 'desktop', state: 'thread-draft', crop: { x: 712, y: 268, width: 552, height: 532 }, alt: '' },
@@ -81,12 +82,16 @@ export const shotOf = (id: ShotId): ShotSpec => {
   return shot;
 };
 
-export const stageWidth = (stage: StageId): number => frame(stage, 'desktop').width;
+export const stageSize = (stage: StageId): Size => {
+  const { width, height } = frame(stage, 'desktop');
+  return { width, height };
+};
+
+export const stageWidth = (stage: StageId): number => stageSize(stage).width;
 
 export const stageRect = (stage: StageId, device: Device): Rect | undefined => STAGES[stage][device];
 
 export const placementOf = (shot: ShotSpec): Point => {
-  if (shot.place) return shot.place;
   const origin = frame(shot.stage, shot.device);
   return { x: shot.crop.x - origin.x, y: shot.crop.y - origin.y };
 };
