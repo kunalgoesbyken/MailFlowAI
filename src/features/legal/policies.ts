@@ -38,7 +38,7 @@ export const privacy: LegalDocument = {
       title: 'What the MailFlowAI server sees',
       paragraphs: [
         'For a signed-in Google account the server sees nothing from Gmail. Sign in uses the Google Identity Services token flow in your browser, so the access token goes from Google to your browser and stays there. The server has no client secret and never receives a token. Every request to the Gmail API is made by your browser straight to Google.',
-        'The server answers a few requests that carry no Gmail data: the page files, a setup check that returns whether two settings exist, and AI requests that carry only text you typed. It counts those AI requests by your network address, in memory, for a day, to apply a daily limit. Nothing is written to disk.',
+        'The server answers a few requests that carry no Gmail data: the page files, a setup check that returns whether two settings exist, and AI requests that carry only text you typed, or the sample mail of the demo mailbox. It counts those AI requests by your network address, in memory, for a day, to apply a daily limit. Nothing is written to disk.',
         'Your hosting platform may keep its own request logs, such as your network address and the paths you open. That is outside this app.',
       ],
     },
@@ -55,8 +55,8 @@ export const privacy: LegalDocument = {
       id: 'ai',
       title: 'AI features',
       paragraphs: [
-        'AI features that read your mail, such as sorting, summaries, smart replies, drafting and the assistant, run on your device. They do not send your mail anywhere.',
-        'A few features send only text you typed to Groq through our server: describing an automation rule, describing a mail search, and improving text you wrote in a message you are composing. Groq does not receive your mail, sender names, subjects or label names for a signed-in account.',
+        'AI features that read your mail, such as sorting, summaries, smart replies, drafting and the assistant, run on your device, using the AI model built into Chrome. They do not send your mail anywhere.',
+        'Two features can send only text you typed to Groq through our server, when on-device AI is not ready: describing an automation rule, and describing a mail search. A search also sends today’s date and which search options are available. Groq does not receive your mail, sender names, subjects or label names for a signed-in account. Outside the demo mailbox, our server refuses AI requests that carry anything else.',
         'The demo mailbox is a fake mailbox in your browser. It is not Google data. If you use AI in the demo, the sample mail and your messages go to Groq.',
         'Groq does not retain inference data by default and may keep logs for up to 30 days while it investigates errors or abuse. See Groq’s own policy for details.',
       ],

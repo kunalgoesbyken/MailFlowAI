@@ -56,8 +56,9 @@ MailFlowAI server ---------------------------> Groq
 | Other signed-in accounts | Browser `sessionStorage` (`mailflow_parked_accounts`, `mailflow_active_account`) | Address and access token of up to two more accounts, so you can switch quickly. An old token means a quick Google pop-up when you switch. Cleared like the tokens above. |
 | Writing style profile | Browser `localStorage` (`mailflow-voice-profile:<account>`) | Summary of habits such as greeting and sign-off, one per account. Not the raw samples. |
 | Snippets | Browser `localStorage` (`mailflow-snippets:<account>`) | Your trigger and text pairs, stored per account. |
-| Triage settings | Browser `localStorage` (`mailflow-triage:<account>`) | On or off, and when you last opened the digest, one per account. |
+| Triage settings | Browser `localStorage` (`mailflow-triage:<account>`) | Sorting on, off or not chosen yet, and when you last opened the digest, one per account. |
 | Remote image choices | Browser `localStorage` (`mailflow-remote-images`) | Pairs of account and sender address for which you chose to load images. |
+| Demo flags | Browser `sessionStorage` (`mailflow-demo`, `mailflow-demo-provider`) | Only set while you use the demo mailbox. Cleared when you exit the demo or end the tab. |
 | Pending sign-out cleanup | Browser `localStorage` (`mailflow-accounts-pending-clear`) | Addresses whose local data is still being removed after a sign-out, so the removal can finish on the next start. |
 | Snoozed mail and follow-up reminders | Browser IndexedDB (`mailflow-flow`) | Message id, thread id, subject, sender name, wake or reminder time. |
 | Automation rules | Browser IndexedDB (`mailflow-rules`) | Your rules, which messages each rule already handled, the run history with message subject and sender for undo, and the auto-draft setting. Per account. |
@@ -116,7 +117,7 @@ Turning reply tracking off stops the checks. Labels already added stay until you
 
 ## On-device AI
 
-AI that reads your real mail runs in your own browser, on Chrome's built-in model (the Prompt API with Gemini Nano). The MailFlowAI server never receives the text of your mail, so this is how MailFlowAI stays free without a cap on users.
+AI that reads your real mail runs in your own browser, on Chrome's built-in model (the Prompt API with Gemini Nano). The MailFlowAI server never receives the text of your mail.
 
 **What you need**
 
@@ -150,9 +151,10 @@ For a signed-in account, Groq only gets text you type yourself, sent through the
 | :-- | :-- |
 | Create a rule | The rule text you typed, up to 500 characters. |
 | Search with AI | Your description, up to 300 characters, today's date, and the search options your mail provider supports. Not your label names. |
-| Improve text | The text you wrote in a message you are composing and selected, up to 8000 characters, the chosen action, and the target language for translation. |
 
-Everything that reads your mail runs on your device and sends nothing to Groq: the assistant, sorting and digests, the cold outreach check, draft and smart replies, learning your style, automations that draft replies, and the Insights weekly summary.
+Everything else runs on your device and sends nothing to Groq: the assistant, sorting and digests, the cold outreach check, draft and smart replies, improving text, learning your style, automations that draft replies, and the Insights weekly summary.
+
+The server enforces this. For a caller that is not the demo, every AI route except three answers 403 `device_only`. The three that accept typed text are `/api/ai/rule` (field `text`), `/api/ai/search` (fields `text`, `today`, `searchFields`, `categories`) and `/api/ai/improve` (fields `text`, `action`, `language`). A request to one of them with any other field is rejected with 400 `mail_rejected`. The app itself only sends to the rule and search routes for a real account. It never calls `/api/ai/improve` for one, because improving text always runs on the device.
 
 The demo mailbox (`/app?demo=1`) is a fake mailbox. It is not Google data, so its AI features use Groq with the sample mail: the demo assistant, sorting, digests, draft and smart replies and the other features above.
 

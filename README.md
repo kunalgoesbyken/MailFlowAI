@@ -1,6 +1,6 @@
 # MailFlowAI
 
-A free, open-source Gmail client with an AI assistant. It has no database: your mail stays in Gmail, small bits of state live in Gmail labels and your browser, and the AI is Groq, run on the server's key with a small daily allowance of AI credits per user.
+A free, open-source Gmail client with an AI assistant. It has no database: your mail stays in Gmail, small bits of state live in Gmail labels and your browser, and AI on your real mail runs on your device in Chrome. Groq, on the server's key with a small daily allowance of credits, only serves the demo mailbox and text you type for rule creation and AI search.
 
 - Live: https://ai-mail-app-pearl.vercel.app/
 - Demo with a sample mailbox, no sign-in: https://ai-mail-app-pearl.vercel.app/app?demo=1
@@ -58,7 +58,7 @@ This works with Gmail only. A copy you deploy shows a setup screen that names an
 
 - Scans your inbox headers and groups mail by sender: count, unread, read rate, last received.
 - Bulk archive, trash or mark read for a sender, with a 10 second undo.
-- Unsubscribe from `List-Unsubscribe`: one-click POST (RFC 8058), a prefilled `mailto:` message, or the sender's page. The one-click request is made by the server through an SSRF guard (https only, public addresses only, no credentials, pinned DNS result, limited redirects).
+- Unsubscribe from `List-Unsubscribe`: one-click POST (RFC 8058), a prefilled `mailto:` message, or the sender's page. The one-click request is sent by your browser straight to the sender, never through the MailFlowAI server. The link is checked first (https only, public host names only, no credentials, no port) and the request carries no cookies and no referrer.
 - Cold outreach detection: a local scoring heuristic plus an optional AI check, labeled `MailFlow/Cold`.
 
 ### Voice
