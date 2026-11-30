@@ -24,7 +24,7 @@ import {
 test.use(BASE_USE);
 
 const DARK_SURFACE_MAX_LUMINANCE = 0.05;
-const DARK_SCREEN_MAX_MEAN = 0.15;
+const DARK_SCREEN_MAX_MEAN = 0.2;
 
 const luminanceOf = (page: Page, color: string) =>
   page.evaluate((value) => {

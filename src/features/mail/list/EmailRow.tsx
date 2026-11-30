@@ -90,7 +90,7 @@ export const EmailRow = memo(function EmailRow({ email, isSelected }: EmailRowPr
           onClick={open}
           aria-current={isSelected ? 'true' : undefined}
           {...rowOpenerProps(email.id)}
-          className="flex h-full min-w-0 flex-1 text-start after:absolute after:inset-0 max-md:flex-col max-md:justify-center max-md:ps-2 max-md:pe-16 md:items-center md:gap-3 md:ps-2"
+          className="flex h-full min-w-0 flex-1 text-start after:absolute after:inset-0 max-md:flex-col max-md:justify-start max-md:pt-1.5 max-md:ps-2 max-md:pe-16 md:items-center md:gap-3 md:ps-2"
         >
           <span dir="auto" className={cn('truncate', SENDER_COLUMN)}>
             <RowParticipants email={email} />
@@ -122,7 +122,7 @@ export const EmailRow = memo(function EmailRow({ email, isSelected }: EmailRowPr
 
         <span
           className={cn(
-            'min-w-16 shrink-0 whitespace-nowrap text-end text-xs tabular-nums max-md:absolute max-md:end-4 max-md:top-2 max-md:min-w-0',
+            'min-w-16 shrink-0 whitespace-nowrap text-end text-xs tabular-nums max-md:absolute max-md:end-4 max-md:top-1.5 max-md:min-w-0 max-md:leading-5',
             !email.isUnread && 'text-ink-muted'
           )}
         >
