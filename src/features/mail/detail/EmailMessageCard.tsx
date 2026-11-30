@@ -62,8 +62,8 @@ function ExpandedMessage({ msg }: { msg: Email }) {
       <div className="flex items-start gap-3">
         <SenderAvatar sender={msg.from} />
         <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-x-2">
-            <p className="min-w-0 flex-1 truncate text-sm font-semibold">
+          <div className="flex flex-wrap items-center gap-x-2">
+            <p className="min-w-0 flex-1 truncate text-sm font-semibold max-sm:basis-full">
               <bdi>{displayName(msg.from)}</bdi>
               {hasDistinctName(msg.from) && <span className="font-normal text-ink-muted"> &lt;{msg.from.email}&gt;</span>}
             </p>
