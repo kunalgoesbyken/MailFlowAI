@@ -165,7 +165,7 @@ const palette: DemoSpec = {
   id: 'palette',
   stage: 'palette',
   duration: 7,
-  fade: { desktop: ['top', 'right', 'bottom', 'left'], phone: [] },
+  fade: { desktop: ['top', 'right', 'bottom'], phone: [] },
   layers: [
     base('palette-base'),
     {
