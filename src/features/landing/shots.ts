@@ -43,7 +43,7 @@ export const STAGES: Record<StageId, Partial<Record<Device, Rect>>> = {
   hero: { desktop: { x: 0, y: 0, ...HERO_VIEWPORT }, phone: { x: 0, y: 0, width: 390, height: 600 } },
   replies: { desktop: { x: 256, y: 272, width: 1008, height: 528 }, phone: { x: 0, y: 0, width: 390, height: 600 } },
   cleanup: { desktop: { x: 256, y: 64, width: 1008, height: 560 }, phone: { x: 0, y: 0, width: 390, height: 600 } },
-  palette: { desktop: { x: 280, y: 120, width: 720, height: 480 } },
+  palette: { desktop: { x: 272, y: 120, width: 736, height: 480 } },
 };
 
 const frame = (stage: StageId, device: Device): Rect => {

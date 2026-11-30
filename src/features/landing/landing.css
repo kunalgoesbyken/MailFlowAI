@@ -187,11 +187,11 @@ html:has(.landing) { overscroll-behavior: none; }
 @media (max-width: 71.99rem) {
   .hero { padding-top: var(--space-6); }
   .hero__aside, .hero .lead { max-width: 40rem; }
+  .stage { padding-inline: var(--gutter); }
 }
 
 @media (max-width: 63.99rem) {
   .landing { --section-gap: 80px; }
-  .stage { padding-inline: var(--gutter); }
   .intro { padding-block: var(--space-7); }
   .statement__body, .ask__grid, .split, .speed__grid { grid-template-columns: minmax(0, 1fr); gap: var(--space-6); }
   .facts { grid-column: 1; }
