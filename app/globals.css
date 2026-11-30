@@ -2,136 +2,235 @@
 
 @variant dark (&:where(.dark, .dark *));
 
+@custom-variant tall {
+  @container shell (min-height: 40rem) {
+    @slot;
+  }
+}
+
 @theme {
   --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
-  --color-neutral-50: #fafafa;
-  --color-neutral-100: #f4f4f5;
-  --color-neutral-200: #e4e4e7;
-  --color-neutral-300: #d4d4d8;
-  --color-neutral-400: #a1a1aa;
-  --color-neutral-500: #71717a;
-  --color-neutral-600: #52525b;
-  --color-neutral-700: #3f3f46;
-  --color-neutral-800: #27272a;
-  --color-neutral-900: #18181b;
-  --color-neutral-950: #09090b;
+  --breakpoint-narrow: 21rem;
+  --spacing-main-min: 20rem;
+  --spacing-list-min: 10rem;
+  --spacing-sender-min: 6rem;
+  --spacing-sender-max: 13rem;
+  --spacing-rail: 4.5rem;
+  --spacing-row: 2.5rem;
+  --spacing-row-tall: 4.5rem;
+  --spacing-compose-width: 33.75rem;
+  --spacing-compose-height: 32.5rem;
+  --spacing-app-header: 3rem;
+  --spacing-fab: 3.5rem;
+  --spacing-fab-gap: 1rem;
+  --spacing-fab-clearance: calc(var(--spacing-fab) + var(--spacing-fab-gap) * 2 + env(safe-area-inset-bottom));
+  --container-search: 45rem;
+  --radius-dialog: 1.75rem;
+  --text-title: 1.375rem;
+  --text-title--line-height: 1.75rem;
 
-  --color-accent-50: #eff6ff;
-  --color-accent-100: #dbeafe;
-  --color-accent-400: #60a5fa;
-  --color-accent-500: #3b82f6;
-  --color-accent-600: #2563eb;
-  --color-accent-700: #1d4ed8;
+  --color-neutral-50: #f8f9fa;
+  --color-neutral-100: #f1f3f4;
+  --color-neutral-200: #dadce0;
+  --color-neutral-300: #c4c7c5;
+  --color-neutral-400: #9aa0a6;
+  --color-neutral-500: #5f6368;
+  --color-neutral-600: #4a4e51;
+  --color-neutral-700: #3c4043;
+  --color-neutral-800: #444746;
+  --color-neutral-900: #1f1f1f;
+  --color-neutral-950: #131314;
 
-  --color-error: #dc2626;
+  --color-accent-50: #ecf3fe;
+  --color-accent-100: #d3e3fd;
+  --color-accent-400: #a8c7fa;
+  --color-accent-600: #0b57d0;
+  --color-accent-700: #0842a0;
+
+  --color-error: #b3261e;
+  --color-error-surface: #fce8e6;
+  --color-on-error: #ffffff;
+  --color-success: #146c2e;
+  --color-success-surface: #e6f4ea;
+  --color-warning: #b45309;
+  --color-warning-surface: #fef7e0;
+  --color-warning-ink: #5b3b00;
+
+  --color-ink: #1f1f1f;
+  --color-ink-muted: #4a4e51;
+  --color-line: #dadce0;
+  --color-line-subtle: #f1f3f4;
+  --color-track: #dadce0;
+  --color-chip: #e8eaed;
+  --color-chip-hover: #dadce0;
+  --color-scrollbar: #c4c7c5;
+
+  --color-surface: #ffffff;
+  --color-surface-muted: #f2f6fc;
+  --color-surface-raised: #ffffff;
+  --color-paper: #ffffff;
+  --color-on-accent: #ffffff;
+  --color-on-avatar: #ffffff;
+  --color-scrim: rgb(32 33 36 / 0.32);
+
+  --color-canvas: #f6f8fc;
+  --color-selected: #d3e3fd;
+  --color-row-selected: #c2dbff;
+  --color-compose: #c2e7ff;
+  --color-on-compose: #001d35;
+  --color-compose-header: #f2f6fc;
+  --color-search: #eaf1fb;
+  --color-hover: rgb(31 31 31 / 0.08);
+  --color-outline: #747775;
+  --color-ring: #0b57d0;
+  --color-inverse-surface: #303030;
+  --color-inverse-ink: #f2f2f2;
+
+  --shadow-row-hover: inset 1px 0 0 #dadce0, inset -1px 0 0 #dadce0, 0 1px 2px 0 rgb(60 64 67 / 0.3), 0 1px 3px 1px rgb(60 64 67 / 0.15);
+  --shadow-menu: 0 1px 2px 0 rgb(60 64 67 / 0.3), 0 2px 6px 2px rgb(60 64 67 / 0.15);
+  --shadow-search: 0 1px 1px 0 rgb(65 69 73 / 0.3), 0 1px 3px 1px rgb(65 69 73 / 0.15);
+
+  --color-chart-received: #257de0;
+  --color-chart-received-soft: #cce3fd;
+  --color-chart-sent: #d9541a;
+  --color-chart-grid: #e7e7e7;
+  --color-chart-baseline: #c2c2c2;
+}
+
+@theme inline {
+  --color-accent-500: var(--color-accent-600);
+  --color-error-ink: var(--color-error);
+  --color-inverse-action: var(--color-accent-400);
+}
+
+@utility max-h-dialog {
+  max-height: 80dvh;
+}
+
+@utility focus-on-inverse {
+  --color-ring: var(--color-accent-400);
+}
+
+:root {
+  color-scheme: light;
 }
 
 body {
   margin: 0;
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
-  background: var(--color-neutral-50);
-  color: var(--color-neutral-900);
+  background: var(--color-canvas);
+  color: var(--color-ink);
 }
 
-.dark body {
-  background: var(--color-neutral-950);
-  color: var(--color-neutral-100);
+.dark {
+  color-scheme: dark;
+  --color-neutral-100: #e3e3e3;
+  --color-neutral-400: #c4c7c5;
+  --color-neutral-500: #c4c7c5;
+  --color-accent-600: #a8c7fa;
+  --color-accent-700: #d3e3fd;
+  --color-error: #f2b8b5;
+  --color-error-surface: #3b1513;
+  --color-on-error: #601410;
+  --color-success: #6dd58c;
+  --color-success-surface: #12301c;
+  --color-warning: #fbbf24;
+  --color-warning-surface: #2b1d08;
+  --color-warning-ink: #fde68a;
+  --color-ink: #e3e3e3;
+  --color-ink-muted: #c4c7c5;
+  --color-line: #444746;
+  --color-line-subtle: #2a2b2e;
+  --color-track: #444746;
+  --color-chip: #3c4043;
+  --color-chip-hover: #4a4e51;
+  --color-scrollbar: #3c4043;
+  --color-surface: #2d2e30;
+  --color-surface-muted: #282a2c;
+  --color-surface-raised: #353739;
+  --color-on-accent: #062e6f;
+  --color-scrim: rgb(0 0 0 / 0.5);
+  --color-canvas: #1f1f1f;
+  --color-selected: #004a77;
+  --color-row-selected: #004a77;
+  --color-compose: #004a77;
+  --color-on-compose: #c2e7ff;
+  --color-compose-header: #404040;
+  --color-search: #303134;
+  --color-hover: rgb(227 227 227 / 0.08);
+  --color-outline: #8e918f;
+  --color-ring: #a8c7fa;
+  --color-inverse-surface: #444746;
+  --color-inverse-ink: #e3e3e3;
+  --shadow-row-hover: inset 1px 0 0 #444746, inset -1px 0 0 #444746, 0 1px 2px 0 rgb(0 0 0 / 0.6), 0 1px 3px 1px rgb(0 0 0 / 0.3);
+  --shadow-menu: 0 0 0 1px #444746, 0 4px 8px 3px rgb(0 0 0 / 0.3);
+  --shadow-search: 0 1px 1px 0 rgb(0 0 0 / 0.6), 0 1px 3px 1px rgb(0 0 0 / 0.3);
+  --color-chart-received: #338ced;
+  --color-chart-received-soft: #0e3d7e;
+  --color-chart-sent: #e76624;
+  --color-chart-grid: #303030;
+  --color-chart-baseline: #474747;
 }
 
-button:not(:disabled) {
-  cursor: pointer;
+@media (prefers-contrast: more) {
+  :root {
+    --color-accent-600: #0842a0;
+  }
+
+  .dark {
+    --color-accent-600: #a8c7fa;
+  }
 }
 
-:focus-visible {
-  outline: 2px solid var(--color-accent-500);
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-sonner-toaster],
+  [data-sonner-toaster] [data-sonner-toast],
+  [data-sonner-toaster] [data-sonner-toast] > * {
+    transition: opacity 150ms !important;
+  }
+}
+
+@layer base {
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-ring);
+    outline-offset: -2px;
+  }
+
+  [role="separator"]:focus-visible {
+    outline-offset: 0;
+  }
+}
+
+[data-sonner-toast]:focus-visible {
+  outline: 2px solid var(--color-accent-400);
   outline-offset: -2px;
 }
 
-::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+[data-sonner-toast][data-covers-focus] {
+  visibility: hidden;
 }
 
-::-webkit-scrollbar-thumb {
-  background: var(--color-neutral-300);
-  border-radius: 4px;
-}
-
-.dark ::-webkit-scrollbar-thumb {
-  background: var(--color-neutral-700);
-}
-
-.email-body {
-  font-size: 14px;
-  line-height: 1.6;
-  overflow-wrap: anywhere;
-}
-
-.email-body a {
-  color: var(--color-accent-600);
-  text-decoration: underline;
-}
-
-.dark .email-body a {
-  color: var(--color-accent-400);
-}
-
-.email-body p {
-  margin: 0 0 1em;
-}
-
-.email-body ul,
-.email-body ol {
-  margin: 0 0 1em;
-  padding-left: 1.5em;
-}
-
-.email-body ul {
-  list-style: disc;
-}
-
-.email-body ol {
-  list-style: decimal;
-}
-
-.email-body blockquote {
-  margin: 1em 0;
-  padding-left: 1em;
-  border-left: 3px solid var(--color-neutral-300);
-  color: var(--color-neutral-500);
-}
-
-.email-body pre,
-.email-body code {
-  font-family: var(--font-mono);
-  font-size: 0.9em;
-  background: var(--color-neutral-100);
-}
-
-.dark .email-body pre,
-.dark .email-body code {
-  background: var(--color-neutral-800);
-}
-
-.email-body pre {
-  padding: 0.75em;
-  overflow-x: auto;
-}
-
-.email-body img {
-  max-width: 100%;
-  height: auto;
-}
-
-.email-body table {
-  border-collapse: collapse;
-  max-width: 100%;
-}
-
-.email-body td,
-.email-body th {
-  padding: 0.25em 0.5em;
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-scrollbar) transparent;
 }

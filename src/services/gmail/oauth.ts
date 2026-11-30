@@ -1,66 +1,88 @@
 import { OAUTH_SCOPE } from './types';
 
-/**
- * Get the OAuth URL for authentication
- */
-export function getAuthUrl(
-  clientId: string,
-  redirectUri: string,
-  state?: string
-): string {
-  const params = new URLSearchParams({
-    client_id: clientId,
-    redirect_uri: redirectUri,
-    response_type: 'code',
-    scope: OAUTH_SCOPE,
-    access_type: 'offline',
-    prompt: 'consent',
-  });
+const GIS_SCRIPT_URL = 'https://accounts.google.com/gsi/client';
 
-  if (state) {
-    params.append('state', state);
+export const TOKEN_ERROR = {
+  scriptUnavailable: 'gis_unavailable',
+  notConfigured: 'oauth_not_configured',
+  scopeDeclined: 'scope_not_granted',
+  timedOut: 'timed_out',
+  accessDenied: 'access_denied',
+} as const;
+
+export type TokenPrompt = '' | 'select_account';
+
+export type TokenRequest = { prompt: TokenPrompt; loginHint?: string; timeoutMs?: number };
+
+class OAuthTokenError extends Error {
+  name = 'OAuthTokenError';
+
+  constructor(readonly code: string) {
+    super(`Google token request failed (${code})`);
   }
-
-  return `https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`;
 }
 
-type TokenResponse = {
-  access_token: string;
-  refresh_token?: string;
-  expires_in: number;
+export const tokenErrorCode = (error: unknown): string | null => (error instanceof OAuthTokenError ? error.code : null);
+
+export const getClientId = (): string => process.env.NEXT_PUBLIC_GMAIL_CLIENT_ID || '';
+
+export const isOAuthConfigured = (): boolean => getClientId() !== '';
+
+let scriptLoad: Promise<GoogleOAuth2> | null = null;
+
+const loadedOAuth2 = (): GoogleOAuth2 | undefined => window.google?.accounts?.oauth2;
+
+const injectScript = (): Promise<GoogleOAuth2> =>
+  new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    script.src = GIS_SCRIPT_URL;
+    script.async = true;
+    script.onload = () => {
+      const oauth2 = loadedOAuth2();
+      if (oauth2) resolve(oauth2);
+      else reject(new OAuthTokenError(TOKEN_ERROR.scriptUnavailable));
+    };
+    script.onerror = () => reject(new OAuthTokenError(TOKEN_ERROR.scriptUnavailable));
+    document.head.append(script);
+  });
+
+export const loadGoogleIdentity = (): Promise<GoogleOAuth2> => {
+  const ready = loadedOAuth2();
+  if (ready) return Promise.resolve(ready);
+  scriptLoad ??= injectScript().catch((error: unknown) => {
+    scriptLoad = null;
+    throw error;
+  });
+  return scriptLoad;
 };
 
-async function requestTokens(
-  body: Record<string, string>,
-  failure: string
-): Promise<TokenResponse> {
-  const response = await fetch('/api/auth/token', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
+export const requestAccessToken = async ({ prompt, loginHint, timeoutMs }: TokenRequest): Promise<string> => {
+  if (!isOAuthConfigured()) throw new OAuthTokenError(TOKEN_ERROR.notConfigured);
+  const oauth2 = await loadGoogleIdentity();
+
+  return new Promise<string>((resolve, reject) => {
+    const fail = (code: string): void => reject(new OAuthTokenError(code));
+    const timer = timeoutMs === undefined ? undefined : setTimeout(() => fail(TOKEN_ERROR.timedOut), timeoutMs);
+    const settle = (): void => clearTimeout(timer);
+
+    oauth2
+      .initTokenClient({
+        client_id: getClientId(),
+        scope: OAUTH_SCOPE,
+        prompt,
+        login_hint: loginHint,
+        callback: (response) => {
+          settle();
+          if (response.error) return fail(response.error);
+          if (!response.access_token) return fail(TOKEN_ERROR.accessDenied);
+          if (!oauth2.hasGrantedAllScopes(response, OAUTH_SCOPE)) return fail(TOKEN_ERROR.scopeDeclined);
+          resolve(response.access_token);
+        },
+        error_callback: (error) => {
+          settle();
+          fail(error.type);
+        },
+      })
+      .requestAccessToken();
   });
-
-  if (!response.ok) {
-    const error = await response.text();
-    throw new Error(`${failure}: ${error}`);
-  }
-
-  return response.json();
-}
-
-export function exchangeCodeForToken(
-  code: string,
-  redirectUri: string
-): Promise<TokenResponse> {
-  return requestTokens(
-    { grant_type: 'authorization_code', code, redirect_uri: redirectUri },
-    'Token exchange failed'
-  );
-}
-
-export function refreshToken(refreshToken: string): Promise<TokenResponse> {
-  return requestTokens(
-    { grant_type: 'refresh_token', refresh_token: refreshToken },
-    'Token refresh failed'
-  );
-}
+};

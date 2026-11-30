@@ -1,0 +1,59 @@
+@font-face {
+  font-family: "Fraunces Display";
+  src: url("/landing/fonts/fraunces-latin-wght.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: optional;
+}
+
+.landing {
+  color-scheme: light;
+  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 24px; --space-6: 40px; --space-7: 64px; --space-8: 96px;
+  --text-sm: 0.875rem; --text-md: 1.0625rem; --text-lead: 1.25rem;
+  --text-hero: clamp(2.25rem, 0.6rem + 3.4vw, 4rem);
+  --text-section: clamp(2rem, 1rem + 2.6vw, 3.5rem);
+  --text-feature: clamp(1.875rem, 1rem + 2vw, 2.75rem);
+  --text-statement: clamp(2.75rem, 1rem + 6.5vw, 7.5rem);
+  --text-prompt: clamp(1.5rem, 1rem + 1.6vw, 2.25rem);
+  --text-title: clamp(1.25rem, 0.8rem + 0.7vw, 1.625rem);
+  --nav-height: 56px; --container: 1200px; --gutter: 24px; --section-gap: 112px;
+  --edge: max(var(--gutter), calc((100% - var(--container)) / 2));
+
+  --paper: #f6f1e7; --paper-2: #efe8da; --card: #fbf8f1;
+  --ink: #231f1a; --ink-2: #4a443b; --muted: #62594d;
+  --rule: #ddd3c0; --rule-2: #c4b8a0; --tint: rgb(35 31 26 / 0.06);
+  --accent: var(--color-accent-600); --accent-hover: var(--color-accent-700); --accent-ink: var(--color-on-accent);
+  --marigold: #f0c36a; --marigold-ink: #231f1a;
+  --glow: rgb(240 195 106 / 0.3);
+  --sheet-marigold: #f0c36a; --sheet-blue: #7d9fe8; --sheet-ink: #3a342b;
+  --hue-coral: #d97757; --hue-blue: #5b8def; --hue-amber: #e0a82e; --hue-green: #4fa37a;
+  --tint-on-dark: rgb(255 255 255 / 0.08); --tint-on-color: rgb(0 0 0 / 0.06);
+  --dur-micro: 200ms; --dur-press: 120ms; --dur-enter: 800ms; --pill-range: 96px;
+  --window-line: rgb(35 31 26 / 0.14);
+  --shadow-window: 0 1px 2px rgb(35 31 26 / 0.08), 0 18px 40px -16px rgb(35 31 26 / 0.28);
+  --shadow-nav: 0 1px 2px rgb(35 31 26 / 0.06), 0 6px 20px rgb(35 31 26 / 0.1);
+  --dark-bg: #231f1a; --dark-ink: #f6f1e7; --dark-ink-2: #ded4c2; --dark-muted: #c2b8a4; --dark-rule: #4a4338; --dark-card: #2d2822;
+  --color-bg: #f0c36a; --color-ink: #231f1a; --color-ink-2: #3f3418; --color-muted: #4d3f1a; --color-rule: rgb(35 31 26 / 0.28); --color-card: #fbf3dc;
+  --font-display: var(--font-sans, ui-sans-serif, system-ui, sans-serif);
+  --font-serif: "Fraunces Display", "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  --font-mono-stack: var(--font-mono, ui-monospace, monospace);
+  --radius-pill: 999px; --radius-chip: 12px; --radius-key: 8px; --tap: 44px; --radius-window: 20px; --radius-sheet: 28px; --radius-code: 12px;
+  --tracking-display: -0.025em;
+  --ease: cubic-bezier(0.4, 0, 0.2, 1);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.dark .landing {
+  color-scheme: dark;
+  --paper: #100e0b; --paper-2: #1b1814; --card: #2a251f;
+  --ink: #f3ece0; --ink-2: #d5cbb9; --muted: #b3a893;
+  --rule: #3a342b; --rule-2: #544c3f; --tint: rgb(243 236 224 / 0.08);
+  --marigold: #8a6420; --marigold-ink: #fbf3e0;
+  --glow: rgb(138 100 32 / 0.32);
+  --sheet-marigold: #6b4d18; --sheet-blue: #2d4685; --sheet-ink: #3a342b;
+  --window-line: rgb(243 236 224 / 0.16);
+  --shadow-window: 0 1px 2px rgb(0 0 0 / 0.4), 0 24px 48px -16px rgb(0 0 0 / 0.6);
+  --shadow-nav: 0 1px 2px rgb(0 0 0 / 0.4), 0 6px 20px rgb(0 0 0 / 0.4);
+  --dark-bg: #0a0907; --dark-ink: #f3ece0; --dark-ink-2: #d5cbb9; --dark-muted: #b3a893; --dark-rule: #3a342b; --dark-card: #1b1814;
+  --color-bg: #4b3716; --color-ink: #fbf3e0; --color-ink-2: #ecdfc2; --color-muted: #e0d3b8; --color-rule: rgb(251 243 224 / 0.3); --color-card: #2f2410;
+}

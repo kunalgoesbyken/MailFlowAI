@@ -35,6 +35,8 @@ dist-ssr
 !package.json
 !tsconfig*.json
 !vercel.json
+!package-lock.json
+!evals/cases.json
 Claude.md
 .planning
 .agents
@@ -45,7 +47,6 @@ coverage
 *.timestamp-*
 test-results/
 junit.xml
-# __tests__/ and *.test.ts files no longer ignored
 .vercel
 .env*.local
 
@@ -53,3 +54,6 @@ junit.xml
 .agents/
 
 *.tsbuildinfo
+
+# Agent worktrees and local settings
+.claude/

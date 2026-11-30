@@ -27,7 +27,7 @@ function Calendar({
     <DayPicker
       showOutsideDays={showOutsideDays}
       className={cn(
-        "bg-white dark:bg-neutral-900 group/calendar p-4 [--cell-size:2rem] [[data-slot=card-content]_&]:bg-transparent [[data-slot=popover-content]_&]:bg-transparent rounded-2xl",
+        "bg-surface-raised group/calendar p-4 [--cell-size:2rem] [[data-slot=card-content]_&]:bg-transparent [[data-slot=popover-content]_&]:bg-transparent rounded-lg",
         String.raw`rtl:**:[.rdp-button_next>svg]:rotate-180`,
         String.raw`rtl:**:[.rdp-button_previous>svg]:rotate-180`,
         className
@@ -50,11 +50,11 @@ function Calendar({
           defaultClassNames.nav
         ),
         button_previous: cn(
-          "h-9 w-9 select-none p-0 aria-disabled:opacity-50 rounded-md hover:bg-neutral-100 dark:hover:bg-neutral-800 text-neutral-700 dark:text-neutral-300",
+          "size-9 select-none p-0 aria-disabled:opacity-50 rounded-md hover:bg-hover text-ink-muted pointer-coarse:size-11",
           defaultClassNames.button_previous
         ),
         button_next: cn(
-          "h-9 w-9 select-none p-0 aria-disabled:opacity-50 rounded-md hover:bg-neutral-100 dark:hover:bg-neutral-800 text-neutral-700 dark:text-neutral-300",
+          "size-9 select-none p-0 aria-disabled:opacity-50 rounded-md hover:bg-hover text-ink-muted pointer-coarse:size-11",
           defaultClassNames.button_next
         ),
         month_caption: cn(
@@ -66,24 +66,24 @@ function Calendar({
           defaultClassNames.dropdowns
         ),
         dropdown_root: cn(
-          "border-neutral-200 dark:border-neutral-700 relative rounded-md border",
+          "border-line relative rounded-md border",
           defaultClassNames.dropdown_root
         ),
         dropdown: cn(
-          "bg-white dark:bg-neutral-900 absolute inset-0 opacity-0",
+          "bg-surface-raised absolute inset-0 opacity-0",
           defaultClassNames.dropdown
         ),
         caption_label: cn(
-          "select-none font-semibold text-sm text-neutral-900 dark:text-white",
+          "select-none font-semibold text-sm text-ink",
           captionLayout === "label"
             ? "text-sm"
-            : "[&>svg]:text-neutral-500 dark:[&>svg]:text-neutral-400 flex h-9 items-center gap-1 rounded-md pl-3 pr-2 text-sm [&>svg]:size-4",
+            : "[&>svg]:text-ink-muted flex h-9 items-center gap-1 rounded-md pl-3 pr-2 text-sm [&>svg]:size-4",
           defaultClassNames.caption_label
         ),
         table: "w-full border-collapse",
         weekdays: cn("flex", defaultClassNames.weekdays),
         weekday: cn(
-          "text-neutral-500 dark:text-neutral-400 flex-1 select-none rounded-md text-[0.8rem] font-medium",
+          "text-ink-muted flex-1 select-none rounded-md text-xs font-medium",
           defaultClassNames.weekday
         ),
         week: cn("mt-2 flex w-full", defaultClassNames.week),
@@ -92,7 +92,7 @@ function Calendar({
           defaultClassNames.week_number_header
         ),
         week_number: cn(
-          "text-neutral-400 dark:text-neutral-500 select-none text-[0.8rem]",
+          "text-ink-muted select-none text-xs",
           defaultClassNames.week_number
         ),
         day: cn(
@@ -100,24 +100,24 @@ function Calendar({
           defaultClassNames.day
         ),
         range_start: cn(
-          "bg-accent text-white rounded-md",
+          "bg-accent-600 text-on-accent rounded-md",
           defaultClassNames.range_start
         ),
-        range_middle: cn("bg-accent/80 dark:bg-accent/60 text-white", defaultClassNames.range_middle),
+        range_middle: cn("bg-accent-600/80 text-on-accent", defaultClassNames.range_middle),
         range_end: cn(
-          "bg-accent text-white rounded-md",
+          "bg-accent-600 text-on-accent rounded-md",
           defaultClassNames.range_end
         ),
         today: cn(
-          "bg-neutral-100 dark:bg-neutral-800 text-neutral-900 dark:text-white rounded-md font-semibold [&[data-selected=true]]:bg-accent [&[data-selected=true]]:text-white",
+          "bg-hover text-ink rounded-md font-semibold [&[data-selected=true]]:bg-accent-600 [&[data-selected=true]]:text-on-accent",
           defaultClassNames.today
         ),
         outside: cn(
-          "text-neutral-200 dark:text-neutral-700 aria-selected:text-neutral-200 dark:aria-selected:text-neutral-700",
+          "text-ink-muted opacity-50 aria-selected:text-ink-muted",
           defaultClassNames.outside
         ),
         disabled: cn(
-          "text-neutral-200 dark:text-neutral-700 opacity-50",
+          "text-ink-muted opacity-50",
           defaultClassNames.disabled
         ),
         hidden: cn("invisible", defaultClassNames.hidden),
@@ -200,19 +200,13 @@ function CalendarDayButton({
       data-range-end={modifiers.range_end}
       data-range-middle={modifiers.range_middle}
       className={cn(
-        // Base styles - ensure proper text color in both modes
         "flex aspect-square h-auto w-full min-w-[--cell-size] flex-col gap-1 font-normal leading-none",
-        // Default state - explicit colors
-        "text-neutral-900 dark:text-neutral-100 hover:bg-neutral-100 dark:hover:bg-neutral-800",
-        // Selected single day
-        "data-[selected-single=true]:bg-accent-600 data-[selected-single=true]:text-white",
-        // Range styles
-        "data-[range-middle=true]:bg-accent/80 dark:data-[range-middle=true]:bg-accent/60 data-[range-middle=true]:text-white data-[range-middle=true]:hover:bg-accent dark:data-[range-middle=true]:hover:bg-accent/70",
-        "data-[range-start=true]:bg-accent-600 data-[range-start=true]:text-white",
-        "data-[range-end=true]:bg-accent-600 data-[range-end=true]:text-white",
-        // Focus ring
-        "group-data-[focused=true]/day:relative group-data-[focused=true]/day:z-10 group-data-[focused=true]/day:ring-2 group-data-[focused=true]/day:ring-accent-500/50",
-        // Text size - ensure visibility
+        "text-ink hover:bg-hover",
+        "data-[selected-single=true]:bg-accent-600 data-[selected-single=true]:text-on-accent",
+        "data-[range-middle=true]:bg-accent-600/80 data-[range-middle=true]:text-on-accent data-[range-middle=true]:hover:bg-accent-600",
+        "data-[range-start=true]:bg-accent-600 data-[range-start=true]:text-on-accent",
+        "data-[range-end=true]:bg-accent-600 data-[range-end=true]:text-on-accent",
+        "group-data-[focused=true]/day:relative group-data-[focused=true]/day:z-10 group-data-[focused=true]/day:ring-2 group-data-[focused=true]/day:ring-accent-600/50",
         "[&>span]:text-sm [&>span]:opacity-100 [&>span]:text-inherit",
         defaultClassNames.day,
         className
@@ -222,4 +216,4 @@ function CalendarDayButton({
   )
 }
 
-export { Calendar, CalendarDayButton }
+export { Calendar }

@@ -1,135 +1,59 @@
 import { createTokenError, logError } from './errors';
+import { local, session } from './safe-storage';
 
-export type TokenType = 'access' | 'refresh';
+export type TokenType = 'access';
 
-const STORAGE_KEYS = {
+type StoredField = TokenType | 'timestamp';
+
+const STORAGE_KEYS: Record<StoredField, string> = {
   access: 'gmail_access_token',
-  refresh: 'gmail_refresh_token',
   timestamp: 'gmail_token_timestamp',
-} as const;
+};
 
-export interface TokenStorage {
-  storeToken(type: TokenType, value: string): void;
-  getToken(type: TokenType): string | null;
-  setTimestamp(timestamp: number): void;
-  getTimestamp(): number | null;
-  clearAll(): void;
-}
-
-class SessionStorageTokenStorage implements TokenStorage {
-  storeToken(type: TokenType, value: string): void {
-    try {
-      sessionStorage.setItem(STORAGE_KEYS[type], value);
-    } catch (error) {
-      logError(createTokenError({ userMessage: `Failed to store ${type} token.`, originalError: error instanceof Error ? error : undefined }));
-    }
-  }
-
-  getToken(type: TokenType): string | null {
-    try {
-      return sessionStorage.getItem(STORAGE_KEYS[type]);
-    } catch (error) {
-      logError(createTokenError({ userMessage: `Failed to retrieve ${type} token.`, originalError: error instanceof Error ? error : undefined }));
-      return null;
-    }
-  }
-
-  setTimestamp(timestamp: number): void {
-    try {
-      sessionStorage.setItem(STORAGE_KEYS.timestamp, timestamp.toString());
-    } catch (error) {
-      logError(createTokenError({ userMessage: 'Failed to store token timestamp.', originalError: error instanceof Error ? error : undefined }));
-    }
-  }
-
-  getTimestamp(): number | null {
-    try {
-      const value = sessionStorage.getItem(STORAGE_KEYS.timestamp);
-      return value ? parseInt(value, 10) : null;
-    } catch (error) {
-      logError(createTokenError({ userMessage: 'Failed to retrieve token timestamp.', originalError: error instanceof Error ? error : undefined }));
-      return null;
-    }
-  }
-
-  clearAll(): void {
-    try {
-      sessionStorage.removeItem(STORAGE_KEYS.access);
-      sessionStorage.removeItem(STORAGE_KEYS.refresh);
-      sessionStorage.removeItem(STORAGE_KEYS.timestamp);
-    } catch (error) {
-      logError(createTokenError({ userMessage: 'Failed to clear tokens.', originalError: error instanceof Error ? error : undefined }));
-    }
-  }
-}
-
-const LEGACY_STORAGE_KEYS = {
+const LEGACY_STORAGE_KEYS: Record<StoredField, string> = {
   access: 'access_token',
-  refresh: 'refresh_token',
   timestamp: 'token_timestamp',
-} as const;
+};
 
-export function hasLegacyToken(): boolean {
-  try {
-    return (
-      localStorage.getItem(LEGACY_STORAGE_KEYS.access) !== null ||
-      localStorage.getItem(LEGACY_STORAGE_KEYS.refresh) !== null
-    );
-  } catch (error) {
-    logError(createTokenError({ userMessage: 'Failed to check for legacy tokens.', originalError: error instanceof Error ? error : undefined }));
-    return false;
+const SESSION_REFRESH_KEY = 'gmail_refresh_token';
+const LEGACY_REFRESH_KEY = 'refresh_token';
+
+const FIELDS = Object.keys(STORAGE_KEYS) as StoredField[];
+
+const write = (field: StoredField, value: string): void => {
+  if (!session.set(STORAGE_KEYS[field], value)) {
+    logError(createTokenError({ userMessage: `Failed to store the ${field} token.` }));
   }
-}
+};
 
-export function migrateToken(): void {
-  try {
-    const accessToken = localStorage.getItem(LEGACY_STORAGE_KEYS.access);
-    const refreshToken = localStorage.getItem(LEGACY_STORAGE_KEYS.refresh);
-    const timestamp = localStorage.getItem(LEGACY_STORAGE_KEYS.timestamp);
+const read = (field: StoredField): string | null => session.get(STORAGE_KEYS[field]);
 
-    if (accessToken) {
-      storage.storeToken('access', accessToken);
-      localStorage.removeItem(LEGACY_STORAGE_KEYS.access);
-    }
+export const storeToken = (type: TokenType, value: string): void => write(type, value);
 
-    if (refreshToken) {
-      storage.storeToken('refresh', refreshToken);
-      localStorage.removeItem(LEGACY_STORAGE_KEYS.refresh);
-    }
+export const getToken = (type: TokenType): string | null => read(type);
 
-    if (timestamp) {
-      storage.setTimestamp(parseInt(timestamp, 10));
-      localStorage.removeItem(LEGACY_STORAGE_KEYS.timestamp);
-    }
-  } catch (error) {
-    logError(createTokenError({ userMessage: 'Failed to migrate tokens.', originalError: error instanceof Error ? error : undefined }));
+export const setTimestamp = (timestamp: number): void => write('timestamp', String(timestamp));
+
+export const getTimestamp = (): number | null => {
+  const value = read('timestamp');
+  return value ? Number.parseInt(value, 10) : null;
+};
+
+export const clearAllTokens = (): void => FIELDS.forEach((field) => session.remove(STORAGE_KEYS[field]));
+
+const dropRefreshTokens = (): void => {
+  session.remove(SESSION_REFRESH_KEY);
+  local.remove(LEGACY_REFRESH_KEY);
+};
+
+const migrateLegacyTokens = (): void => {
+  for (const field of FIELDS) {
+    const value = local.get(LEGACY_STORAGE_KEYS[field]);
+    if (value === null) continue;
+    if (value) session.set(STORAGE_KEYS[field], value);
+    local.remove(LEGACY_STORAGE_KEYS[field]);
   }
-}
+};
 
-export const storage = new SessionStorageTokenStorage();
-
-if (typeof window !== 'undefined' && hasLegacyToken()) {
-  migrateToken();
-}
-
-export function storeToken(type: TokenType, value: string): void {
-  storage.storeToken(type, value);
-}
-
-export function getToken(type: TokenType): string | null {
-  return storage.getToken(type);
-}
-
-export function setTimestamp(timestamp: number): void {
-  storage.setTimestamp(timestamp);
-}
-
-export function getTimestamp(): number | null {
-  return storage.getTimestamp();
-}
-
-export function clearAllTokens(): void {
-  storage.clearAll();
-}
-
-export default storage;
+dropRefreshTokens();
+migrateLegacyTokens();
