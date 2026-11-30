@@ -795,7 +795,7 @@ export async function settle(page: Page): Promise<void> {
   });
 }
 
-async function waitForStartupNotice(page: Page): Promise<void> {
+export async function waitForStartupNotice(page: Page): Promise<void> {
   await expect(startupNotice(page)).toBeVisible();
   await expect(startupNotice(page)).toBeHidden({ timeout: 15_000 });
 }

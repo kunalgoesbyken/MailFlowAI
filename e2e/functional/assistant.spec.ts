@@ -10,6 +10,7 @@ import {
   creditsExhaustedResponse,
   creditsHeaders,
   detailHeading,
+  exitDemo,
   expect,
   fulfillStream,
   goTo,
@@ -157,8 +158,8 @@ test.describe('assistant panel', () => {
     await openAssistant(page);
     await ask(page, 'private question');
     await expect(assistantPanel(page).getByText('Secret answer')).toBeVisible();
-    await page.getByRole('button', { name: 'Exit demo' }).first().click();
-    await expect(page.getByRole('link', { name: 'Try the demo' }).first()).toBeVisible();
+    await closeAssistant(page);
+    await exitDemo(page);
     await openDemo(page);
     await openAssistant(page);
     await expect(assistantPanel(page).getByText('private question')).toHaveCount(0);

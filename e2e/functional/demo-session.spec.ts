@@ -3,14 +3,17 @@ import {
   DEMO_ACCOUNT,
   GROQ_KEY_HEADER,
   SANDBOX_SCRIPT_BLOCKED,
+  closeAssistant,
   creditsHeaders,
   emailRow,
+  exitDemo,
   expect,
   fulfillStream,
   goTo,
   hasSidebar,
   indexedDbNames,
   isDesktop,
+  landingLink,
   localStorageKeys,
   loadAllPages,
   mockAi,
@@ -28,17 +31,11 @@ import {
 } from '../fixtures';
 
 const MAX_BANNER_HEIGHT_PX = 64;
+const BANNER_LINK_MIN_WIDTH_PX = 640;
 const banner = (page: Page) => page.getByRole('status').filter({ hasText: "You're in the demo." });
-const landing = (page: Page) => page.getByRole('link', { name: 'Try the demo' }).first();
 const demoDatabase = (name: string): string => `${name}-demo`;
 const REMOTE_IMAGE_HOSTS = /^https?:\/\/([a-z0-9-]+\.)*billing-cloudnest\.example\//;
 const isDemoKey = (key: string): boolean => key.endsWith('-demo') || key.includes(DEMO_ACCOUNT);
-
-const exitDemo = async (page: Page): Promise<void> => {
-  await page.getByRole('button', { name: 'Exit demo' }).first().click();
-  await expect(page).toHaveURL((url) => url.pathname === '/');
-  await expect(landing(page)).toBeVisible();
-};
 
 const appDatabases = async (page: Page): Promise<string[]> =>
   (await indexedDbNames(page)).filter((name) => name.startsWith('mailflow-'));
@@ -46,8 +43,12 @@ const appDatabases = async (page: Page): Promise<string[]> =>
 const demoKeys = async (page: Page): Promise<string[]> => (await localStorageKeys(page)).filter(isDemoKey);
 
 test.describe('demo session', () => {
-  test('the banner says nothing is sent and links to the source safely', async ({ demoPage: page }) => {
+  test('the banner says nothing is sent', async ({ demoPage: page }) => {
     await expect(banner(page)).toContainText('Sample mailbox, nothing is sent.');
+  });
+
+  test('the banner links to the source safely', async ({ demoPage: page }) => {
+    test.skip((page.viewportSize()?.width ?? 0) < BANNER_LINK_MIN_WIDTH_PX, 'the source link is hidden on a phone to keep the banner one line');
     const source = banner(page).getByRole('link', { name: 'Open source on GitHub' });
     await expect(source).toHaveAttribute('target', '_blank');
     await expect(source).toHaveAttribute('rel', /noopener/);
@@ -94,7 +95,7 @@ test.describe('demo session', () => {
     await openEmail(page, 'Saturday hike?');
     await page.locator('#main-content').getByRole('button', { name: 'Archive', exact: true }).click();
     await exitDemo(page);
-    await landing(page).click();
+    await landingLink(page).click();
     await expect(emailRow(page, 'Saturday hike?')).toBeVisible({ timeout: 20_000 });
   });
 
@@ -173,6 +174,7 @@ test.describe('nothing from the demo is left behind after Exit demo', () => {
     const stored = await page.evaluate(() => JSON.stringify([...Object.entries(localStorage), ...Object.entries(sessionStorage)]));
     expect(stored).not.toMatch(/groq|credit/i);
     expect(aiCalls.filter((call) => GROQ_KEY_HEADER in call.headers)).toEqual([]);
+    await closeAssistant(page);
     await exitDemo(page);
     expect(await demoKeys(page)).toEqual([]);
     expect(await page.evaluate(() => Object.keys(localStorage).filter((key) => /groq/i.test(key)))).toEqual([]);

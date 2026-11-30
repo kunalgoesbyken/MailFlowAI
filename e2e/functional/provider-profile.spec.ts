@@ -8,9 +8,11 @@ import {
   demoProfileUrl,
   emailRow,
   emailRows,
+  exitDemo,
   expect,
   fillComposer,
   goTo,
+  landingLink,
   mockAi,
   openComposer,
   openDemo,
@@ -257,10 +259,9 @@ test.describe('switching back to the default profile', () => {
 
   test('Exit demo forgets the profile', async ({ page }) => {
     await openDemo(page, IMAP_URL);
-    await page.getByRole('button', { name: 'Exit demo' }).first().click();
-    await expect(page.getByRole('link', { name: 'Try the demo' }).first()).toBeVisible();
+    await exitDemo(page);
     expect(await page.evaluate(() => sessionStorage.getItem('mailflow-demo-provider'))).toBeNull();
-    await page.getByRole('link', { name: 'Try the demo' }).first().click();
+    await landingLink(page).click();
     await expect(emailRows(page).first()).toBeVisible({ timeout: 20_000 });
     await openEmail(page, THREAD_SUBJECT);
     await expect(articles(page)).toHaveCount(THREAD_LENGTH);

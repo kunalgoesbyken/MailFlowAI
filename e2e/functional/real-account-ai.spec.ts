@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { DEMO_HEADER, expect, goTo, mockAi, test, type AiCall } from '../fixtures';
+import { DEMO_HEADER, emailRows, expect, goTo, mockAi, test, type AiCall } from '../fixtures';
 import { installGoogleIdentity } from '../google-identity';
 import { LIVE_PATH, routeGmail, type MockMailbox } from '../layout/helpers';
 import { searchTranslation } from '../search-filters';
@@ -23,7 +23,7 @@ const signIn = async (page: Page): Promise<void> => {
   await page.route('**/api/setup', (route) => route.fulfill({ json: SETUP_READY }));
   await page.goto(LIVE_PATH);
   await page.getByRole('button', { name: 'Sign in with Google' }).click();
-  await expect(page.getByRole('complementary', { name: 'Mailboxes' })).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByRole('button', { name: new RegExp(`^Account: ${ACCOUNT}`) })).toBeVisible({ timeout: 20_000 });
 };
 
 const carriesNoCredentials = (call: AiCall | undefined): void => {
@@ -61,9 +61,9 @@ test.describe('AI requests from a real account', () => {
     expect(JSON.stringify(call?.body)).not.toContain('Private client work');
   });
 
-  test('the credits check carries no credentials either', async ({ page, aiCalls }) => {
+  test('signing in makes no AI request until the user asks for one', async ({ page, aiCalls }) => {
     await signIn(page);
-    await expect.poll(() => aiCalls.filter((call) => call.path === '/api/ai/credits').length).toBeGreaterThan(0);
-    for (const call of aiCalls) carriesNoCredentials(call);
+    await expect(emailRows(page).first()).toBeVisible();
+    expect(aiCalls).toEqual([]);
   });
 });

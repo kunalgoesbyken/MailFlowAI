@@ -316,6 +316,7 @@ test.describe('drafts never lose work', () => {
     await openEmail(page, HIKE);
     await footer(page).getByRole('button', { name: 'Reply', exact: true }).click();
     await closeComposer(page);
+    await main(page).getByRole('button', { name: 'Back' }).click();
     await openComposer(page);
     await composer(page).getByPlaceholder('Subject').fill('    ');
     await closeComposer(page);
@@ -333,6 +334,7 @@ test.describe('drafts never lose work', () => {
     await paletteOption(page, /^Forward/).first().click();
     await expect(composer(page).getByPlaceholder('Subject')).toHaveValue('Fwd: Saturday hike?');
     await expect(draftToast(page)).toBeVisible();
+    await closeComposer(page);
     await goTo(page, 'drafts');
     await expect(emailRow(page, 'Re: Saturday hike?')).toHaveCount(1);
   });

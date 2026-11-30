@@ -20,6 +20,7 @@ const SPOOFED_NAME = 'billing@cloudnest.example';
 
 const senderBox = (page: Page, email: string) => page.getByRole('checkbox', { name: `Select ${email}` });
 const senderRow = (page: Page, email: string) => senderBox(page, email).locator('..');
+const senderAction = (page: Page, name: string) => page.getByRole('tabpanel', { name: 'Senders' }).getByRole('button', { name, exact: true });
 const planDialog = (page: Page, title: string | RegExp) => page.getByRole('dialog', { name: title });
 
 const scan = async (page: Page): Promise<void> => {
@@ -103,7 +104,7 @@ test.describe('cleanup senders', () => {
   test('Cancel on the trash plan changes nothing', async ({ demoPage: page }) => {
     await scan(page);
     await senderBox(page, OAKLINE).check();
-    await page.getByRole('button', { name: 'Trash' }).click();
+    await senderAction(page, 'Trash').click();
     const plan = planDialog(page, 'Move to trash 3 messages?');
     await expect(plan).toContainText('Messages go to Trash, not permanent delete.');
     await plan.getByRole('button', { name: 'Cancel' }).click();

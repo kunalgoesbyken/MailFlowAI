@@ -14,6 +14,7 @@ import {
   sidebar,
   test,
   toast,
+  waitForStartupNotice,
 } from '../fixtures';
 import { hasSidebar, menuButton, openNavDrawer, paletteDialog, RAIL_WIDTH_PX } from '../layout/helpers';
 
@@ -215,6 +216,10 @@ test.describe('touch interaction', () => {
   test.describe('swipe on rows', () => {
     test.skip(({ browserName }) => browserName !== 'chromium', 'touch swipes are driven through the Chrome DevTools protocol');
 
+    test.beforeEach(async ({ demoPage: page }) => {
+      await waitForStartupNotice(page);
+    });
+
     test('a short swipe springs back and leaves the message where it was', async ({ demoPage: page }) => {
       const row = emailRow(page, HIKE);
       await swipeRow(page, row, SHORT_SWIPE_RATIO);
@@ -227,7 +232,7 @@ test.describe('touch interaction', () => {
       await swipeRow(page, emailRow(page, HIKE), COMMIT_SWIPE_RATIO);
       await expect(emailRow(page, HIKE)).toHaveCount(0);
       await expect(toast(page, 'Archived')).toBeVisible();
-      await toast(page, 'Archived').getByRole('button', { name: 'Undo' }).tap();
+      await toast(page, 'Archived').getByRole('button', { name: 'Undo' }).click();
       await expect(emailRow(page, HIKE)).toBeVisible();
     });
 
@@ -244,7 +249,8 @@ test.describe('touch interaction', () => {
       const finish = await holdDrag(page, row, (box?.width ?? 0) * SHORT_SWIPE_RATIO);
       const reveal = slidingLayer(row).locator('xpath=preceding-sibling::div[@aria-hidden="true"]');
       await expect(reveal).toBeVisible();
-      expect(await reveal.evaluate((element) => getComputedStyle(element).justifyContent)).toBe('flex-start');
+      const [icon, revealBox] = await Promise.all([reveal.locator('svg').boundingBox(), reveal.boundingBox()]);
+      expect((icon?.x ?? Number.POSITIVE_INFINITY) + (icon?.width ?? 0) / 2).toBeLessThan((revealBox?.x ?? 0) + (revealBox?.width ?? 0) / 2);
       await finish();
       await expect(reveal).toHaveCount(0);
     });

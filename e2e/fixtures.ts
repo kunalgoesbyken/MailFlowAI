@@ -1,7 +1,7 @@
 import { test as base, expect, type Locator, type Page, type Request, type Route } from '@playwright/test';
-import { assistantPanel, clickThemeToggle, composeDialog, hasSidebar, openNavDrawer, paletteDialog, sidebar, themeToggle } from './layout/helpers';
+import { assistantPanel, clickThemeToggle, closeAssistant, composeDialog, hasSidebar, openNavDrawer, paletteDialog, sidebar, themeToggle, waitForStartupNotice } from './layout/helpers';
 
-export { expect, assistantPanel, clickThemeToggle, hasSidebar, openNavDrawer, sidebar, themeToggle };
+export { expect, assistantPanel, clickThemeToggle, closeAssistant, hasSidebar, openNavDrawer, sidebar, themeToggle, waitForStartupNotice };
 
 export const DEMO_URL = '/app?demo=1';
 export const demoProfileUrl = (provider: string): string => `${DEMO_URL}&provider=${provider}`;
@@ -158,6 +158,14 @@ export const emailRow = (page: Page, text: string | RegExp): Locator => emailRow
 export const openDemo = async (page: Page, url: string = DEMO_URL): Promise<void> => {
   await page.goto(url);
   await expect(emailRows(page).first()).toBeVisible({ timeout: 20_000 });
+};
+
+export const landingLink = (page: Page): Locator => page.getByRole('link', { name: 'Try the demo' }).first();
+
+export const exitDemo = async (page: Page): Promise<void> => {
+  await page.getByRole('button', { name: 'Exit demo' }).first().click();
+  await expect(page).toHaveURL((url) => url.pathname === '/');
+  await expect(landingLink(page)).toBeVisible();
 };
 
 export const composer = composeDialog;

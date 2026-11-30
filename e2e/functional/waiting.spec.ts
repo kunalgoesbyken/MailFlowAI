@@ -8,11 +8,13 @@ import {
   expect,
   fillComposer,
   goTo,
+  hasSidebar,
   isDesktop,
   navButton,
   openComposer,
   openDemo,
   openEmail,
+  openNavDrawer,
   runCommand,
   sendComposer,
   test,
@@ -39,6 +41,7 @@ test.describe('waiting on reply', () => {
   });
 
   test('the due count shows on the Waiting navigation item', async ({ demoPage: page }) => {
+    if (!hasSidebar(page)) await openNavDrawer(page);
     await expect(navButton(page, 'waiting')).toContainText('1');
   });
 
