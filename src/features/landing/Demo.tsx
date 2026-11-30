@@ -67,8 +67,8 @@ export function Demo({ id, priority = false, className }: { id: DemoId; priority
   const phone = stageRect(spec.stage, 'phone');
   const style: CssVars = { '--sw': desktop?.width, '--sh': desktop?.height, '--psw': phone?.width, '--psh': phone?.height };
   return (
-    <div className={cn('demo-frame', className)} data-demo={id} ref={stageRef}>
-      <div className="demo" style={style}>
+    <div className={cn('demo-frame', className)} ref={stageRef}>
+      <div className="demo" data-demo={id} style={style}>
         <div className="demo__shots" data-fade={spec.fade.desktop.join(' ')} data-fade-phone={spec.fade.phone.join(' ')}>
           {spec.layers.map((layer, index) =>
             layer.kind === 'shot' ? <ShotLayerView key={index} spec={spec} layer={layer} index={index} priority={priority} desktop={desktop} phone={phone} /> : null,

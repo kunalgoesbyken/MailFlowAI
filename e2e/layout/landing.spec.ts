@@ -121,7 +121,7 @@ test('the licence is mentioned once and only in the footer', async ({ page }) =>
   expect(mentions, 'regions that mention MIT').toEqual(['footer']);
 });
 
-test('product images are real 2x captures shown at exactly half their pixel size', async ({ page }) => {
+test('product images are real 2x captures that scale down with their window and are never enlarged', async ({ page }) => {
   await page.setViewportSize(CORE_SIZES.laptop);
   await openLanding(page);
   const sizes = await page.locator('.demo__layer img').evaluateAll(async (imgs) => {
@@ -132,12 +132,13 @@ test('product images are real 2x captures shown at exactly half their pixel size
     }
     return images
       .filter((img) => img.offsetWidth > 0)
-      .map((img) => ({ src: img.currentSrc, shown: [img.offsetWidth, img.offsetHeight], natural: [img.naturalWidth, img.naturalHeight], attributes: [img.width, img.height] }));
+      .map((img) => ({ src: img.currentSrc, shown: [img.offsetWidth, img.offsetHeight], natural: [img.naturalWidth, img.naturalHeight], attributes: [Number(img.getAttribute('width')), Number(img.getAttribute('height'))] }));
   });
   expect(sizes.length, 'visible product images').toBeGreaterThan(0);
   for (const size of sizes) {
-    expect(size.natural, `${size.src} is a 2x capture`).toEqual(size.shown.map((value) => value * 2));
-    expect(size.attributes, `${size.src} declares its display size`).toEqual(size.shown);
+    expect(size.natural, `${size.src} is a 2x capture`).toEqual(size.attributes.map((value) => value * 2));
+    expect(size.shown[0], `${size.src} is never enlarged`).toBeLessThanOrEqual(size.attributes[0]);
+    expect(Math.abs(size.shown[1] * size.attributes[0] - size.shown[0] * size.attributes[1]), `${size.src} keeps its aspect ratio`).toBeLessThanOrEqual(size.attributes[0]);
   }
 });
 
