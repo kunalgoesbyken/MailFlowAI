@@ -1,4 +1,4 @@
-import type { Device, ShotId, StageId } from './shots';
+import { shotOf, stageSize, type Device, type ShotId, type Size, type StageId } from './shots';
 import { EASE, type Beat, type Pose } from './timeline';
 
 type Anchored = { origin?: string };
@@ -9,6 +9,8 @@ type KeysLayer = { kind: 'keys'; keys: readonly string[]; beats: readonly Beat[]
 export type DemoLayer = ShotLayer | CursorLayer | KeysLayer;
 export type Edge = 'top' | 'right' | 'bottom' | 'left';
 export type DemoSpec = { id: string; stage: StageId; duration: number; fade: Record<Device, readonly Edge[]>; layers: readonly DemoLayer[] };
+
+export const boxOf = (spec: DemoSpec, layer: DemoLayer): Size => (layer.kind === 'shot' ? shotOf(layer.desktop).crop : stageSize(spec.stage));
 
 const HIDDEN: Pose = { opacity: 0 };
 const STILL: readonly Beat[] = [];
@@ -32,7 +34,7 @@ const triage: DemoSpec = {
   id: 'triage',
   stage: 'hero',
   duration: 9,
-  fade: { desktop: ['right', 'bottom'], phone: ['bottom'] },
+  fade: { desktop: [], phone: ['bottom'] },
   layers: [
     base('hero-unsorted', 'hero-unsorted-phone'),
     {
@@ -40,16 +42,16 @@ const triage: DemoSpec = {
       desktop: 'hero-sorting',
       end: HIDDEN,
       beats: [
-        { at: 0, pose: { opacity: 0, scale: 0.8 } },
-        { at: 0.8, pose: {}, ease: EASE.pop },
-        { at: 1.18, pose: { opacity: 1, scale: 1 } },
-        { at: 3.3, pose: {}, ease: EASE.exit },
-        { at: 3.55, pose: { opacity: 0, scale: 0.85 } },
+        { at: 0, pose: { opacity: 0 } },
+        { at: 0.8, pose: {}, ease: EASE.smooth },
+        { at: 1.18, pose: { opacity: 1 } },
+        { at: 3.3, pose: {}, ease: EASE.smooth },
+        { at: 3.55, pose: { opacity: 0 } },
       ],
     },
     {
       kind: 'shot',
-      desktop: 'hero-sorted-tabs',
+      desktop: 'hero-sorted',
       phone: 'hero-sorted-phone',
       end: {},
       beats: [
@@ -74,10 +76,10 @@ const triage: DemoSpec = {
       ],
     },
     cursor([
-      { at: 0, pose: { opacity: 0, x: 640, y: 430 } },
-      ...glide(4, 4.9, { x: 440, y: 92 }),
-      ...press(5, { x: 440, y: 92 }),
-      { at: 6, pose: { x: 520, y: 220 }, ease: EASE.smooth },
+      { at: 0, pose: { opacity: 0, x: 760, y: 480 } },
+      ...glide(4, 4.9, { x: 468, y: 92 }),
+      ...press(5, { x: 468, y: 92 }),
+      { at: 6, pose: { x: 640, y: 240 }, ease: EASE.smooth },
       { at: 6.4, pose: { opacity: 0 } },
     ]),
   ],
@@ -163,7 +165,7 @@ const palette: DemoSpec = {
   id: 'palette',
   stage: 'palette',
   duration: 7,
-  fade: { desktop: ['top', 'right', 'bottom', 'left'], phone: [] },
+  fade: { desktop: ['top', 'right', 'bottom'], phone: [] },
   layers: [
     base('palette-base'),
     {
@@ -193,7 +195,7 @@ const palette: DemoSpec = {
     {
       kind: 'keys',
       keys: ['Ctrl', 'K'],
-      end: HIDDEN,
+      end: {},
       beats: [
         { at: 0, pose: { opacity: 0, scale: 0.7 } },
         { at: 0.3, pose: {}, ease: EASE.pop },

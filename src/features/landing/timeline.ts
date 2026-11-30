@@ -1,3 +1,5 @@
+import type { Size } from './shots';
+
 export type Inset = { top: number; right: number; bottom: number; left: number };
 export type Pose = { opacity?: number; x?: number; y?: number; scale?: number; clip?: Partial<Inset> };
 export type Beat = { at: number; pose: Pose; ease?: string };
@@ -25,24 +27,26 @@ const merge = (base: ResolvedPose, pose: Pose): ResolvedPose => ({
   clip: { ...base.clip, ...pose.clip },
 });
 
-export const poseStyle = (pose: ResolvedPose): PoseStyle => ({
+export const percentOf = (value: number, total: number): string => `${(value / total) * 100}%`;
+
+export const poseStyle = (pose: ResolvedPose, box: Size): PoseStyle => ({
   opacity: String(pose.opacity),
-  transform: `translate(${pose.x}px, ${pose.y}px) scale(${pose.scale})`,
+  transform: `translate(${percentOf(pose.x, box.width)}, ${percentOf(pose.y, box.height)}) scale(${pose.scale})`,
   clipPath: `inset(${pose.clip.top}% ${pose.clip.right}% ${pose.clip.bottom}% ${pose.clip.left}%)`,
 });
 
 export const resolvePose = (pose: Pose): ResolvedPose => merge(REST_POSE, pose);
 
-export const toKeyframes = (duration: number, beats: readonly Beat[]): Keyframe[] => {
+export const toKeyframes = (duration: number, beats: readonly Beat[], box: Size): Keyframe[] => {
   const frames: Keyframe[] = [];
   let current = REST_POSE;
   let first: ResolvedPose | null = null;
   for (const beat of beats) {
     current = merge(current, beat.pose);
     first ??= current;
-    frames.push({ offset: Math.min(beat.at / duration, 1), easing: beat.ease ?? EASE.linear, ...poseStyle(current) });
+    frames.push({ offset: Math.min(beat.at / duration, 1), easing: beat.ease ?? EASE.linear, ...poseStyle(current, box) });
   }
   const last = frames[frames.length - 1];
-  if (first && last && last.offset !== 1) frames.push({ offset: 1, ...poseStyle(first) });
+  if (first && last && last.offset !== 1) frames.push({ offset: 1, ...poseStyle(first, box) });
   return frames;
 };

@@ -101,14 +101,13 @@ test('landing tap targets are at least 44px on a phone', async ({ page }) => {
   expect(await probe.tapTargets(page, TOUCH_TARGET_PX), 'undersized landing targets').toEqual([]);
 });
 
-const REPO_DOCS_PATH = '/kunalgoesbyken/MailFlowAI/tree/main/docs';
+const DOCS_PATH = '/docs';
 
-test('the nav and the footer both link to the repository docs', async ({ page }) => {
+test('the nav and the footer both link to the docs on this site', async ({ page }) => {
   await page.setViewportSize(CORE_SIZES.laptop);
   await openLanding(page);
   for (const region of [page.getByRole('navigation', { name: 'Primary' }), page.getByRole('contentinfo')]) {
-    const href = await region.getByRole('link', { name: 'Docs', exact: true }).getAttribute('href');
-    expect(new URL(href ?? '').pathname, 'docs link path').toBe(REPO_DOCS_PATH);
+    await expect(region.getByRole('link', { name: 'Docs', exact: true })).toHaveAttribute('href', DOCS_PATH);
   }
 });
 
@@ -121,7 +120,7 @@ test('the licence is mentioned once and only in the footer', async ({ page }) =>
   expect(mentions, 'regions that mention MIT').toEqual(['footer']);
 });
 
-test('product images are real 2x captures shown at exactly half their pixel size', async ({ page }) => {
+test('product images are real 2x captures that scale down with their window and are never enlarged', async ({ page }) => {
   await page.setViewportSize(CORE_SIZES.laptop);
   await openLanding(page);
   const sizes = await page.locator('.demo__layer img').evaluateAll(async (imgs) => {
@@ -132,12 +131,13 @@ test('product images are real 2x captures shown at exactly half their pixel size
     }
     return images
       .filter((img) => img.offsetWidth > 0)
-      .map((img) => ({ src: img.currentSrc, shown: [img.offsetWidth, img.offsetHeight], natural: [img.naturalWidth, img.naturalHeight], attributes: [img.width, img.height] }));
+      .map((img) => ({ src: img.currentSrc, shown: [img.offsetWidth, img.offsetHeight], natural: [img.naturalWidth, img.naturalHeight], attributes: [Number(img.getAttribute('width')), Number(img.getAttribute('height'))] }));
   });
   expect(sizes.length, 'visible product images').toBeGreaterThan(0);
   for (const size of sizes) {
-    expect(size.natural, `${size.src} is a 2x capture`).toEqual(size.shown.map((value) => value * 2));
-    expect(size.attributes, `${size.src} declares its display size`).toEqual(size.shown);
+    expect(size.natural, `${size.src} is a 2x capture`).toEqual(size.attributes.map((value) => value * 2));
+    expect(size.shown[0], `${size.src} is never enlarged`).toBeLessThanOrEqual(size.attributes[0]);
+    expect(Math.abs(size.shown[1] * size.attributes[0] - size.shown[0] * size.attributes[1]), `${size.src} keeps its aspect ratio`).toBeLessThanOrEqual(size.attributes[0]);
   }
 });
 

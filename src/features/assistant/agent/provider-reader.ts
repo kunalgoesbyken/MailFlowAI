@@ -3,20 +3,16 @@ import { senderWithAddress } from '@/lib/sender';
 import type { MailProvider } from '@/services/mail/ports';
 import { cleanedBody } from '@/features/voice/clean-body';
 import { MailboxReadError, READ_LIMITS, type EmailContent, type EmailSummary, type MailboxReader } from '../mailbox-reader';
+import { toIsoDate } from '../email-list/listed-email';
 import { sanitizeLine } from '../sanitize';
 import type { KnownEmails } from './known-emails';
-
-const dateOf = (email: Email): string => {
-  const time = new Date(email.date).getTime();
-  return Number.isNaN(time) ? '' : new Date(time).toISOString();
-};
 
 export const summarize = (email: Email): EmailSummary => ({
   id: email.id,
   threadId: email.threadId,
   from: sanitizeLine(senderWithAddress(email.from), READ_LIMITS.headerChars),
   subject: sanitizeLine(email.subject, READ_LIMITS.headerChars),
-  date: dateOf(email),
+  date: toIsoDate(email.date),
   snippet: sanitizeLine(email.snippet, READ_LIMITS.snippetChars),
   isUnread: email.isUnread,
 });

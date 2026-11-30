@@ -4,6 +4,7 @@ import { useLocalAi } from '@/features/local-ai/useLocalAi';
 import { Notice } from '@/components/ui/notice';
 import { useLocalAgent } from '../useLocalAgent';
 import { ActivityList } from './ActivityList';
+import { ListedEmails } from '../../email-list/ListedEmails';
 import { ProposalCard } from './ProposalCard';
 
 export function LocalAssistant() {
@@ -44,19 +45,21 @@ export function LocalAssistant() {
       onStop={agent.stop}
       onClear={agent.reset}
     >
-      {agent.entries.map((entry) =>
-        entry.kind === 'proposal' ? (
-          <ProposalCard
-            key={entry.id}
-            proposal={entry.proposal}
-            status={entry.status}
-            onApprove={() => void agent.approve(entry)}
-            onCancel={() => agent.cancel(entry)}
-          />
-        ) : (
-          <MessageBubble key={entry.id} role={entry.kind} text={entry.text} />
-        )
-      )}
+      {agent.entries.map((entry) => {
+        if (entry.kind === 'emails') return <ListedEmails key={entry.id} emails={entry.emails} />;
+        if (entry.kind === 'proposal') {
+          return (
+            <ProposalCard
+              key={entry.id}
+              proposal={entry.proposal}
+              status={entry.status}
+              onApprove={() => void agent.approve(entry)}
+              onCancel={() => agent.cancel(entry)}
+            />
+          );
+        }
+        return <MessageBubble key={entry.id} role={entry.kind} text={entry.text} />;
+      })}
     </ChatLayout>
   );
 }

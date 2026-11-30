@@ -24,6 +24,7 @@ const scripted = (steps: (AgentStep | Error)[], overrides: Partial<AgentDeps> = 
     propose: vi.fn(async () => ({ ok: true as const, proposal: proposal('p1') })),
     onProposal: vi.fn(),
     onActivity: vi.fn(),
+    show: vi.fn(() => []),
     ...overrides,
   };
   return { deps, seen };
@@ -34,7 +35,21 @@ const user: TranscriptEntry[] = [{ role: 'user', text: 'archive the Jira mail' }
 describe('runAgentTurn', () => {
   it('answers directly when the model replies', async () => {
     const { deps } = scripted([{ tool: 'reply', reply: 'Hello' }]);
-    await expect(runAgentTurn({ transcript: user, deps })).resolves.toEqual({ reply: 'Hello', proposals: [] });
+    await expect(runAgentTurn({ transcript: user, deps })).resolves.toEqual({ reply: 'Hello', proposals: [], emails: [] });
+  });
+
+  it('lists the emails the model asks to show next to its reply', async () => {
+    const listed = [{ id: 'a', sender: 'Leo', subject: 'Hike', date: '2026-11-29T08:00:00.000Z', isUnread: true }];
+    const { deps } = scripted([{ tool: 'reply', reply: 'One unread.', show: ['a', 'made-up'] }], { show: vi.fn(() => listed) });
+    const result = await runAgentTurn({ transcript: user, deps });
+    expect(deps.show).toHaveBeenCalledWith(['a', 'made-up']);
+    expect(result).toEqual({ reply: 'One unread.', proposals: [], emails: listed });
+  });
+
+  it('asks to show nothing when the model names no ids', async () => {
+    const { deps } = scripted([{ tool: 'reply', reply: 'Hi' }]);
+    await runAgentTurn({ transcript: user, deps });
+    expect(deps.show).toHaveBeenCalledWith([]);
   });
 
   it('runs read tools straight away and feeds the result back to the model', async () => {

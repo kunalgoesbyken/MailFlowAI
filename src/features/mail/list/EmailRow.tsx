@@ -116,7 +116,7 @@ export const EmailRow = memo(function EmailRow({ email, isSelected }: EmailRowPr
           />
         )}
 
-        <span className={ABOVE_OVERLAY}>
+        <span className={cn(ABOVE_OVERLAY, 'max-md:hidden')}>
           <CategoryMenu emailId={email.id} labels={email.labels} />
         </span>
 

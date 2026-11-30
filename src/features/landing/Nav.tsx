@@ -4,7 +4,9 @@ import { COMPACT_CTA_CLASS } from './cta';
 import { GitHubLink } from './GitHubLink';
 import { nav } from './content';
 
-export function Nav() {
+const hrefOf = (href: string, base: string): string => (href.startsWith('#') ? `${base}${href}` : href);
+
+export function Nav({ base = '' }: { base?: string }) {
   return (
     <header className="site-nav">
       <div className="container">
@@ -14,7 +16,7 @@ export function Nav() {
             <ul className="nav__links">
               {nav.links.map((link) => (
                 <li className="nav__text" key={link.href}>
-                  <a href={link.href}>{link.label}</a>
+                  <a href={hrefOf(link.href, base)}>{link.label}</a>
                 </li>
               ))}
               <li className="nav__github">

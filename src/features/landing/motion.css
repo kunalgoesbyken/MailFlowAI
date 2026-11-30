@@ -22,21 +22,9 @@
   @supports (animation-timeline: scroll()) {
     @keyframes nav-pill { from { border-color: transparent; background-color: transparent; box-shadow: none; } }
     .nav { animation: nav-pill linear both; animation-timeline: scroll(root); animation-range: 0 var(--pill-range); }
-
-    @keyframes window-settle { from { transform: translate(8%, -3vh); } to { transform: none; } }
-    .stage__window { animation: window-settle linear both; animation-timeline: scroll(root); animation-range: 0 100vh; }
-
-    @keyframes sheet-tuck { to { transform: translate(0, 0) rotate(0deg) scale(0.86); } }
-    @keyframes sheet-fade { to { opacity: 0; } }
-    .sheet { animation: sheet-tuck cubic-bezier(0.7, 0, 0.84, 0) both, sheet-fade linear both; animation-timeline: scroll(root), scroll(root); animation-range: 0 50vh, 60vh 80vh; }
-    .sheet--blue { animation-range: 6vh 56vh, 60vh 80vh; }
-    .sheet--ink { animation-range: 12vh 62vh, 60vh 80vh; }
   }
 
   @supports (animation-timeline: view()) {
-    @keyframes slide-under { to { transform: translateY(100%); } }
-    .statement__headline { animation: slide-under linear both; animation-timeline: view(); animation-range: cover 35% cover 80%; }
-
     @keyframes rise { from { opacity: 0; transform: translateY(24px); } }
     .reveal { animation: rise linear both; animation-timeline: view(); animation-range: entry 0% entry 60%; }
 
@@ -45,9 +33,5 @@
 
     @keyframes wordmark-in { from { opacity: 0; transform: translateY(24%); } }
     .foot__wordmark { animation: wordmark-in linear both; animation-timeline: view(); animation-range: entry 0% entry 100%; }
-
-    @media (min-width: 64rem) {
-      .rail { display: block; position: sticky; top: 7rem; }
-    }
   }
 }

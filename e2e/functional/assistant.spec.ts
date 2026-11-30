@@ -10,6 +10,7 @@ import {
   creditsExhaustedResponse,
   creditsHeaders,
   detailHeading,
+  emailRow,
   exitDemo,
   expect,
   fulfillStream,
@@ -32,6 +33,7 @@ import {
   type AiCall,
 } from '../fixtures';
 
+const HOUR_MS = 3_600_000;
 const DEMO_OFF = 'The demo assistant is turned off on this server.';
 const input = (page: Page) => assistantPanel(page).getByPlaceholder('Ask the assistant');
 const sendButton = (page: Page) => assistantPanel(page).getByRole('button', { name: 'Send', exact: true });
@@ -164,6 +166,170 @@ test.describe('assistant panel', () => {
     await openAssistant(page);
     await expect(assistantPanel(page).getByText('private question')).toHaveCount(0);
     await expect(assistantPanel(page).getByText('Secret answer')).toHaveCount(0);
+  });
+});
+
+const REPLY_TABLE = [
+  'Here are your unread emails:',
+  '',
+  '| Date (UTC) | From | Subject |',
+  '|---|---|---|',
+  '| 30 Nov 2026 03:02 | Shipyard CI | **Build #1882 failed** |',
+  '| 29 Nov 2026 08:00 | Leo Park | `Saturday hike?` [open](https://evil.example/x) |',
+  '',
+  '- first point',
+  '- second point',
+  '',
+  'Line one',
+  'Line two',
+].join('\n');
+
+const listedEmail = (id: string, sender: string, subject: string, hoursAgo: number, isUnread = true) => ({
+  id,
+  sender,
+  subject,
+  date: new Date(Date.now() - hoursAgo * HOUR_MS).toISOString(),
+  isUnread,
+});
+
+const emailList = (page: Page) => assistantPanel(page).getByRole('list', { name: 'Emails' });
+
+test.describe('assistant reply formatting', () => {
+  test('a markdown table in a reply renders as a scrollable table, never as raw pipes', async ({ demoPage: page, aiCalls }) => {
+    await mockChat(page, aiCalls, (route) => fulfillStream(route, uiStream(textChunks(REPLY_TABLE))));
+    await openAssistant(page);
+    await ask(page, 'Show my unread emails');
+    const panel = assistantPanel(page);
+    const table = panel.getByRole('table');
+    await expect(table).toBeVisible();
+    await expect(table.getByRole('columnheader')).toHaveText(['Date (UTC)', 'From', 'Subject']);
+    await expect(table.getByRole('row')).toHaveCount(3);
+    await expect(table.getByRole('cell', { name: 'Build #1882 failed' }).locator('strong')).toHaveCount(1);
+    await expect(table.locator('code')).toHaveText('Saturday hike?');
+    await expect(table.getByRole('cell').nth(5)).toContainText('open');
+    await expect(panel.locator('a')).toHaveCount(0);
+    await expect(panel.getByText(/\|/)).toHaveCount(0);
+    const overflow = await table.evaluate((element) => getComputedStyle(element.parentElement!).overflowX);
+    expect(overflow).toBe('auto');
+  });
+
+  test('lists, bold text and soft line breaks render as structure', async ({ demoPage: page, aiCalls }) => {
+    await mockChat(page, aiCalls, (route) => fulfillStream(route, uiStream(textChunks(REPLY_TABLE))));
+    await openAssistant(page);
+    await ask(page, 'anything');
+    const panel = assistantPanel(page);
+    await expect(panel.getByRole('listitem').filter({ hasText: /point$/ })).toHaveCount(2);
+    await expect(panel.getByText('Line one')).toHaveCSS('white-space', 'pre-line');
+    await expect(panel.getByText(/^- first/)).toHaveCount(0);
+    await expect(panel.getByText(/\*\*/)).toHaveCount(0);
+  });
+
+  test('a wide table stays inside the 360px panel and scrolls on its own', async ({ demoPage: page, aiCalls }) => {
+    const wide = ['| A | B | C | D | E |', '|---|---|---|---|---|', `| ${'x'.repeat(60)} | ${'y'.repeat(60)} | c | d | e |`].join('\n');
+    await mockChat(page, aiCalls, (route) => fulfillStream(route, uiStream(textChunks(wide))));
+    await openAssistant(page);
+    await ask(page, 'wide');
+    const panel = assistantPanel(page);
+    const table = panel.getByRole('table');
+    await expect(table).toBeVisible();
+    const fits = await table.evaluate((element) => {
+      const holder = element.parentElement!;
+      return { scrolls: holder.scrollWidth > holder.clientWidth, panelFits: holder.getBoundingClientRect().right <= document.documentElement.clientWidth };
+    });
+    expect(fits).toEqual({ scrolls: true, panelFits: true });
+  });
+});
+
+test.describe('assistant email lists', () => {
+  test('showEmails renders clickable rows with the sender name, bold subject and relative time', async ({ demoPage: page, aiCalls }) => {
+    const rows = [
+      listedEmail('demo-leo-hike', 'Leo Park', 'Saturday hike?', 2),
+      listedEmail('demo-hannah-1', 'Hannah Mercer', 'Quote for a new ordering site?', 30, false),
+    ];
+    await mockChat(page, aiCalls, (route) =>
+      fulfillStream(route, uiStream(toolChunks('showEmails', { emailIds: rows.map((row) => row.id) }, { ok: true, emails: rows })))
+    );
+    await openAssistant(page);
+    await ask(page, 'Show my unread emails');
+    const list = emailList(page);
+    await expect(list.getByRole('listitem')).toHaveCount(2);
+    const first = list.getByRole('listitem').first();
+    await expect(first).toContainText('Leo Park');
+    await expect(first).toContainText(/2 hours ago/);
+    await expect(first).not.toContainText('@');
+    await expect(first.getByText('Saturday hike?')).toHaveCSS('font-weight', '600');
+    await expect(first.getByRole('img', { name: 'Unread' })).toBeVisible();
+    await expect(list.getByRole('listitem').nth(1)).toContainText(/yesterday|1 day ago/);
+    await expect(list.getByRole('listitem').nth(1).getByRole('img', { name: 'Unread' })).toHaveCount(0);
+    await expect(assistantPanel(page).getByText(/\|/)).toHaveCount(0);
+  });
+
+  test('clicking a listed email opens it in the app', async ({ demoPage: page, aiCalls }) => {
+    const rows = [listedEmail('demo-leo-hike', 'Leo Park', 'Saturday hike?', 2)];
+    await mockChat(page, aiCalls, (route) =>
+      fulfillStream(route, uiStream(toolChunks('showEmails', { emailIds: ['demo-leo-hike'] }, { ok: true, emails: rows })))
+    );
+    await openAssistant(page);
+    await ask(page, 'show the hike mail');
+    await emailList(page).getByRole('button', { name: /Saturday hike\?/ }).click();
+    await expect(detailHeading(page, 'Saturday hike?')).toBeVisible();
+  });
+
+  test('a listed email that is not loaded in the mail list is fetched and opened', async ({ demoPage: page, aiCalls }) => {
+    const rows = [listedEmail('demo-bank', 'Bramblewood Credit Union', 'Your October statement is ready', 200)];
+    await mockChat(page, aiCalls, (route) =>
+      fulfillStream(route, uiStream(toolChunks('showEmails', { emailIds: ['demo-bank'] }, { ok: true, emails: rows })))
+    );
+    await expect(emailRow(page, /October statement/)).toHaveCount(0);
+    await openAssistant(page);
+    await ask(page, 'find the october statement');
+    await emailList(page).getByRole('button', { name: /October statement/ }).click();
+    await expect(detailHeading(page, 'Your October statement is ready')).toBeVisible();
+  });
+
+  test('text and the list keep the order the model produced them in', async ({ demoPage: page, aiCalls }) => {
+    const rows = [listedEmail('demo-leo-hike', 'Leo Park', 'Saturday hike?', 2)];
+    const chunks = [
+      { type: 'start', messageId: 'assistant-1' },
+      { type: 'start-step' },
+      { type: 'text-start', id: 'text-1' },
+      { type: 'text-delta', id: 'text-1', delta: 'You have 1 unread email.' },
+      { type: 'text-end', id: 'text-1' },
+      { type: 'tool-input-available', toolCallId: 'call-1', toolName: 'showEmails', input: { emailIds: ['demo-leo-hike'] } },
+      { type: 'tool-output-available', toolCallId: 'call-1', output: { ok: true, emails: rows } },
+      { type: 'finish-step' },
+      { type: 'finish' },
+    ];
+    await mockChat(page, aiCalls, (route) => fulfillStream(route, uiStream(chunks)));
+    await openAssistant(page);
+    await ask(page, 'unread?');
+    const text = assistantPanel(page).getByText('You have 1 unread email.');
+    await expect(text).toBeVisible();
+    const before = await text.evaluate((element, selector) => {
+      const list = document.querySelector(selector);
+      return !!list && !!(element.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING);
+    }, '[aria-label="Emails"]');
+    expect(before).toBe(true);
+  });
+
+  test('a malformed or failed showEmails result renders no rows and nothing breaks', async ({ demoPage: page, aiCalls }) => {
+    await mockChat(page, aiCalls, (route) =>
+      fulfillStream(route, uiStream(toolChunks('showEmails', { emailIds: ['made-up'] }, { ok: false, error: 'None of those ids are known.' })))
+    );
+    await openAssistant(page);
+    await ask(page, 'show something');
+    await expect(sendButton(page)).toBeVisible();
+    await expect(emailList(page)).toHaveCount(0);
+  });
+
+  test('listed senders and subjects are plain text, never markup', async ({ demoPage: page, aiCalls }) => {
+    const rows = [listedEmail('x1', '<img src=x onerror="window.__mfXss=1">', '**bold** <script>window.__mfXss=2</script>', 1)];
+    await mockChat(page, aiCalls, (route) => fulfillStream(route, uiStream(toolChunks('showEmails', { emailIds: ['x1'] }, { ok: true, emails: rows }))));
+    await openAssistant(page);
+    await ask(page, 'hostile');
+    await expect(emailList(page).getByRole('listitem')).toHaveCount(1);
+    await expect(assistantPanel(page).locator('img, script, strong')).toHaveCount(0);
+    expect(await xssMarker(page)).toBeNull();
   });
 });
 

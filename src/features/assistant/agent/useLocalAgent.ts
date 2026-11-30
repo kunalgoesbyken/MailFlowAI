@@ -10,6 +10,7 @@ import { openEmail } from '@/features/flow/open-email';
 import { ensureLocalAiReady } from '@/features/local-ai/store';
 import { isAbort } from '@/features/local-ai/errors';
 import { buildChatContext } from '../chat-request';
+import { MAX_LISTED_EMAILS, listedFromEmail } from '../email-list/listed-email';
 import { openReplyDraft } from '../app-tools';
 import { useAssistantContext } from '../useAssistantContext';
 import { applyProposal } from './apply';
@@ -60,7 +61,7 @@ export const useLocalAgent = () => {
         await ensureLocalAiReady();
         const context = buildChatContext(rawContext);
         const env: AgentEnv = { provider: getMailProvider, known: createKnownEmails(contextEmails(context)), ui: uiActions };
-        const { reply } = await runAgentTurn({
+        const { reply, emails } = await runAgentTurn({
           transcript: [...prior, { role: 'user', text }],
           signal: current.signal,
           deps: {
@@ -69,9 +70,11 @@ export const useLocalAgent = () => {
             propose: (tool, args) => proposeChange(env, tool, args),
             onProposal: (proposal) => useAgentSession.getState().addProposal(proposal),
             onActivity: (activity) => useAgentSession.getState().addActivity(activity),
+            show: (ids) => env.known.resolve(ids).emails.slice(0, MAX_LISTED_EMAILS).map(listedFromEmail),
           },
         });
         useAgentSession.getState().addMessage('assistant', reply);
+        if (emails.length > 0) useAgentSession.getState().addEmails(emails);
       } catch (error) {
         if (!isAbort(error) && !current.signal.aborted) useAgentSession.getState().setError(describeAiError(error));
       } finally {

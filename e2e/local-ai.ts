@@ -71,7 +71,7 @@ export const finishModelDownload = async (page: Page): Promise<void> => {
   await page.evaluate((key) => (window as unknown as Record<string, PageModel>)[key].release(), MODEL_KEY);
 };
 
-export const step = (value: { tool: string; args?: Record<string, unknown>; reply?: string }): string => JSON.stringify(value);
+export const step = (value: { tool: string; args?: Record<string, unknown>; reply?: string; show?: string[] }): string => JSON.stringify(value);
 
 const MODIFY_PATH = /\/messages\/(batchModify|[^/]+\/modify)$/;
 

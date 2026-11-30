@@ -1,4 +1,5 @@
 import type { SnoozeUntil } from '@/features/rules/schema';
+import type { ListedEmail } from '../email-list/listed-email';
 
 export const SNOOZE_UNTIL_LABEL: Record<SnoozeUntil, string> = {
   tomorrow: 'tomorrow',
@@ -21,6 +22,9 @@ export const ACTIVITY_TEXT = {
   navigate: 'Switched view',
   draftReply: 'Opened a reply draft for you to review',
 } as const;
+
+export const shownEmailsNote = (emails: ListedEmail[]): string =>
+  `The user was shown these emails as a list: ${emails.map(({ sender, subject }) => `${sender}: ${subject}`).join('; ')}`;
 
 export const NOTE_TEXT = {
   pending: 'The user has not decided on your proposed change yet.',

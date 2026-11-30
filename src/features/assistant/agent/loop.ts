@@ -6,6 +6,7 @@ import { REPLY_TOOL, isChangeTool, type AgentStep, type ChangeTool, type ReadToo
 import type { TranscriptEntry } from './prompt';
 import type { Proposal } from './proposals';
 import type { ProposeResult, ToolResult } from './tools';
+import type { ListedEmail } from '../email-list/listed-email';
 
 export type AgentDeps = {
   decide: (entries: TranscriptEntry[], signal?: AbortSignal) => Promise<AgentStep>;
@@ -13,19 +14,21 @@ export type AgentDeps = {
   propose: (tool: ChangeTool, args: Record<string, unknown> | undefined) => Promise<ProposeResult>;
   onProposal: (proposal: Proposal) => void;
   onActivity: (text: string) => void;
+  show: (emailIds: string[]) => ListedEmail[];
 };
 
 type TurnOptions = { transcript: TranscriptEntry[]; deps: AgentDeps; signal?: AbortSignal };
 
-export type TurnResult = { reply: string; proposals: Proposal[] };
+export type TurnResult = { reply: string; proposals: Proposal[]; emails: ListedEmail[] };
 
 const TOO_MANY_PROPOSALS = 'Too many proposals in one request';
 const QUEUED_NOTE = 'Proposal shown to the user. It has not been applied and waits for their approval.';
 const REPLY_CHARS = 4000;
 
-const finish = (reply: string | undefined, proposals: Proposal[]): TurnResult => ({
+const finish = (reply: string | undefined, proposals: Proposal[], emails: ListedEmail[]): TurnResult => ({
   reply: cleanMultiline(reply ?? '', REPLY_CHARS) || AGENT_COPY.emptyReply,
   proposals,
+  emails,
 });
 
 export const runAgentTurn = async ({ transcript, deps, signal }: TurnOptions): Promise<TurnResult> => {
@@ -42,7 +45,7 @@ export const runAgentTurn = async ({ transcript, deps, signal }: TurnOptions): P
       throw error;
     }
 
-    if (decision.tool === REPLY_TOOL) return finish(decision.reply, proposals);
+    if (decision.tool === REPLY_TOOL) return finish(decision.reply, proposals, deps.show(decision.show ?? []));
 
     const tool = decision.tool;
     const args = decision.args;
@@ -69,5 +72,5 @@ export const runAgentTurn = async ({ transcript, deps, signal }: TurnOptions): P
     entries.push({ role: 'result', tool, ok: result.ok, data: result.ok ? result.data : result.error });
   }
 
-  return { reply: proposals.length > 0 ? AGENT_COPY.proposalsWaiting : AGENT_COPY.stepCap, proposals };
+  return { reply: proposals.length > 0 ? AGENT_COPY.proposalsWaiting : AGENT_COPY.stepCap, proposals, emails: [] };
 };
