@@ -101,14 +101,13 @@ test('landing tap targets are at least 44px on a phone', async ({ page }) => {
   expect(await probe.tapTargets(page, TOUCH_TARGET_PX), 'undersized landing targets').toEqual([]);
 });
 
-const REPO_DOCS_PATH = '/kunalgoesbyken/MailFlowAI/tree/main/docs';
+const DOCS_PATH = '/docs';
 
-test('the nav and the footer both link to the repository docs', async ({ page }) => {
+test('the nav and the footer both link to the docs on this site', async ({ page }) => {
   await page.setViewportSize(CORE_SIZES.laptop);
   await openLanding(page);
   for (const region of [page.getByRole('navigation', { name: 'Primary' }), page.getByRole('contentinfo')]) {
-    const href = await region.getByRole('link', { name: 'Docs', exact: true }).getAttribute('href');
-    expect(new URL(href ?? '').pathname, 'docs link path').toBe(REPO_DOCS_PATH);
+    await expect(region.getByRole('link', { name: 'Docs', exact: true })).toHaveAttribute('href', DOCS_PATH);
   }
 });
 
