@@ -1,5 +1,6 @@
 import { DEMO_ENTRY_PATH, SIGN_IN_PATH } from '@/features/demo/is-demo';
 import { REPO_URL, repoFile } from '@/lib/links';
+import { docPath } from '@/features/docs/pages';
 import { PRIVACY_PATH, TERMS_PATH } from '@/lib/routes';
 import type { DemoId } from './demos';
 
@@ -7,7 +8,6 @@ export { SCALE, SCHEMES, SHOTS, VIEWPORTS, shotOf, shotSrc } from './shots';
 export type { Device, Scheme, ShotId, ShotSpec } from './shots';
 
 export { REPO_URL };
-export const DOCS_URL = `${REPO_URL}/tree/main/docs`;
 
 export type Link = { label: string; href: string };
 
@@ -16,7 +16,8 @@ export const DISPLAY_FONT_URL = '/landing/fonts/fraunces-latin-wght.woff2';
 export const tryDemo: Link = { label: 'Try the demo', href: DEMO_ENTRY_PATH };
 export const openDemo: Link = { label: 'Open the demo', href: tryDemo.href };
 export const signIn: Link = { label: 'Sign in with Gmail', href: SIGN_IN_PATH };
-export const docs: Link = { label: 'Docs', href: DOCS_URL };
+export const docs: Link = { label: 'Docs', href: docPath('') };
+const selfHostingDoc: Link = { label: 'Self-hosting', href: docPath('self-hosting') };
 
 export const meta = {
   title: 'MailFlowAI: a free Gmail client with an AI email assistant',
@@ -162,7 +163,7 @@ export const selfHost = {
     { title: 'Fill in .env.local', note: 'Add a Google OAuth web client with the Gmail API turned on, and your Groq key.' },
     { title: 'Run it', code: 'npm run dev', note: 'Then open localhost:3000/app. Vercel and Docker work too.' },
   ],
-  guide: { label: 'Read the self-hosting guide', href: repoFile('docs/self-hosting.md') },
+  guide: { label: 'Read the self-hosting guide', href: selfHostingDoc.href },
   copy: { idle: 'Copy', done: 'Copied' },
 };
 
@@ -180,7 +181,7 @@ export const footer = {
   use: { title: 'Use it', links: [{ label: 'Demo mailbox', href: tryDemo.href }, signIn] } satisfies FooterColumn,
   learn: {
     title: 'Learn',
-    links: [docs, { label: 'Self-hosting', href: repoFile('docs/self-hosting.md') }, { label: 'Privacy policy', href: PRIVACY_PATH }, { label: 'Terms', href: TERMS_PATH }],
+    links: [docs, selfHostingDoc, { label: 'Privacy policy', href: PRIVACY_PATH }, { label: 'Terms', href: TERMS_PATH }],
   } satisfies FooterColumn,
   madeBy: { title: 'Made by', links: [{ label: 'Kunal Roy Choudhury', href: 'https://kunalrc.xyz' }] } satisfies FooterColumn,
   repoLabel: 'Repository',
