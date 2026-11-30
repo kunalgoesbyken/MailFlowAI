@@ -1,4 +1,4 @@
-import { useMemo, useState, useSyncExternalStore, type KeyboardEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent, type RefObject } from 'react';
 import { Command as CommandPrimitive } from 'cmdk';
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog';
 import { toastError } from '@/lib/error-message';
@@ -11,6 +11,7 @@ import { useFlowStore, useOverlayOpen } from '../flow-store';
 import { bestFuzzyScore } from '../fuzzy';
 
 const COMMAND_LIMIT = 8;
+const ACTIVE_DESCENDANT = 'aria-activedescendant';
 const EMAIL_LIMIT = 6;
 
 type PaletteItem = {
@@ -58,6 +59,24 @@ const statusText = (busy: boolean, count: number): string => {
   return count === 0 ? 'No matching commands or emails' : `${count} results`;
 };
 
+const useActiveDescendant = (root: RefObject<HTMLDivElement | null>): void => {
+  useEffect(() => {
+    const node = root.current;
+    if (!node) return;
+    const sync = () => {
+      const input = node.querySelector('[cmdk-input]');
+      const active = node.querySelector('[cmdk-item][aria-selected="true"]');
+      if (!input) return;
+      if (active?.id) input.setAttribute(ACTIVE_DESCENDANT, active.id);
+      else input.removeAttribute(ACTIVE_DESCENDANT);
+    };
+    sync();
+    const observer = new MutationObserver(sync);
+    observer.observe(node, { subtree: true, childList: true, attributeFilter: ['aria-selected'] });
+    return () => observer.disconnect();
+  }, [root]);
+};
+
 function PaletteBody({ onOpenEmail }: { onOpenEmail: (email: Email) => void }) {
   const commands = useSyncExternalStore(subscribeCommands, getCommands, getCommands);
   const loadedEmails = useAppStore((state) => state.emails);
@@ -68,6 +87,8 @@ function PaletteBody({ onOpenEmail }: { onOpenEmail: (email: Email) => void }) {
   const [query, setQuery] = useState('');
   const [nested, setNested] = useState<Nested | null>(null);
   const [busy, setBusy] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
+  useActiveDescendant(rootRef);
 
   const runCommand = async (command: Command): Promise<void> => {
     setBusy(true);
@@ -129,6 +150,7 @@ function PaletteBody({ onOpenEmail }: { onOpenEmail: (email: Email) => void }) {
 
   return (
     <CommandPrimitive
+      ref={rootRef}
       label="Search commands and emails"
       shouldFilter={false}
       loop
