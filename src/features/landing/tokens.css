@@ -25,7 +25,6 @@
   --accent: var(--color-accent-600); --accent-hover: var(--color-accent-700); --accent-ink: var(--color-on-accent);
   --marigold: #f0c36a; --marigold-ink: #231f1a;
   --glow: rgb(240 195 106 / 0.3);
-  --sheet-marigold: #f0c36a; --sheet-blue: #7d9fe8; --sheet-ink: #3a342b;
   --hue-coral: #d97757; --hue-blue: #5b8def; --hue-amber: #e0a82e; --hue-green: #4fa37a;
   --tint-on-dark: rgb(255 255 255 / 0.08); --tint-on-color: rgb(0 0 0 / 0.06);
   --dur-micro: 200ms; --dur-press: 120ms; --dur-enter: 800ms; --pill-range: 96px;
@@ -37,7 +36,7 @@
   --font-display: var(--font-sans, ui-sans-serif, system-ui, sans-serif);
   --font-serif: "Fraunces Display", "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
   --font-mono-stack: var(--font-mono, ui-monospace, monospace);
-  --radius-pill: 999px; --radius-chip: 12px; --radius-key: 8px; --tap: 44px; --radius-window: 20px; --radius-sheet: 28px; --radius-code: 12px;
+  --radius-pill: 999px; --radius-chip: 12px; --radius-key: 8px; --key: 36px; --tap: 44px; --radius-window: 20px; --radius-sheet: 28px; --radius-code: 12px;
   --tracking-display: -0.025em;
   --ease: cubic-bezier(0.4, 0, 0.2, 1);
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
@@ -50,7 +49,6 @@
   --rule: #3a342b; --rule-2: #544c3f; --tint: rgb(243 236 224 / 0.08);
   --marigold: #8a6420; --marigold-ink: #fbf3e0;
   --glow: rgb(138 100 32 / 0.32);
-  --sheet-marigold: #6b4d18; --sheet-blue: #2d4685; --sheet-ink: #3a342b;
   --window-line: rgb(243 236 224 / 0.16);
   --shadow-window: 0 1px 2px rgb(0 0 0 / 0.4), 0 24px 48px -16px rgb(0 0 0 / 0.6);
   --shadow-nav: 0 1px 2px rgb(0 0 0 / 0.4), 0 6px 20px rgb(0 0 0 / 0.4);

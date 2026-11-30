@@ -3,9 +3,8 @@ import { Eraser, MessageSquareText, Workflow, type LucideIcon } from 'lucide-rea
 import { Actions } from './Actions';
 import { Demo } from './Demo';
 import { hero, intro, tryDemo, type IntroIcon } from './content';
-import { stageWidth } from './shots';
 
-const SHEETS = ['marigold', 'blue', 'ink'] as const;
+const HERO_STAGE_MAX_PX = 880;
 
 const INTRO_ICONS: Record<IntroIcon, LucideIcon> = {
   cleanup: Eraser,
@@ -56,11 +55,8 @@ function Intro() {
 function Stage() {
   return (
     <div className="stage">
-      {SHEETS.map((tone) => (
-        <span className={`sheet sheet--${tone}`} key={tone} aria-hidden="true" />
-      ))}
       <div className="stage__enter">
-        <Demo id="triage" priority className="stage__window" />
+        <Demo id="triage" priority />
       </div>
     </div>
   );
@@ -68,7 +64,7 @@ function Stage() {
 
 export function Top() {
   return (
-    <div className="top" style={{ '--stage-w': `${stageWidth('hero')}px` } as CSSProperties}>
+    <div className="top" style={{ '--stage-w': `${HERO_STAGE_MAX_PX}px` } as CSSProperties}>
       <HeroText />
       <Stage />
       <Intro />

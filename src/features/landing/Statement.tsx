@@ -5,9 +5,9 @@ export function Statement() {
   return (
     <section className="statement" aria-labelledby="statement-title">
       <div className="container statement__head">
-        <h2 id="statement-title" className="statement__headline">
+        <Reveal as="h2" id="statement-title" className="statement__headline">
           {statement.headline}
-        </h2>
+        </Reveal>
       </div>
       <div className="band band--dark statement__wall">
         <div className="container statement__body">

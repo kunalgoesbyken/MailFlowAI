@@ -1,5 +1,5 @@
 import { useEffect, type RefObject } from 'react';
-import type { DemoSpec } from './demos';
+import { boxOf, type DemoSpec } from './demos';
 import { REDUCED_MOTION_QUERY } from './reduced-motion';
 import { toKeyframes } from './timeline';
 
@@ -14,7 +14,7 @@ const createPlayers = (stage: HTMLElement, spec: DemoSpec): Player[] =>
     if (layer.beats.length === 0) return [];
     const element = stage.querySelector<HTMLElement>(`[${LAYER_ATTRIBUTE}="${index}"]`);
     if (!element) return [];
-    const animation = element.animate(toKeyframes(spec.duration, layer.beats), {
+    const animation = element.animate(toKeyframes(spec.duration, layer.beats, boxOf(spec, layer)), {
       duration: spec.duration * MS_PER_SECOND,
       iterations: Infinity,
       fill: 'both',
