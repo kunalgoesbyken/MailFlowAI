@@ -24,6 +24,7 @@ import { ViewRouter } from './ViewRouter';
 import { navView } from './nav';
 import { useAppHotkeys } from './useAppHotkeys';
 import { useAppHeaderOffset } from './useAppHeaderOffset';
+import { useBackDismiss } from './useBackDismiss';
 import { useCopilotPanel } from './useCopilotPanel';
 import { useIsScrolled } from './useIsScrolled';
 import { useLaunchAction } from './useLaunchAction';
@@ -52,6 +53,15 @@ export function AppShell() {
 
   const { closeOverlay } = nav;
   useEffect(() => closeOverlay(), [isSearchMode, closeOverlay]);
+
+  const setSelectedEmailId = useAppStore((state) => state.setSelectedEmailId);
+  useBackDismiss(
+    [
+      { isOpen: hasOpenThread, close: () => setSelectedEmailId(null) },
+      { isOpen: copilot.isOpen, close: copilot.close },
+    ],
+    nav.tier !== 'desktop'
+  );
 
   const isMobile = nav.tier === 'mobile';
   const account = isDemoMode() ? null : <AccountSwitcher />;
