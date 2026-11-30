@@ -68,7 +68,7 @@ export function RankedBars({ caption, labelHeader, valueHeader, extraHeader, row
               </span>
             </td>
             {extraHeader && <td className="py-1 pr-3 text-right tabular-nums text-ink">{row.extra}</td>}
-            {hasAction && <td className="py-1">{row.action}</td>}
+            {hasAction && <td>{row.action}</td>}
           </tr>
         ))}
       </tbody>
