@@ -154,7 +154,7 @@ For a signed-in account, Groq only gets text you type yourself, sent through the
 
 Everything else runs on your device and sends nothing to Groq: the assistant, sorting and digests, the cold outreach check, draft and smart replies, improving text, learning your style, automations that draft replies, and the Insights weekly summary.
 
-The server enforces this. For a caller that is not the demo, every AI route except three answers 403 `device_only`. The three that accept typed text are `/api/ai/rule` (field `text`), `/api/ai/search` (fields `text`, `today`, `searchFields`, `categories`) and `/api/ai/improve` (fields `text`, `action`, `language`). A request to one of them with any other field is rejected with 400 `mail_rejected`. The app itself only sends to the rule and search routes for a real account. It never calls `/api/ai/improve` for one, because improving text always runs on the device.
+The server enforces this. For a caller that is not the demo, every AI route except two answers 403 `device_only`. The two that accept typed text are `/api/ai/rule` (field `text`) and `/api/ai/search` (fields `text`, `today`, `searchFields`, `categories`). A request to either with any other field is rejected with 400 `mail_rejected`. Improving text always runs on the device, because the selected text can include quoted mail.
 
 The demo mailbox (`/app?demo=1`) is a fake mailbox. It is not Google data, so its AI features use Groq with the sample mail: the demo assistant, sorting, digests, draft and smart replies and the other features above.
 

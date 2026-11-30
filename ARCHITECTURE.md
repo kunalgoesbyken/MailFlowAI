@@ -146,7 +146,7 @@ All AI routes, including `/api/chat`, are wrapped by `aiRoute()` in `src/lib/ai-
 
 1. rate limits by client IP,
 2. requires `GROQ_API_KEY` in the environment and answers 503 `ai_not_configured` without it. There is no per-user key,
-3. identifies the caller. Demo requests (`x-mailflow-demo: 1`) may use every route. Every other caller may only use a route that lists `typedFields` (`/api/ai/rule`, `/api/ai/search` and `/api/ai/improve`), and gets 403 `device_only` on the others and 400 `mail_rejected` for any body field not in the list. Then the `MAILFLOW_AI=off` switch and the one global request budget (`GLOBAL_LIMITS`) are checked for every caller. There is no Google token: callers are keyed by client IP,
+3. identifies the caller. Demo requests (`x-mailflow-demo: 1`) may use every route. Every other caller may only use a route that lists `typedFields` (`/api/ai/rule` and `/api/ai/search`), and gets 403 `device_only` on the others and 400 `mail_rejected` for any body field not in the list. Then the `MAILFLOW_AI=off` switch and the one global request budget (`GLOBAL_LIMITS`) are checked for every caller. There is no Google token: callers are keyed by client IP,
 4. reads the JSON body with a byte cap,
 5. reserves one daily credit for the caller (`src/lib/ai-credits.ts`), or answers 429 `{ "error": "credits_exhausted", "resetAt": "<iso>" }`,
 6. hands a ready model to the handler, adds `x-ai-credits-remaining`, `x-ai-credits-limit` and `x-ai-credits-reset` headers to the response, and maps any thrown `HttpError` to a JSON error.
