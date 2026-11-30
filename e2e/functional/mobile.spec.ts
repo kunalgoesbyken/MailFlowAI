@@ -344,6 +344,7 @@ test.describe('compose sheet', () => {
   });
 
   test('the sheet fills the width and the To field is reachable', async ({ demoPage: page }) => {
+    test.skip(hasSidebar(page), 'the full-width sheet is phone-only');
     await openComposer(page);
     const box = await composer(page).boundingBox();
     expect(Math.round(box?.width ?? 0)).toBeGreaterThanOrEqual((page.viewportSize()?.width ?? 0) - 2);

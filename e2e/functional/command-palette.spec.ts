@@ -15,7 +15,7 @@ import {
   toast,
   xssMarker,
 } from '../fixtures';
-import { hasSidebar, openNavDrawer } from '../layout/helpers';
+import { hasSidebar, isDesktopWidth, menuButton, openNavDrawer } from '../layout/helpers';
 
 const options = (page: Page) => palette(page).getByRole('option');
 const activeOption = (page: Page) => palette(page).locator('[role="option"][aria-selected="true"]');
@@ -140,7 +140,9 @@ test.describe('command palette', () => {
   });
 
   test('Apply label with no labels explains and closes', async ({ demoPage: page }) => {
-    if (!hasSidebar(page)) await openNavDrawer(page);
+    const isCompact = !isDesktopWidth(page);
+    if (isCompact && hasSidebar(page)) await menuButton(page).click();
+    else if (isCompact) await openNavDrawer(page);
     const labelsRegion = sidebar(page).getByRole('region', { name: 'Labels' });
     for (const name of ['Hiking', 'Receipts', 'Travel']) {
       await labelsRegion.getByRole('button', { name: `More actions for ${name}` }).click();
@@ -148,7 +150,7 @@ test.describe('command palette', () => {
       await page.getByRole('dialog', { name: `Delete label “${name}”?` }).getByRole('button', { name: 'Delete label' }).click();
       await expect(labelsRegion.getByRole('button', { name, exact: true })).toHaveCount(0);
     }
-    if (!hasSidebar(page)) await page.keyboard.press('Escape');
+    if (isCompact) await page.keyboard.press('Escape');
     await openEmail(page, 'Saturday hike?');
     await openPalette(page);
     await paletteInput(page).fill('Apply label');
