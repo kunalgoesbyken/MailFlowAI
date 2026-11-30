@@ -66,7 +66,7 @@ Google's rules change, so read the current [verification requirements](https://s
 
 ## 3. Get a Groq key
 
-The demo mailbox and the AI features that only see text a user typed (describing a rule, describing a search, improving text in a message being written) use one Groq key on the server. Users never enter a key. AI that reads real mail runs on the user's device and never reaches the server.
+The demo mailbox and the AI features that only see text a user typed (describing a rule and describing a search) use one Groq key on the server. Users never enter a key. AI that reads real mail runs on the user's device and never reaches the server.
 
 1. Sign up at [console.groq.com](https://console.groq.com/).
 2. Open [API Keys](https://console.groq.com/keys) and create a key. It starts with `gsk_`.
@@ -151,9 +151,11 @@ Not supported, and not tested. Running Next.js 15 on Cloudflare needs an adapter
 ## 6. Things to know when running it for others
 
 - The rate limiters live in process memory. They are per server instance and reset on restart, so on a multi-instance deployment each instance counts separately.
-- Anyone who can reach the demo route can spend `GROQ_API_KEY` up to the daily credits per client IP and the global request cap below, which all callers share. Set `MAILFLOW_AI=off` if you do not want that.
+- Anyone who can reach the demo or the typed-text routes (`/api/ai/rule`, `/api/ai/search`) can spend `GROQ_API_KEY` up to the daily credits per client IP and the global request cap below, which all callers share. Set `MAILFLOW_AI=off` if you do not want that.
 - The AI credit counters are in process memory too. On serverless hosts such as Vercel they are per instance and reset on a cold start, so the limit is best effort.
 - Background features (snooze wake-ups, follow-up reminders, automation rules) run in the open browser tab. With the tab closed, nothing happens until the next visit. Nothing in the background calls AI: sorting the inbox, reply drafts, smart replies and digests run only when the user presses the button, so they never spend credits on their own.
+- AI on a real Gmail account runs in the user's Chrome, so it needs desktop Chrome 148 or newer and about 22 GB of free disk space (see [docs/privacy.md](privacy.md#on-device-ai)). Users on other browsers or phones get no AI on a real account, apart from rule creation and AI search, which use your Groq key.
+- Settings sync copies each user's rules, snoozes, reminders, snippets, writing style and sort settings into a hidden message in that user's own Gmail under the label `MailFlow/Sync`. It uses the same `gmail.modify` scope and nothing is stored on your server.
 - Security headers come from `vercel.json`. Outside Vercel, add equivalent headers in your proxy.
 
 ## Rate limits
@@ -182,7 +184,7 @@ How the client IP is found:
 
 - **On Vercel**, from the platform's `x-vercel-forwarded-for` header. Nothing to configure.
 - **Behind your own proxy**, from `X-Forwarded-For`, counting `TRUSTED_PROXY_HOPS` entries from the right. Entries further left are written by the client and are not trusted. Set the number to exactly the proxies you run: too high and clients can pick their own address, too low and every request looks like it comes from your proxy.
-- **With `TRUSTED_PROXY_HOPS` unset**, the server does not trust the header at all. Every request then falls into one shared per-IP bucket with a higher limit, and all visitors share one daily credit allowance. The global demo limit still applies.
+- **With `TRUSTED_PROXY_HOPS` unset**, the server does not trust the header at all. Every request then falls into one shared per-IP bucket with a higher limit, and all visitors share one daily credit allowance. The global request cap still applies.
 
 ## Troubleshooting
 
