@@ -75,6 +75,7 @@ export const agentStepSchema = z.object({
   tool: z.enum(AGENT_TOOLS),
   args: wireArgs.optional(),
   reply: z.string().optional(),
+  show: z.array(z.string()).optional(),
 });
 
 export type AgentStep = z.output<typeof agentStepSchema>;

@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { useAppStore } from '@/store';
 import type { Email } from '@/types/email';
 import { truncateText } from '@/lib/prompt';
+import { localIsoDate } from '@/lib/local-date';
 import { useCurrentFilters } from '@/features/mail/list/useVisibleEmails';
 import { CHAT_LIMITS } from './limits';
 
@@ -28,6 +29,8 @@ export const useAssistantContext = () => {
       selectedEmailId,
       filters,
       userEmail,
+      timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+      today: localIsoDate(),
       emailCount: { inbox: emails.inbox.length, sent: emails.sent.length },
       recentEmails: [...emails.inbox, ...emails.sent].slice(0, CHAT_LIMITS.maxRecentEmails).map(toContextEmail),
       composeOpen,
