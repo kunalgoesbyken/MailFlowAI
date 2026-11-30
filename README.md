@@ -5,13 +5,13 @@ A free, open-source Gmail client with an AI assistant. It has no database: your 
 - Live: https://ai-mail-app-pearl.vercel.app/
 - Demo with a sample mailbox, no sign-in: https://ai-mail-app-pearl.vercel.app/app?demo=1
 
-![The MailFlowAI inbox with the demo mailbox](public/landing/inbox-light.webp)
+![MailFlowAI: the inbox sorted into Needs reply, FYI, Newsletters and more](docs/images/readme-card.webp)
 
 ## Deploy your own
 
 Google caps an app like this at 100 users until it passes a paid security review, so the hosted demo cannot serve everyone. Run your own copy instead: you use your own Google OAuth client and your own Groq key, and nobody shares a limit. It takes about 15 minutes and costs nothing.
 
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fkunalgoesbyken%2FMailFlowAI&env=NEXT_PUBLIC_GMAIL_CLIENT_ID,GROQ_API_KEY&envDescription=Your%20Google%20OAuth%20client%20ID%2C%20and%20a%20free%20Groq%20API%20key.%20Make%20the%20Google%20client%20first.&envLink=https%3A%2F%2Fgithub.com%2Fkunalgoesbyken%2FMailFlowAI%2Fblob%2Fmain%2Fdocs%2Fself-hosting.md%231-create-the-google-cloud-project&project-name=mailflowai&repository-name=mailflowai)
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fkunalgoesbyken%2FMailFlowAI&env=NEXT_PUBLIC_GMAIL_CLIENT_ID,GROQ_API_KEY&envDescription=Your%20Google%20OAuth%20client%20ID%2C%20and%20a%20free%20Groq%20API%20key.%20Make%20the%20Google%20client%20first.&envLink=https%3A%2F%2Fai-mail-app-pearl.vercel.app%2Fdocs%2Fself-hosting%231-create-the-google-cloud-project&project-name=mailflowai&repository-name=mailflowai)
 
 Make the Google OAuth client (section 1 of [docs/self-hosting.md](docs/self-hosting.md)) and a free Groq key (section 3) first, because the button asks for them. Once Vercel gives you a domain, add `https://YOUR-DOMAIN` to the client's authorized JavaScript origins. The two values it asks for are `NEXT_PUBLIC_GMAIL_CLIENT_ID` and `GROQ_API_KEY`. There is no client secret.
 
