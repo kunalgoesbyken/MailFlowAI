@@ -25,8 +25,7 @@ const loadedStaticAssets = (): string[] => {
   return [...new Set([...loaded, ...loading, ...linked])].filter(isStaticAsset);
 };
 
-const warmCache = (registration: ServiceWorkerRegistration): void => {
-  const worker = registration.installing ?? registration.waiting ?? registration.active;
+const warmCache = (worker: ServiceWorker | null | undefined): void => {
   worker?.postMessage({ type: WARM_CACHE_MESSAGE, urls: loadedStaticAssets() });
 };
 
@@ -49,13 +48,14 @@ export function ServiceWorkerRegistrar() {
     };
     const onControllerChange = (): void => {
       if (wasControlled) announceUpdate();
+      warmCache(serviceWorker.controller);
     };
 
     serviceWorker
       .register(SERVICE_WORKER_URL, { updateViaCache: 'none' })
       .then((registered) => {
         registration = registered;
-        warmCache(registered);
+        warmCache(registered.installing ?? registered.waiting ?? registered.active);
       })
       .catch((error) => {
         console.warn('Service worker registration failed', error);
