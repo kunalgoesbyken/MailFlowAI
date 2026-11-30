@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { assistantPanel, emailRows, expect, openDemo, test, toast } from '../fixtures';
+import { assistantPanel, detailHeading, emailRows, expect, openDemo, test, toast } from '../fixtures';
 import { finishModelDownload, installLanguageModel, modelPrompts, openLiveMailbox, recordMailboxWrites, step, type ModelScript } from '../local-ai';
 import { sender, type MockMailbox } from '../layout/helpers';
 
@@ -123,6 +123,58 @@ test.describe('demo keeps the server AI', () => {
     await openDemo(page);
     await expect(page.getByRole('button', { name: /^Digest/ })).toContainText(/credit/);
     expect(await modelPrompts(page)).toEqual([]);
+  });
+});
+
+test.describe('assistant replies', () => {
+  const listReply = (ids: string[]) => [
+    step({ tool: 'search', args: { status: ['unread'] } }),
+    step({ tool: 'reply', reply: 'You have **3** unread emails.\n\n| a | b |\n|---|---|\n| 1 | 2 |', show: ids }),
+  ];
+
+  test('lists emails as clickable rows and renders the reply as markdown, with no AI request to the server', async ({ page, aiCalls }) => {
+    await openLive(page, { availability: 'available', responses: listReply(['hannah-1', 'jira-1', 'made-up-id']) });
+    await openAssistant(page);
+    await ask(page, 'Show my unread emails');
+
+    const panel = assistantPanel(page);
+    await expect(panel.getByText('unread emails.')).toBeVisible();
+    await expect(panel.getByRole('table')).toBeVisible();
+    await expect(panel.getByText(/\|/)).toHaveCount(0);
+    const list = panel.getByRole('list', { name: 'Emails' });
+    await expect(list.getByRole('listitem')).toHaveCount(2);
+    await expect(list.getByRole('listitem').first()).toContainText('Hannah');
+    await expect(list.getByRole('listitem').first()).toContainText('Quote for December');
+    await expect(list.getByRole('listitem').first()).not.toContainText('@');
+    expect(aiCalls).toEqual([]);
+
+    await list.getByRole('button', { name: /Quote for December/ }).click();
+    await expect(detailHeading(page, 'Quote for December')).toBeVisible();
+  });
+
+  test('shows no list when the model names no emails or only ids it never saw', async ({ page }) => {
+    await openLive(page, {
+      availability: 'available',
+      responses: [step({ tool: 'reply', reply: 'Nothing to show.', show: ['made-up-id'] })],
+    });
+    await openAssistant(page);
+    await ask(page, 'Show me something');
+    await expect(assistantPanel(page).getByText('Nothing to show.')).toBeVisible();
+    await expect(assistantPanel(page).getByRole('list', { name: 'Emails' })).toHaveCount(0);
+  });
+
+  test('tells the model that listed emails were shown, so a follow-up does not repeat them', async ({ page }) => {
+    await openLive(page, {
+      availability: 'available',
+      responses: [...listReply(['hannah-1']), step({ tool: 'reply', reply: 'Ok.' })],
+    });
+    await openAssistant(page);
+    await ask(page, 'Show my unread emails');
+    await expect(assistantPanel(page).getByRole('list', { name: 'Emails' })).toBeVisible();
+    await ask(page, 'thanks');
+    await expect(assistantPanel(page).getByText('Ok.')).toBeVisible();
+    const prompts = await modelPrompts(page);
+    expect(prompts[prompts.length - 1]?.input).toContain('The user was shown these emails as a list: Hannah: Quote for December');
   });
 });
 

@@ -13,4 +13,4 @@ export const CHAT_LIMITS = {
   maxOutputTokens: 1024,
 } as const;
 
-export const DEMO_CHAT_BUDGET = { messages: 16, steps: 3 } as const;
+export const DEMO_CHAT_BUDGET = { messages: 16, steps: 4 } as const;

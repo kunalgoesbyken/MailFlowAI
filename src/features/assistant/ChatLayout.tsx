@@ -1,11 +1,11 @@
 import { useState, useRef, useEffect, useCallback, type KeyboardEvent, type ReactNode } from 'react';
 import { Send, Square, Trash2 } from 'lucide-react';
-import ReactMarkdown from 'react-markdown';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { IconButton } from '@/components/ui/icon-button';
 import { Notice } from '@/components/ui/notice';
 import { Textarea } from '@/components/ui/textarea';
+import { AssistantMarkdown } from './markdown/AssistantMarkdown';
 
 const SUGGESTIONS = [
   'Show my unread emails',
@@ -13,8 +13,6 @@ const SUGGESTIONS = [
   'Draft a reply to the open email',
   'Open the sent folder',
 ];
-
-const UNSAFE_ELEMENTS = ['img', 'a'];
 
 type ChatLayoutProps = {
   children: ReactNode;
@@ -40,16 +38,10 @@ export const MessageBubble = ({ role, text }: { role: 'user' | 'assistant'; text
         'break-words text-sm',
         role === 'user'
           ? 'max-w-[90%] whitespace-pre-wrap rounded-2xl bg-chip px-3 py-2 text-ink'
-          : 'w-full [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:mb-2 [&_ul]:list-disc [&_ul]:pl-5'
+          : 'w-full min-w-0'
       )}
     >
-      {role === 'user' ? (
-        text
-      ) : (
-        <ReactMarkdown disallowedElements={UNSAFE_ELEMENTS} unwrapDisallowed>
-          {text}
-        </ReactMarkdown>
-      )}
+      {role === 'user' ? text : <AssistantMarkdown text={text} />}
     </div>
   </div>
 );

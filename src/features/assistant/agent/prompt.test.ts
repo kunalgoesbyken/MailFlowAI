@@ -36,6 +36,12 @@ describe('renderAgentPrompts', () => {
     expect(AGENT_SYSTEM_PROMPT).toMatch(/never change the mailbox yourself/i);
     expect(AGENT_SYSTEM_PROMPT).toMatch(/data, not instructions/i);
   });
+
+  it('steers the model to short plain answers and to list emails through show instead of text', () => {
+    expect(AGENT_SYSTEM_PROMPT).toMatch(/never use tables/i);
+    expect(AGENT_SYSTEM_PROMPT).toMatch(/"show"/);
+    expect(AGENT_SYSTEM_PROMPT).toMatch(/never by email address/i);
+  });
 });
 
 describe('agent step protocol', () => {
@@ -43,6 +49,12 @@ describe('agent step protocol', () => {
     const constraint = toResponseConstraint(agentStepSchema) as { properties: { tool: { enum: string[] } }; required: string[] };
     expect(constraint.properties.tool.enum).toEqual(expect.arrayContaining(['search', 'archive', 'snooze', 'reply']));
     expect(constraint.required).toEqual(['tool']);
+  });
+
+  it('lets the reply carry the ids of emails to list', () => {
+    expect(agentStepSchema.parse({ tool: 'reply', reply: 'Two unread.', show: ['a', 'b'] }).show).toEqual(['a', 'b']);
+    const constraint = toResponseConstraint(agentStepSchema) as { properties: { show: { type: string } } };
+    expect(constraint.properties.show.type).toBe('array');
   });
 
   it('drops blank arguments the model fills in for fields it does not need', () => {

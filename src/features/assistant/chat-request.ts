@@ -16,6 +16,8 @@ export type ChatContextData = {
     isUnread: boolean | null;
   };
   userEmail: string | null;
+  timeZone: string | null;
+  today: string | null;
   emailCount: { inbox: number; sent: number };
   recentEmails: { id: string; subject: string; from: string; date: string; isUnread: boolean; snippet: string }[];
   composeOpen: boolean;
@@ -77,6 +79,20 @@ const cleanAddress = (value: unknown): string => {
   return name ? `${name} <${email}>` : email;
 };
 
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+const toTimeZone = (value: unknown): string | null => {
+  if (typeof value !== 'string' || value.length > CHAT_LIMITS.nameChars) return null;
+  try {
+    new Intl.DateTimeFormat(undefined, { timeZone: value });
+    return value;
+  } catch {
+    return null;
+  }
+};
+
+const toToday = (value: unknown): string | null => (typeof value === 'string' && ISO_DATE.test(value) ? value : null);
+
 const toView = (value: unknown): ViewType | null => VIEWS.find((view) => view === value) ?? null;
 
 const toRecentEmails = (value: unknown): ChatContextData['recentEmails'] =>
@@ -120,6 +136,8 @@ export const buildChatContext = (raw: unknown): ChatContext => {
     selectedEmailId,
     filters: toFilters(raw.filters),
     userEmail: cleanOrNull(raw.userEmail, CHAT_LIMITS.addressChars),
+    timeZone: toTimeZone(raw.timeZone),
+    today: toToday(raw.today),
     emailCount: { inbox: cleanCount(counts.inbox), sent: cleanCount(counts.sent) },
     recentEmails,
     composeOpen: raw.composeOpen === true,
