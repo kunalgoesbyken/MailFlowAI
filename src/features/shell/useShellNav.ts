@@ -38,7 +38,9 @@ export function useShellNav(): ShellNav {
     const opener = document.activeElement;
     navRef.current?.focus();
     const closeOnEscape = (event: KeyboardEvent): void => {
-      if (event.key === 'Escape') setIsDrawerOpen(false);
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      setIsDrawerOpen(false);
     };
     document.addEventListener('keydown', closeOnEscape);
     return () => {
